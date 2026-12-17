@@ -1,0 +1,46 @@
+{
+  "rows": 768,
+  "weeks": 12,
+  "week_start": "2026-09-21",
+  "week_end": "2026-12-07",
+  "all": {
+    "impressions": 18121663,
+    "reads": 6332574,
+    "engagements": 475023,
+    "followers": 31626,
+    "leads": 82461,
+    "spend": 189462.45
+  },
+  "recent": {
+    "impressions": 6072436,
+    "reads": 1987826,
+    "engagements": 147974,
+    "followers": 9925,
+    "leads": 25386,
+    "spend": 65686.8,
+    "read_rate": 0.32735231791656594,
+    "engagement_rate": 0.0744401169921311,
+    "cost_per_lead": 2.5875206806901443
+  },
+  "previous": {
+    "impressions": 6078133,
+    "reads": 2194678,
+    "engagements": 165051,
+    "followers": 10915,
+    "leads": 28671,
+    "spend": 62132.06,
+    "read_rate": 0.3610776532859679,
+    "engagement_rate": 0.07520510981565405,
+    "cost_per_lead": 2.1670698615325588
+  },
+  "delta": {
+    "impressions": -0.0009372943961575286,
+    "reads": -0.09425163964827643,
+    "engagements": -0.1034649896092723,
+    "leads": -0.11457570367270065,
+    "spend": 0.057212653177763695,
+    "read_rate_pp": -3.372533536940198,
+    "engagement_rate_pp": -0.07649928235229503,
+    "cost_per_lead": 0.19401811940674651
+  }
+}

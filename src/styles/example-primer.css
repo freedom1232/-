@@ -1,0 +1,254 @@
+.primer {
+  position: relative;
+  z-index: 1;
+  padding: 60px 24px 48px;
+  isolation: isolate;
+}
+
+.primer-card {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 52px 60px 44px;
+  color: var(--paper-ink);
+}
+
+.primer-card h2 {
+  max-width: 900px;
+  margin: 14px 0 0;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.primer-lede {
+  max-width: 930px;
+  margin: 22px 0 0;
+  color: var(--paper);
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+.primer-card > p:not(.micro):not(.primer-lede):not(.primer-count) {
+  max-width: 930px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+
+.primer-fields {
+  margin: 14px 0 0;
+  padding: 15px 20px;
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.primer-fields ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
+}
+
+.primer-count {
+  margin: 12px 0 0;
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+.primer-questions {
+  margin-top: 28px;
+  padding: 22px 26px 23px;
+  border: 1px solid rgba(86, 107, 22, 0.14);
+  border-radius: 24px;
+  background: rgba(86, 107, 22, 0.07);
+}
+
+.primer-questions h3,
+.primer-subhead {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.primer-questions ol {
+  margin: 10px 0 0;
+  padding-left: 1.35rem;
+  color: var(--paper);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.primer-questions li + li {
+  margin-top: 4px;
+}
+
+.primer-subhead {
+  margin-top: 30px;
+}
+
+.primer-walkthrough {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: primer-step;
+}
+
+.primer-walkthrough li {
+  position: relative;
+  padding: 14px 0 14px 46px;
+  border-top: 1px solid var(--hairline);
+  counter-increment: primer-step;
+}
+
+.primer-walkthrough li::before {
+  position: absolute;
+  top: 17px;
+  left: 2px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  content: counter(primer-step, decimal-leading-zero);
+}
+
+.primer-walkthrough h4 {
+  display: inline;
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.primer-walkthrough p {
+  display: inline;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.primer-walkthrough p::before {
+  content: ' ';
+}
+
+.primer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline);
+}
+
+.primer-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 21px;
+  border: 1px solid var(--paper);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 14px 30px rgba(6, 29, 49, 0.18);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.primer-start:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px rgba(6, 29, 49, 0.24);
+}
+
+.primer-start:focus-visible,
+.primer-actions a:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.primer-actions a {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 820px) {
+  .primer {
+    padding: 34px 16px 30px;
+  }
+
+  .primer-card {
+    padding: 32px 26px 30px;
+    border-radius: 26px;
+  }
+}
+
+@media (max-width: 540px) {
+  .primer-card {
+    padding: 26px 20px 25px;
+  }
+
+  .primer-lede {
+    font-size: 17px;
+    line-height: 1.8;
+  }
+
+  .primer-card > p:not(.micro):not(.primer-lede):not(.primer-count),
+  .primer-questions ol,
+  .primer-walkthrough h4,
+  .primer-walkthrough p {
+    font-size: 14px;
+  }
+
+  .primer-questions {
+    padding: 18px 18px 19px;
+    border-radius: 20px;
+  }
+
+  .primer-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .primer-start {
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primer-start {
+    transition: none;
+  }
+}

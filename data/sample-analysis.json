@@ -1,0 +1,360 @@
+{
+  "meta": {
+    "rows": 768,
+    "weeks": 12,
+    "range": "2026.09.21 — 2026.12.13",
+    "content_types": [
+      "图文",
+      "直播",
+      "视频",
+      "问答"
+    ],
+    "channels": [
+      "关注",
+      "推荐",
+      "搜索",
+      "活动"
+    ],
+    "topics": [
+      "家居",
+      "户外",
+      "护肤",
+      "数码"
+    ]
+  },
+  "periods": {
+    "recent": {
+      "impressions": 6072436,
+      "reads": 1987826,
+      "engagements": 147974,
+      "followers": 9925,
+      "leads": 25386,
+      "spend": 65686.8,
+      "read_rate": 0.32735231791656594,
+      "engagement_rate": 0.0744401169921311,
+      "cost_per_lead": 2.587520680690144,
+      "followers_per_1k_reads": 4.992891731972517
+    },
+    "previous": {
+      "impressions": 6078133,
+      "reads": 2194678,
+      "engagements": 165051,
+      "followers": 10915,
+      "leads": 28671,
+      "spend": 62132.06,
+      "read_rate": 0.3610776532859679,
+      "engagement_rate": 0.07520510981565405,
+      "cost_per_lead": 2.1670698615325588,
+      "followers_per_1k_reads": 4.973394730343131
+    }
+  },
+  "delta": {
+    "impressions": -0.0009372943961575286,
+    "reads": -0.09425163964827643,
+    "engagements": -0.1034649896092723,
+    "leads": -0.11457570367270065,
+    "spend": 0.057212653177763695,
+    "read_rate_pp": -3.372533536940198,
+    "engagement_rate_pp": -0.07649928235229503,
+    "cost_per_lead": 0.1940181194067463,
+    "followers": -0.09070087036188734
+  },
+  "weekly": [
+    {
+      "date": "2026-09-21",
+      "impressions": 1504962,
+      "reads": 546236,
+      "engagements": 41107,
+      "leads": 7221,
+      "spend": 15556.17,
+      "read_rate": 0.362957
+    },
+    {
+      "date": "2026-09-28",
+      "impressions": 1485569,
+      "reads": 530083,
+      "engagements": 39707,
+      "leads": 6943,
+      "spend": 15456.2,
+      "read_rate": 0.356822
+    },
+    {
+      "date": "2026-10-05",
+      "impressions": 1480322,
+      "reads": 538392,
+      "engagements": 40511,
+      "leads": 7064,
+      "spend": 15167.25,
+      "read_rate": 0.363699
+    },
+    {
+      "date": "2026-10-12",
+      "impressions": 1500241,
+      "reads": 535359,
+      "engagements": 40673,
+      "leads": 7176,
+      "spend": 15463.97,
+      "read_rate": 0.356849
+    },
+    {
+      "date": "2026-10-19",
+      "impressions": 1513156,
+      "reads": 547297,
+      "engagements": 41248,
+      "leads": 7186,
+      "spend": 15594.82,
+      "read_rate": 0.361692
+    },
+    {
+      "date": "2026-10-26",
+      "impressions": 1524691,
+      "reads": 552183,
+      "engagements": 41161,
+      "leads": 7178,
+      "spend": 15575.14,
+      "read_rate": 0.362161
+    },
+    {
+      "date": "2026-11-02",
+      "impressions": 1532615,
+      "reads": 552909,
+      "engagements": 41982,
+      "leads": 7146,
+      "spend": 15648.58,
+      "read_rate": 0.360762
+    },
+    {
+      "date": "2026-11-09",
+      "impressions": 1507671,
+      "reads": 542289,
+      "engagements": 40660,
+      "leads": 7161,
+      "spend": 15313.52,
+      "read_rate": 0.359687
+    },
+    {
+      "date": "2026-11-16",
+      "impressions": 1545449,
+      "reads": 516079,
+      "engagements": 38439,
+      "leads": 6499,
+      "spend": 16718.33,
+      "read_rate": 0.333935
+    },
+    {
+      "date": "2026-11-23",
+      "impressions": 1534286,
+      "reads": 484477,
+      "engagements": 36023,
+      "leads": 6254,
+      "spend": 16599.62,
+      "read_rate": 0.315767
+    },
+    {
+      "date": "2026-11-30",
+      "impressions": 1490822,
+      "reads": 488940,
+      "engagements": 36390,
+      "leads": 6383,
+      "spend": 16154.44,
+      "read_rate": 0.327967
+    },
+    {
+      "date": "2026-12-07",
+      "impressions": 1501879,
+      "reads": 498330,
+      "engagements": 37122,
+      "leads": 6250,
+      "spend": 16214.41,
+      "read_rate": 0.331804
+    }
+  ],
+  "by_content": [
+    {
+      "label": "视频",
+      "previous": 7912,
+      "recent": 5722,
+      "change": -2190,
+      "share_of_change": 0.6667
+    },
+    {
+      "label": "问答",
+      "previous": 4278,
+      "recent": 3662,
+      "change": -616,
+      "share_of_change": 0.1875
+    },
+    {
+      "label": "图文",
+      "previous": 8581,
+      "recent": 8114,
+      "change": -467,
+      "share_of_change": 0.1422
+    },
+    {
+      "label": "直播",
+      "previous": 7900,
+      "recent": 7888,
+      "change": -12,
+      "share_of_change": 0.0037
+    }
+  ],
+  "by_channel": [
+    {
+      "label": "推荐",
+      "previous": 11279,
+      "recent": 9284,
+      "change": -1995,
+      "share_of_change": 0.6073
+    },
+    {
+      "label": "关注",
+      "previous": 6613,
+      "recent": 5542,
+      "change": -1071,
+      "share_of_change": 0.326
+    },
+    {
+      "label": "活动",
+      "previous": 3375,
+      "recent": 2646,
+      "change": -729,
+      "share_of_change": 0.2219
+    },
+    {
+      "label": "搜索",
+      "previous": 7404,
+      "recent": 7914,
+      "change": 510,
+      "share_of_change": -0.1553
+    }
+  ],
+  "by_topic": [
+    {
+      "label": "家居",
+      "previous": 7705,
+      "recent": 6472,
+      "change": -1233,
+      "share_of_change": 0.3753
+    },
+    {
+      "label": "护肤",
+      "previous": 10139,
+      "recent": 9188,
+      "change": -951,
+      "share_of_change": 0.2895
+    },
+    {
+      "label": "数码",
+      "previous": 5934,
+      "recent": 5178,
+      "change": -756,
+      "share_of_change": 0.2301
+    },
+    {
+      "label": "户外",
+      "previous": 4893,
+      "recent": 4548,
+      "change": -345,
+      "share_of_change": 0.105
+    }
+  ],
+  "anomaly": {
+    "date": "2026-11-23",
+    "rate": 0.145969,
+    "median": 0.319022,
+    "gap_pp": -17.3053,
+    "weekly": [
+      {
+        "date": "2026-09-21",
+        "read_rate": 0.31292,
+        "reads": 57143,
+        "impressions": 182612
+      },
+      {
+        "date": "2026-09-28",
+        "read_rate": 0.305575,
+        "reads": 54576,
+        "impressions": 178601
+      },
+      {
+        "date": "2026-10-05",
+        "read_rate": 0.320863,
+        "reads": 57789,
+        "impressions": 180105
+      },
+      {
+        "date": "2026-10-12",
+        "read_rate": 0.324492,
+        "reads": 59542,
+        "impressions": 183493
+      },
+      {
+        "date": "2026-10-19",
+        "read_rate": 0.324553,
+        "reads": 59539,
+        "impressions": 183449
+      },
+      {
+        "date": "2026-10-26",
+        "read_rate": 0.325393,
+        "reads": 57305,
+        "impressions": 176110
+      },
+      {
+        "date": "2026-11-02",
+        "read_rate": 0.319418,
+        "reads": 59092,
+        "impressions": 184999
+      },
+      {
+        "date": "2026-11-09",
+        "read_rate": 0.319022,
+        "reads": 58011,
+        "impressions": 181840
+      },
+      {
+        "date": "2026-11-16",
+        "read_rate": 0.265765,
+        "reads": 48529,
+        "impressions": 182601
+      },
+      {
+        "date": "2026-11-23",
+        "read_rate": 0.145969,
+        "reads": 27063,
+        "impressions": 185403
+      },
+      {
+        "date": "2026-11-30",
+        "read_rate": 0.255139,
+        "reads": 41713,
+        "impressions": 163491
+      },
+      {
+        "date": "2026-12-07",
+        "read_rate": 0.263772,
+        "reads": 47843,
+        "impressions": 181380
+      }
+    ],
+    "series_label": "视频 × 推荐"
+  },
+  "notes": {
+    "derived_metrics": [
+      {
+        "name": "阅读率",
+        "formula": "阅读量 ÷ 曝光量"
+      },
+      {
+        "name": "互动率",
+        "formula": "互动量 ÷ 阅读量"
+      },
+      {
+        "name": "单次咨询成本",
+        "formula": "投放花费 ÷ 引流咨询"
+      }
+    ],
+    "latest_week": "2026-12-07"
+  }
+}

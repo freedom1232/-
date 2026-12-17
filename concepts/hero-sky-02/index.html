@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Corollary / 明析 — Hero direction 02</title>
+    <!--
+      VISUAL DIRECTION 02 — blue-sky / falling petals.
+
+      This is a design comp, not the production hero. The sky is a real
+      commercial-use photo (Pexels #11234523 by Aleksandr Gorlov, currently
+      stored as sky.jpg).
+      The petals are SVG placeholders drawn in the browser; final production
+      will use real petal footage plus the interactive scatter.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Instrument Serif';
+        src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Instrument Serif';
+        src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2');
+        font-style: italic;
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Manrope';
+        src: url('../../node_modules/@fontsource/manrope/files/manrope-latin-400-normal.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Manrope';
+        src: url('../../node_modules/@fontsource/manrope/files/manrope-latin-500-normal.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Antonio';
+        src: url('../../node_modules/@fontsource/antonio/files/antonio-latin-500-normal.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Noto Sans SC';
+        src: url('../../src/assets/fonts/noto-sans-sc-subset.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Noto Serif SC';
+        src: url('../../src/assets/fonts/noto-serif-sc-subset.woff2') format('woff2');
+        font-style: normal;
+        font-weight: 200 900;
+        font-display: swap;
+      }
+
+      :root {
+        --ink: #061d31;
+        --ink-soft: rgba(6, 29, 49, 0.72);
+        --ink-mute: rgba(6, 29, 49, 0.52);
+        --gold: #9d6d1f;
+        --gold-deep: #75480e;
+        --cream: #f8f3e8;
+        --font-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        --font-display: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', SimSun, serif;
+        --font-label: 'Antonio', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        --font-cn-display: 'Noto Serif SC', 'Songti SC', SimSun, serif;
+        --font-mono: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+        --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #8ec0f4;
+      }
+
+      body {
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      p,
+      h1 {
+        margin: 0;
+      }
+
+      .hero {
+        position: relative;
+        width: 100%;
+        height: 100svh;
+        min-height: 600px;
+        overflow: hidden;
+        isolation: isolate;
+        background: #79b6f2;
+        color: var(--ink);
+      }
+
+      .sky {
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 56%;
+        filter: saturate(1.02) brightness(1.02) contrast(0.97);
+        user-select: none;
+      }
+
+      .sunwash {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 34% 28% at 81% 8%, rgba(255, 250, 234, 0.58) 0%, rgba(255, 248, 232, 0.2) 38%, transparent 72%),
+          radial-gradient(ellipse 28% 25% at 19% 96%, rgba(255, 255, 255, 0.2) 0%, transparent 72%);
+      }
+
+      .mist {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 42% 39% at 50% 49%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.24) 46%, rgba(255, 255, 255, 0) 75%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 19%, rgba(255, 255, 255, 0) 76%, rgba(255, 255, 255, 0.25) 100%);
+      }
+
+      .petal-layer {
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .petal-layer svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .petals-back {
+        filter: drop-shadow(0 5px 7px rgba(24, 65, 100, 0.1));
+      }
+
+      .petals-mid {
+        filter: blur(0.45px) drop-shadow(0 7px 10px rgba(24, 65, 100, 0.13));
+      }
+
+      .petals-front {
+        filter: blur(2.3px) drop-shadow(0 13px 19px rgba(21, 55, 86, 0.16));
+      }
+
+      .grain {
+        position: absolute;
+        z-index: 4;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.05;
+        mix-blend-mode: soft-light;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      .nav {
+        position: absolute;
+        z-index: 8;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 30px 44px 0;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .brand svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+      }
+
+      .brand-name {
+        font-family: var(--font-label);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        line-height: 1;
+      }
+
+      .brand-cn {
+        font-family: var(--font-cn-display);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        line-height: 1;
+        opacity: 0.58;
+      }
+
+      .nav nav {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 26px;
+      }
+
+      .nav-link {
+        color: var(--ink);
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        line-height: 1;
+        text-transform: uppercase;
+        opacity: 0.76;
+        transition: opacity 0.25s var(--ease-out);
+      }
+
+      .nav-link:hover {
+        opacity: 1;
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        border: 1px solid rgba(6, 29, 49, 0.55);
+        border-radius: 999px;
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+
+      .lang-toggle button {
+        min-width: 28px;
+        padding: 5px 6px;
+        border-radius: 999px;
+        opacity: 0.55;
+        transition:
+          color 0.25s var(--ease-out),
+          background 0.25s var(--ease-out),
+          opacity 0.25s var(--ease-out);
+      }
+
+      .lang-toggle button:hover {
+        opacity: 1;
+      }
+
+      .lang-toggle button.is-active {
+        background: var(--ink);
+        color: var(--cream);
+        opacity: 1;
+      }
+
+      .content {
+        position: absolute;
+        z-index: 5;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 100px 32px 88px;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        margin-bottom: 30px;
+        padding: 9px 15px;
+        border: 1px solid rgba(255, 255, 255, 0.76);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.5);
+        color: rgba(6, 29, 49, 0.76);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0.19em;
+        line-height: 1.4;
+        text-transform: uppercase;
+        backdrop-filter: blur(9px);
+      }
+
+      .h1 {
+        color: var(--ink);
+        font-weight: 400;
+        text-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.18),
+          0 2px 28px rgba(255, 255, 255, 0.3);
+      }
+
+      .h1--en {
+        font-family: var(--font-display);
+        font-size: clamp(2.9rem, 10.8vw, 11.4rem);
+        line-height: 0.84;
+        letter-spacing: -0.025em;
+      }
+
+      .h1--zh {
+        font-family: var(--font-cn-display);
+        font-size: clamp(2.75rem, 10.2vw, 10.6rem);
+        font-weight: 600;
+        line-height: 1.04;
+        letter-spacing: 0.02em;
+      }
+
+      .line {
+        display: block;
+      }
+
+      .h1 em {
+        color: var(--gold);
+        font-style: italic;
+        font-weight: 400;
+      }
+
+      .accent {
+        color: var(--gold);
+      }
+
+      .lede {
+        max-width: 590px;
+        margin-top: 34px;
+        color: rgba(6, 29, 49, 0.76);
+        font-size: 16px;
+        font-weight: 400;
+        letter-spacing: 0.005em;
+        line-height: 1.7;
+        text-shadow: 0 1px 14px rgba(255, 255, 255, 0.38);
+      }
+
+      .cta {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-top: 34px;
+        color: var(--ink);
+        pointer-events: auto;
+      }
+
+      .cta-circle {
+        display: grid;
+        width: 66px;
+        height: 66px;
+        place-items: center;
+        border: 1px solid var(--ink);
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--cream);
+        box-shadow: 0 14px 36px rgba(6, 29, 49, 0.22);
+        transition:
+          background 0.35s var(--ease-out),
+          color 0.35s var(--ease-out),
+          border-color 0.35s var(--ease-out),
+          transform 0.4s var(--ease-out);
+      }
+
+      .cta:hover .cta-circle,
+      .cta:focus-visible .cta-circle {
+        border-color: var(--gold);
+        background: var(--gold);
+        transform: translateY(-2px);
+      }
+
+      .cta-text {
+        color: rgba(6, 29, 49, 0.75);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.17em;
+        line-height: 1;
+        text-transform: uppercase;
+        transition: color 0.3s var(--ease-out);
+      }
+
+      .cta:hover .cta-text,
+      .cta:focus-visible .cta-text {
+        color: var(--ink);
+      }
+
+      .footer {
+        position: absolute;
+        z-index: 8;
+        left: 44px;
+        right: 44px;
+        bottom: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        color: rgba(6, 29, 49, 0.56);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0.12em;
+        line-height: 1.4;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+
+      .footer a {
+        pointer-events: auto;
+      }
+
+      .footer-author {
+        color: rgba(6, 29, 49, 0.72);
+        transition: color 0.25s var(--ease-out);
+      }
+
+      .footer-author:hover {
+        color: var(--ink);
+      }
+
+      .footer-meta {
+        margin-left: auto;
+        margin-right: auto;
+        color: rgba(6, 29, 49, 0.44);
+        white-space: nowrap;
+      }
+
+      .footer-hint {
+        color: var(--gold-deep);
+        white-space: nowrap;
+      }
+
+      .footer-hint::before {
+        content: '';
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        margin-right: 9px;
+        border-radius: 50%;
+        background: currentColor;
+        vertical-align: 1px;
+      }
+
+      .hero :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 5px;
+      }
+
+      @media (max-width: 900px) {
+        .nav {
+          padding: 24px 24px 0;
+        }
+
+        .nav nav {
+          gap: 18px;
+        }
+
+        .content {
+          padding: 92px 24px 74px;
+        }
+
+        .footer {
+          left: 24px;
+          right: 24px;
+          bottom: 20px;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .hero {
+          min-height: 560px;
+        }
+
+        .sky {
+          object-position: center 58%;
+        }
+
+        .nav {
+          padding: 18px 20px 0;
+          gap: 12px;
+        }
+
+        .nav nav {
+          gap: 12px;
+        }
+
+        .nav-link {
+          display: none;
+        }
+
+        .brand {
+          gap: 8px;
+        }
+
+        .brand-name {
+          font-size: 11px;
+          letter-spacing: 0.14em;
+        }
+
+        .brand-cn {
+          display: none;
+        }
+
+        .content {
+          padding: 86px 20px 72px;
+        }
+
+        .kicker {
+          max-width: 280px;
+          margin-bottom: 22px;
+          padding: 8px 13px;
+          font-size: 9.5px;
+          letter-spacing: 0.18em;
+          line-height: 1.6;
+        }
+
+        .h1--en {
+          font-size: clamp(2.65rem, 13.2vw, 5.4rem);
+          line-height: 0.86;
+        }
+
+        .h1--zh {
+          font-size: clamp(2.58rem, 12.4vw, 4.9rem);
+          line-height: 1.08;
+        }
+
+        .lede {
+          max-width: 340px;
+          margin-top: 25px;
+          font-size: 14px;
+          line-height: 1.75;
+        }
+
+        .cta {
+          gap: 10px;
+          margin-top: 25px;
+        }
+
+        .cta-circle {
+          width: 58px;
+          height: 58px;
+        }
+
+        .cta-text {
+          font-size: 9.5px;
+        }
+
+        .footer {
+          left: 20px;
+          right: 20px;
+          bottom: 18px;
+          font-size: 9px;
+          letter-spacing: 0.08em;
+        }
+
+        .footer-meta {
+          display: none;
+        }
+      }
+
+      @media (hover: none) {
+        .footer-hint {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .nav-link,
+        .lang-toggle button,
+        .cta-circle,
+        .cta-text,
+        .footer-author {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero" aria-label="Corollary hero direction: blue sky and falling petals">
+      <img class="sky" src="./sky.jpg" alt="" />
+      <div class="sunwash" aria-hidden="true"></div>
+      <div class="mist" aria-hidden="true"></div>
+
+      <div class="petal-layer" aria-hidden="true">
+        <svg id="petals" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <header class="nav">
+        <a class="brand" href="#" aria-label="明析 Corollary">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="8" cy="24.5" r="2.7" fill="currentColor" />
+            <circle cx="16" cy="8" r="2.7" fill="currentColor" />
+            <circle cx="24" cy="24.5" r="2.7" fill="currentColor" />
+          </svg>
+          <span class="brand-name">COROLLARY</span>
+          <span class="brand-cn" lang="zh-CN">明析</span>
+        </a>
+        <nav aria-label="Primary navigation">
+          <a class="nav-link" href="#workbench" data-i18n="workbench">工作台</a>
+          <a class="nav-link" href="#about" data-i18n="about">关于</a>
+          <div class="lang-toggle" role="group" aria-label="Language / 语言">
+            <button type="button" data-lang="zh" class="is-active" aria-pressed="true">中</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </nav>
+      </header>
+
+      <main class="content">
+        <p class="kicker" data-i18n="kicker">一位有据可查的 AI 分析师</p>
+        <h1 class="h1 h1--zh" id="title">
+          <span class="line">每个结论，</span>
+          <span class="line">都有<span class="accent">据</span>可查。</span>
+        </h1>
+        <p class="lede" data-i18n="lede">
+          上传一张表，拿到变化、原因和需要留意的地方——每个数字都能追回它的出处。
+        </p>
+        <a class="cta" href="#workbench" aria-label="进入工作台">
+          <span class="cta-circle" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+          <span class="cta-text" data-i18n="cta">进入工作台</span>
+        </a>
+      </main>
+
+      <footer class="footer">
+<span class="footer-author">独立产品设计研究</span>
+        <span class="footer-meta" data-i18n="meta">原型 01 · 2026</span>
+        <span class="footer-hint" data-i18n="hint">悬停箭头，让花瓣散开</span>
+      </footer>
+    </section>
+
+    <script>
+      const COPY = {
+        zh: {
+          kicker: '一位有据可查的 AI 分析师',
+          title: '<span class="line">每个结论，</span><span class="line">都有<span class="accent">据</span>可查。</span>',
+          lede: '上传一张表，拿到变化、原因和需要留意的地方——每个数字都能追回它的出处。',
+          cta: '进入工作台',
+          workbench: '工作台',
+          about: '关于',
+      author: '独立产品设计研究',
+          meta: '原型 01 · 2026',
+          hint: '悬停箭头，让花瓣散开',
+          ariaCta: '进入工作台',
+        },
+        en: {
+          kicker: 'AN EVIDENCE-FIRST AI ANALYST',
+          title: '<span class="line">Every conclusion</span><span class="line">has a <em>receipt.</em></span>',
+          lede: 'Upload a table. Get the changes, the causes and the caveats — every number traceable to its source.',
+          cta: 'Enter the workbench',
+          workbench: 'Workbench',
+          about: 'About',
+      author: 'An independent product study',
+          meta: 'Prototype 01 · 2026',
+          hint: 'Hover the arrow to scatter the petals',
+          ariaCta: 'Enter the workbench',
+        },
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      let lang = params.get('lang') === 'en' ? 'en' : 'zh';
+
+      function setLanguage(next) {
+        lang = next;
+        document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+        const copy = COPY[next];
+        document.querySelectorAll('[data-i18n]').forEach((element) => {
+          element.textContent = copy[element.dataset.i18n];
+        });
+        document.querySelectorAll('.lang-toggle button').forEach((button) => {
+          const active = button.dataset.lang === next;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        const title = document.getElementById('title');
+        title.className = `h1 h1--${next}`;
+        title.innerHTML = copy.title;
+        document.querySelector('.cta').setAttribute('aria-label', copy.ariaCta);
+      }
+
+      document.querySelectorAll('.lang-toggle button').forEach((button) => {
+        button.addEventListener('click', () => setLanguage(button.dataset.lang));
+      });
+      setLanguage(lang);
+
+      function mulberry32(seed) {
+        let value = seed >>> 0;
+        return () => {
+          value += 0x6d2b79f5;
+          let t = value;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.getElementById('petals');
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const mobile = W < 620;
+      const rand = mulberry32(2026121602);
+
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+      const defs = document.createElementNS(NS, 'defs');
+      defs.innerHTML = `
+        <linearGradient id="petal-pink" x1="0%" y1="0%" x2="88%" y2="100%">
+          <stop offset="0%" stop-color="#fff7fb" stop-opacity="0.98" />
+          <stop offset="45%" stop-color="#ffd4e3" stop-opacity="0.94" />
+          <stop offset="100%" stop-color="#f2a5c0" stop-opacity="0.84" />
+        </linearGradient>
+        <linearGradient id="petal-blush" x1="14%" y1="10%" x2="86%" y2="90%">
+          <stop offset="0%" stop-color="#fffafc" stop-opacity="0.98" />
+          <stop offset="50%" stop-color="#ffe3ec" stop-opacity="0.94" />
+          <stop offset="100%" stop-color="#f5b5cc" stop-opacity="0.84" />
+        </linearGradient>
+        <linearGradient id="petal-white" x1="0%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.99" />
+          <stop offset="55%" stop-color="#fbf1f4" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="#ead6df" stop-opacity="0.84" />
+        </linearGradient>
+        <linearGradient id="petal-cream" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.98" />
+          <stop offset="55%" stop-color="#ffefd8" stop-opacity="0.94" />
+          <stop offset="100%" stop-color="#f4cfa0" stop-opacity="0.82" />
+        </linearGradient>
+        <linearGradient id="petal-lilac" x1="0%" y1="0%" x2="90%" y2="100%">
+          <stop offset="0%" stop-color="#fffaff" stop-opacity="0.98" />
+          <stop offset="50%" stop-color="#f2e6ff" stop-opacity="0.93" />
+          <stop offset="100%" stop-color="#d6b9f5" stop-opacity="0.8" />
+        </linearGradient>
+        <radialGradient id="petal-shine" cx="34%" cy="22%" r="68%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.78" />
+          <stop offset="45%" stop-color="#ffffff" stop-opacity="0.2" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </radialGradient>
+      `;
+      svg.appendChild(defs);
+
+      const path = 'M50 6 C66 16 84 37 90 62 C96 88 86 112 68 128 C62 134 56 138 52 135 C51 136 50 137 50 137 C50 137 49 136 48 135 C44 138 38 134 32 128 C14 112 4 88 10 62 C16 37 34 16 50 6 Z';
+      const vein = 'M50 25 C53 58 54 96 50 128';
+      const veinLeft = 'M49 71 C38 67 27 70 19 80';
+      const veinRight = 'M51 48 C62 43 74 44 83 53';
+
+      const palette = [
+        { id: 'petal-pink', weight: 0.34 },
+        { id: 'petal-blush', weight: 0.28 },
+        { id: 'petal-white', weight: 0.2 },
+        { id: 'petal-cream', weight: 0.1 },
+        { id: 'petal-lilac', weight: 0.08 },
+      ];
+
+      function pickColor() {
+        let cursor = rand();
+        for (const entry of palette) {
+          cursor -= entry.weight;
+          if (cursor <= 0) return entry.id;
+        }
+        return palette[palette.length - 1].id;
+      }
+
+      const ringBase = Math.min(W, H);
+      const ringCenterX = W / 2;
+      const ringCenterY = H / 2;
+
+      function pickPosition(settings) {
+        // A rough wreath of petals around the central reading field. Most
+        // petals sit in an annulus; a few strays keep it from feeling drawn
+        // with a compass.
+        if (rand() < settings.ringBias) {
+          const angle = rand() * Math.PI * 2;
+          const radius = (0.26 + rand() * 0.22) * ringBase;
+          return {
+            x: ringCenterX + Math.cos(angle) * radius,
+            y: ringCenterY + Math.sin(angle) * radius,
+          };
+        }
+        for (let attempt = 0; attempt < 60; attempt += 1) {
+          const x = rand() * (W + 120) - 60;
+          const y = rand() * (H + 120) - 60;
+          const nx = (x - W / 2) / (W * settings.avoidX);
+          const ny = (y - H / 2) / (H * settings.avoidY);
+          if (nx * nx + ny * ny < 1) continue;
+          return { x, y };
+        }
+        return { x: rand() * W, y: rand() * H };
+      }
+
+      function petalMarkup(x, y, rotation, scale, fill, opacity) {
+        return `
+          <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rotation.toFixed(1)}) scale(${scale.toFixed(3)}) translate(-50 -70)" opacity="${opacity.toFixed(2)}">
+            <path d="${path}" fill="url(#${fill})" stroke="rgba(248, 255, 255, 0.42)" stroke-width="1.1" />
+            <path d="${path}" fill="url(#petal-shine)" />
+            <path d="${vein}" fill="none" stroke="rgba(166, 89, 113, 0.25)" stroke-width="1.1" />
+            <path d="${veinLeft}" fill="none" stroke="rgba(166, 89, 113, 0.13)" stroke-width="0.9" />
+            <path d="${veinRight}" fill="none" stroke="rgba(166, 89, 113, 0.13)" stroke-width="0.9" />
+          </g>
+        `;
+      }
+
+      function makeGroup(className, settings) {
+        const group = document.createElementNS(NS, 'g');
+        group.setAttribute('class', className);
+        const count = mobile ? settings.mobileCount : settings.desktopCount;
+        const scaleMin = mobile ? settings.mobileScale[0] : settings.desktopScale[0];
+        const scaleMax = mobile ? settings.mobileScale[1] : settings.desktopScale[1];
+        for (let i = 0; i < count; i += 1) {
+          const position = pickPosition(settings);
+          const scale = scaleMin + rand() * (scaleMax - scaleMin);
+          const rotation = rand() * 360;
+          const opacity = settings.opacity[0] + rand() * (settings.opacity[1] - settings.opacity[0]);
+          group.insertAdjacentHTML('beforeend', petalMarkup(position.x, position.y, rotation, scale, pickColor(), opacity));
+        }
+        svg.appendChild(group);
+      }
+
+      makeGroup('petals-back', {
+        mobileCount: 76,
+        desktopCount: 150,
+        mobileScale: [0.07, 0.16],
+        desktopScale: [0.09, 0.25],
+        avoidX: 0.32,
+        avoidY: 0.25,
+        ringBias: 0.9,
+        opacity: [0.58, 0.9],
+      });
+
+      makeGroup('petals-mid', {
+        mobileCount: 34,
+        desktopCount: 70,
+        mobileScale: [0.17, 0.34],
+        desktopScale: [0.24, 0.56],
+        avoidX: 0.35,
+        avoidY: 0.28,
+        ringBias: 0.9,
+        opacity: [0.64, 0.92],
+      });
+
+      makeGroup('petals-front', {
+        mobileCount: 10,
+        desktopCount: 20,
+        mobileScale: [0.44, 0.68],
+        desktopScale: [0.7, 1.1],
+        avoidX: 0.4,
+        avoidY: 0.35,
+        ringBias: 0.95,
+        opacity: [0.56, 0.82],
+      });
+
+      const dust = document.createElementNS(NS, 'g');
+      dust.setAttribute('opacity', '0.7');
+      const dustCount = mobile ? 80 : 160;
+      for (let i = 0; i < dustCount; i += 1) {
+        const circle = document.createElementNS(NS, 'circle');
+        circle.setAttribute('cx', (rand() * W).toFixed(1));
+        circle.setAttribute('cy', (rand() * H).toFixed(1));
+        circle.setAttribute('r', (0.7 + rand() * 2.1).toFixed(2));
+        circle.setAttribute('fill', rand() > 0.76 ? '#fff1cb' : '#ffffff');
+        circle.setAttribute('opacity', (0.16 + rand() * 0.42).toFixed(2));
+        dust.appendChild(circle);
+      }
+      svg.appendChild(dust);
+
+      if (params.get('lang') === 'en') {
+        setLanguage('en');
+      }
+    </script>
+  </body>
+</html>
