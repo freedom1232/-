@@ -1,64 +1,156 @@
-# Corollary / 明析
+# 明析 Corollary
 
-> **Every conclusion has a receipt.**  
-> 每个结论，都有据可查。
+> **每个结论，都有据可查。**
 
-A browser-local weekly review prototype for content operations. It compares two periods, shows where lead changes concentrate, and puts checked findings into a report. Numbers are computed from the bundled synthetic sample or a CSV selected on the user's device.
+给内容运营做周报的分析工具：对比两个时间段，找出咨询量变化集中在哪些内容与渠道，把核对过的发现整理成可编辑、可导出的报告。
 
-**Live:** [https://corollary.mingxi-corollary.workers.dev/](https://corollary.mingxi-corollary.workers.dev/)
+**线上版本：** [https://corollary.mingxi-corollary.workers.dev/](https://corollary.mingxi-corollary.workers.dev/)
 
-## Current version
+> 这是产品研究原型，使用合成样本。上传的 CSV 只在当前浏览器内处理。
 
-- **Northline Migration background.** Four WebGL scenes replace the previous sky and petal effects: a snow goose vortex on the hero, a moon beside the example finding, frozen dawn through the six-chapter tour, and a close creature pass. Homepage transitions use a circle reveal, tilted wipe and crystal magnifier. Inner pages use restrained fixed-scene backgrounds. Pointer fluid distortion is a homepage enhancement only.
-- **Homepage flow.** The monochrome hero presents the brand and analysis entry points. **用示例数据开始分析** opens the existing four-step configurator with the built-in sample; **看咨询降幅拆解示例** scrolls to the explained example without changing the route. Start, upload, and return-to-configuration links share that real configurator.
-- **Configurator → Workbench → Report.** The configurator applies Window, Skills, Evidence and Report choices to the Workbench and Report. Uploaded CSVs are parsed and validated in the browser, including field mapping and recoverable invalid-row feedback. Local session restore uses IndexedDB.
-- **Traceable findings.** Findings carry expandable exact-value audits, a distinction between descriptive arithmetic and causes, and report selection with undo. Report titles and standfirsts can be edited, exported as Markdown, printed, and summarized for a weekly meeting. Pending configuration edits preserve the previous result and hand-edited report.
-- **Guide and product case.** The illustrated guide and product case remain available at `#/guide` and `#/case-study`.
+## 首页：雪雁迁徙背景
 
-The interface is bilingual (Chinese and English), responsive, and built as a single offline HTML file. All text, textures, models and fonts are bundled locally.
+![首页：雪雁旋涡背景](docs/screenshots/01-hero.webp)
 
-## Run locally
+- **Northline Migration 四幕 WebGL 背景**：首屏是雪雁旋涡，随后是月亮、冰湖与晨光，最后进入雪鸮、雪鹀和雪雁穿行。
+- 首页滚动由 GSAP ScrollTrigger 驱动镜头，三个转场分别是圆形揭幕、倾斜擦除和冰晶放大镜。
+- 全站使用中性石墨、银灰与白色，不再使用蓝天、粉色花瓣和青绿色效果。
+- 首屏不锁滚动，也不放加载遮罩；右下角的声音按钮默认关闭，点击后才播放风声。
+- 鼠标移动会产生轻微视差与水波扰动；开启「减少动态效果」时保留静态场景。
+
+## 示例发现：先看视频，再决定查什么
+
+![示例发现：可展开的降幅计算](docs/screenshots/02-example.webp)
+
+首页「看咨询降幅拆解示例」会滚动到这张示例卡，但不离开当前页面。
+
+- 顶部说明这是**周报分析示例 · 内置模拟数据**。
+- 用业务问题引出：「咨询量少了，先查哪类内容？」，正文给出答案而不是只放一个百分比。
+- 四类内容使用同一刻度比较咨询减少量；每行都直接写出「减少 2,190 条」这样的数值和单位，不依赖颜色识别含义。
+- 点击「查看视频降幅占比怎么算」后在本页展开，显示前 4 周原值、最近 4 周原值、差值和公式；默认不显示完整公式。
+- 展开后可以进入工作台，用这份示例继续分析。若数据出现增长，会按实际方向显示。
+- 这一屏只做描述，不把咨询降幅直接解释成内容造成了下降。
+
+## 配置分析：开始分析前只问关键选择
+
+![配置分析：四步配置流程](docs/screenshots/03-configurator.webp)
+
+首页「用示例数据开始分析」会进入真实的配置分析页，而不是直接跳到工作台。
+
+- 依次确认 **对比时间 → 分析问题 → 证据详略 → 报告样式**。
+- 数据源默认是内置示例；可以在配置流程中切换为「使用样本」或上传自己的 CSV。
+- 页面右侧实时预览当前请求、证据和数据源状态，每一步都能看到影响。
+- 工作台的「← 修改分析配置」会回到这里，并带回当前已生效的数据源、周期、问题、证据和报告设置。
+- 配置页显示「当前结果会保留，点击重新分析后才会更新」；提交前不会覆盖原结果、已选发现或手改报告。
+- 「取消，返回原结果」直接回工作台；上传数据已保存在本地时无需重新上传。
+- 「重新分析」是最后一步的提交动作；失败时保留旧结果和本次输入，并提示重试。
+
+## 上传自己的 CSV：字段匹配与校验
+
+![上传 CSV：字段映射与错误提示](docs/screenshots/04-upload-dialog.webp)
+
+- 可以下载带示例数据的 CSV 模板。
+- 导入对话框会先识别字段，再让用户确认必需字段和可选字段的对应关系。
+- 无效日期、缺失必需字段、负数指标、零分母等问题会在具体列和行给出说明。
+- 分析继续使用已经通过校验的数据；修正映射后可以重新应用。
+- CSV 解析和字段推断在浏览器内完成，数据不会上传到服务器。
+- 应用上传表后会保存本地会话，刷新仍能继续；重新使用样本会清除这份本地上传记录。
+
+## 六屏讲解：从数据到报告
+
+![六屏讲解：冰湖与鸟群背景中的逐步分析](docs/screenshots/09-six-screen-tour.webp)
+
+首页下方保留六个连续章节，背景从冰湖晨光过渡到雪雁穿行。
+
+- 依次解释原始数据、对比周期、拆解变化、异常、结构和效率等视角。
+- 每章都有标题、说明、可视化示例和「这一步的用处」，把分析流程讲清楚。
+- 左侧/右侧章节导航可以直接跳到某屏；已经支持反向滚动返回。
+- 这一部分使用固定合成样本做方法讲解，不会因为上传自己的表而篡改教学内容。
+- 最后一屏可进入配置分析，开始自己的核验流程。
+
+## 工作台：核对每个数字
+
+![工作台：发现卡与展开的核对依据](docs/screenshots/05-workbench-audit.webp)
+
+- 展示当前数据源、统计周期、核心指标与多个分析视角的发现卡。
+- 每张发现卡都区分**发现、核心证据、不能证明什么、下一步查什么**。
+- 「核对这个数字」在本卡展开日期、筛选条件、指标定义、精确值、公式、纳入行数。
+- 第一次打开的卡片带有「这组数字是怎么算的？」页边批注；展开后批注消失。
+- 「加入报告」「已加入 ✓」可以切换选择，支持撤销，并显示「已选 x/5 条」。
+- 保留「可由原表复算」「单周异常，待核查」这类依据明确的说明，不使用没有规则的「可信度 · 强/中」。
+- 不把相关性写成因果；动态文案根据实际数据方向生成。
+
+## 报告：手改内容与自动内容分开
+
+![报告：可编辑标题、发现、证据与导出](docs/screenshots/06-report.webp)
+
+- 报告只包含用户加入的发现；取消选择后，标题、摘要、图表和导出会同步更新。
+- 标题和导语可以手动编辑；手改文字会保留，并在底层数据变化时提示核对，而不是静默覆盖。
+- 显示「自动生成的草稿」或「已由你改写」，让自动内容和人工修改有明确区分。
+- 「复制周会摘要」会复制当前周期、发现、证据、边界说明和下一步；成功后才显示已复制状态。
+- 支持导出 Markdown 和打印；打印版会隐藏导航、教程和编辑控件。
+- 分析结论全部由本地规则和当前数据计算，不依赖外部大模型 API。
+
+## 使用指南
+
+![使用指南：七个步骤和带标注的界面截图](docs/screenshots/07-guide.webp)
+
+- 针对第一次使用的用户，用七个步骤说明数据、对比周期、分析问题、证据和报告的用法。
+- 配有六张带标注的界面截图和术语解释。
+- 新用户可以直接从指南进入配置分析，也可以先回到首页看示例。
+
+## 产品设计案例
+
+![产品案例：目标用户、取舍、验证计划和常见问题](docs/screenshots/08-case-study.webp)
+
+- 说明目标用户、任务、产品取舍和实际交互路径。
+- 区分设计假设、可以验证的行为变化和尚未确认的效果。
+- 包含常见问题、边界和下一步验证计划，作为设计研究案例而不是已完成的用户调研结论。
+
+## 响应式、声音与离线使用
+
+![390px 手机视图：雪雁旋涡与首页操作](docs/screenshots/10-mobile.webp)
+
+- 桌面、平板和手机布局会自动调整；手机端保留可点击的主要入口，不出现横向溢出。
+- 手机端减少粒子数量和鸟群实例，触屏关闭鼠标视差和拖转交互。
+- 首屏右下角是手动风声开关：用浏览器 Web Audio 生成风声，不加载外部音频文件。
+- 纹理、鸟群模型、Exo 2 字体和中文字体子集都打包在项目里。
+- 构建产物 `dist/index.html` 和 `design-draft-01.html` 均为单文件，可直接离线打开。
+
+## 本地运行
 
 ```bash
 pnpm install
 pnpm dev          # http://127.0.0.1:5173
-pnpm build        # typecheck + single-file production build in dist/index.html
+pnpm build        # TypeScript 检查并生成 dist/index.html
 pnpm preview
 ```
 
-Open `design-draft-01.html` directly for the same self-contained build. A local preview previously used `http://127.0.0.1:8787/`; that is only a static server on the development machine, not a public endpoint.
+## 测试
 
-## Tests
-
-The browser checks use Microsoft Edge through Playwright and run against the built single-file HTML.
+浏览器检查使用 Microsoft Edge 与 Playwright，需先构建 `dist/index.html`。
 
 ```bash
 pnpm run typecheck
-node scripts/qa.mjs             # offline baseline, configuration, upload, persistence, responsive
-node scripts/qa-p0.mjs          # homepage buttons, finding audit, report copy state
-node scripts/qa-reanalysis.mjs  # upload → change settings → cancel/apply
-node scripts/qa-migration.mjs   # four Northline scenes, transitions, audio state, 390px
+node scripts/qa.mjs             # 离线基线、配置流程、上传、持久化与响应式
+node scripts/qa-p0.mjs          # 首页按钮、示例核对、工作台与报告状态
+node scripts/qa-reanalysis.mjs  # 上传后修改配置、取消与重新分析
+node scripts/qa-migration.mjs   # 四幕背景、转场、声音状态与手机宽度
 ```
 
-## Deploy
+## 部署
 
-The public build is an assets-only Cloudflare Worker named `corollary`, serving `dist/index.html` at [corollary.mingxi-corollary.workers.dev](https://corollary.mingxi-corollary.workers.dev/). `wrangler.jsonc` is the deployment configuration.
+当前线上版本作为 Cloudflare Workers 静态资源发布，配置见 `wrangler.jsonc`。
 
 ```bash
 pnpm exec wrangler login
 pnpm run deploy:cloudflare
 ```
 
-Wrangler stores its credentials outside this repository. GitHub Pages and automated CI deployment are not configured.
+## 素材与依赖
 
-## Assets and dependencies
-
-- **Three.js r160-class rendering dependencies** are supplied by the project's installed `three` package; models and textures specified for Northline are stored under `src/assets/northline/` for offline use.
-- **Exo 2** is bundled locally (weights 300, 400, 500) with its SIL Open Font License in `src/assets/northline/OFL.txt`. Noto CJK subsets support Chinese text.
-- **Snow goose, snow bunting and snowy owl models** are from `MahumSamar/sky-creatures-models` at tag `v1`.
-- **Northline sky, moon, dawn and crystal imagery** are bundled from the supplied migration scene art. All backgrounds are monochrome in the interface.
-- **GSAP with ScrollTrigger and CustomEase**, **Lenis 1.1.13** and **Three.js** are installed under their respective licenses.
-
-## Privacy
-
-Uploaded CSV files are processed locally in the browser. There is no analytics, API backend, account system, or personal contact page. Only the uploaded dataset and its session state are stored in the local browser when a CSV is applied.
+- 背景场景使用 Three.js、GSAP ScrollTrigger、CustomEase 和 Lenis。
+- Exo 2 字体已随项目本地打包，授权文本位于 `src/assets/northline/OFL.txt`。
+- 雪雁、雪鹀与雪鸮模型来自 `MahumSamar/sky-creatures-models` 的 `v1` 版本。
+- Northline 的天空、月球、晨光冰湖和冰晶图像保存在 `src/assets/northline/`。
+- 项目不包含个人信息、联系方式或用户账号系统；分析数据只在浏览器本地处理。
