@@ -12,8 +12,6 @@ const browser = await chromium.launch({
   args: [
     '--enable-webgl',
     '--ignore-gpu-blocklist',
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
   ],
 });
 
@@ -50,23 +48,23 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   const state = await page.evaluate(() => ({
     ready: Boolean(document.querySelector('.hero--ready')),
     loader: Boolean(document.querySelector('.loader')),
-    canvas: Boolean(document.querySelector('canvas.hero-petals')),
+    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
     heading: document.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim(),
     font: document.fonts.check('16px "Noto Sans SC"'),
-    latinFont: document.fonts.check('16px "Manrope"'),
+    latinFont: document.fonts.check('16px "Exo 2"'),
     width: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
   }));
   console.log('offline hero', JSON.stringify(state));
   if (!state.ready || !state.canvas || !state.heading) failures.push('hero did not boot offline');
   if (!state.font || !state.latinFont) failures.push('embedded fonts did not load offline');
-  await page.locator('.hero-cta').hover();
+  await page.locator('.hero-primary').hover();
   await page.waitForTimeout(1400);
   await page.screenshot({ path: path.join(outDir, 'hero-hover.png') });
   await context.close();
 }
 
-// 1b. Reduced-motion: the petal ring must still render, without animation.
+// 1b. Reduced-motion: the migration scene must still render, without animation.
 {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -74,7 +72,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.waitForTimeout(1200);
   const reduced = await page.evaluate(() => ({
     ready: Boolean(document.querySelector('.hero--ready')),
-    canvas: Boolean(document.querySelector('canvas.hero-petals')),
+    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
   }));
   if (!reduced.ready || !reduced.canvas) failures.push('reduced-motion hero did not render');
   await page.screenshot({ path: path.join(outDir, 'hero-reduced.png') });
@@ -87,7 +85,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
   await page.waitForTimeout(800);
   const defaultLede = await page.locator('.wb-lede').innerText();
-  if (!defaultLede.includes('阅读率在退潮——四周内下降 3.4 个百分点')) {
+  if (!defaultLede.includes('阅读率四周下降 3.4 个百分点')) {
     failures.push('bundled sample did not keep the authored synthesis');
   }
   const before = await page.locator('.wb-report-count').innerText();
@@ -122,7 +120,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     title: document.querySelector('.report-peek-title')?.textContent?.trim(),
     count: document.querySelector('.wb-report-count')?.textContent?.trim(),
   }));
-  if (initial.title !== '阅读率在退潮，搜索在托底。') {
+  if (initial.title !== '阅读率在退潮，搜索在增长。') {
     failures.push('default report preview does not use the authored title');
   }
   await page.locator('.adopt-button').first().click();
@@ -198,10 +196,13 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     heading: document.querySelector('.case-intro h1')?.textContent?.trim() ?? '',
     sections: document.querySelectorAll('.case-section').length,
     faqs: document.querySelectorAll('.case-faq details').length,
+    panels: document.querySelectorAll('.what-panel').length,
+    primerQuestions: document.querySelectorAll('.primer-questions li').length,
   }));
   console.log('product case', JSON.stringify(caseStudy));
   if (!caseStudy.heading.includes('有证据的结论')) failures.push('the product case page did not open');
   if (caseStudy.sections < 10 || caseStudy.faqs !== 6) failures.push('the product case is missing its sections or FAQ');
+  if (caseStudy.panels !== 4 || caseStudy.primerQuestions !== 3) failures.push('the moved explanation blocks are missing from the product case');
   if (!guide.links.includes('#/case-study')) failures.push('the product case entry link is missing from the guide');
   await context.close();
 }
@@ -227,142 +228,75 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
   await page.waitForTimeout(4200);
   const heroEntry = await page.evaluate(() => {
-    const cta = document.querySelector('.hero-cta');
-    const hero = document.querySelector('.hero');
-    const heroSky = document.querySelector('.hero-sky');
-    const style = getComputedStyle(document.documentElement);
+    const cta = document.querySelector('.hero-primary');
+    const scene = document.querySelector('.northline canvas')?.dataset.scene;
     return {
       ctaTag: cta?.tagName ?? null,
       ctaHref: cta?.getAttribute('href') ?? null,
       workbenchLinks: document.querySelectorAll('.hero a[href="#/workbench"]').length,
-      night: style.getPropertyValue('--sky-night').trim(),
-      ambient: Number(style.getPropertyValue('--sky-ambient').trim()),
-      sunX: parseFloat(style.getPropertyValue('--sun-x')),
-      sunY: parseFloat(style.getPropertyValue('--sun-y')),
-      moonX: parseFloat(style.getPropertyValue('--moon-x')),
-      moonY: parseFloat(style.getPropertyValue('--moon-y')),
-      moonOpacity: Number(style.getPropertyValue('--moon-opacity')),
-      heroBackground: hero ? getComputedStyle(hero).backgroundColor : null,
-      heroSkyVisibility: heroSky ? getComputedStyle(heroSky).visibility : null,
-      sharedSun: Boolean(document.querySelector('.daylight .sky-sun')),
-      sharedMoon: Boolean(document.querySelector('.daylight .sky-moon')),
+      scene,
     };
   });
   console.log('hero entry', JSON.stringify(heroEntry));
   if (heroEntry.ctaTag !== 'BUTTON' || heroEntry.ctaHref !== null) {
-    failures.push('hero CTA still navigates directly instead of acting as a scroll cue');
+    failures.push('hero primary task should be a native button');
   }
   if (heroEntry.workbenchLinks !== 0) {
     failures.push('hero still exposes a direct workbench link');
   }
-  if (Number(heroEntry.night) !== 0) {
-    failures.push('night atmosphere should start at daylight at the top of the homepage');
-  }
-  if (Math.abs(heroEntry.sunX - 86.373) > 0.5 || Math.abs(heroEntry.sunY - 28) > 0.5) {
-    failures.push('the sun did not begin at the 2 o’clock position');
-  }
-  if (Math.abs(heroEntry.moonX - 13.627) > 0.5 || Math.abs(heroEntry.moonY - 72) > 0.5) {
-    failures.push('the moon did not start at the 8 o’clock position');
-  }
-  if (heroEntry.moonOpacity > 0.01) {
-    failures.push('the moon should not be visible at the start of the clock');
-  }
-  if (
-    heroEntry.heroBackground !== 'rgba(0, 0, 0, 0)' &&
-    heroEntry.heroBackground !== 'transparent'
-  ) {
-    failures.push('the Hero still paints an opaque background over the shared sky');
-  }
-  if (heroEntry.heroSkyVisibility !== 'hidden') {
-    failures.push('the Hero’s duplicate sky image is still visible');
-  }
-  if (!heroEntry.sharedSun || !heroEntry.sharedMoon) {
-    failures.push('the shared sky clock layers are missing');
-  }
-  if (Number(heroEntry.ambient) !== 0) {
-    failures.push('the ambient petal field should stay hidden behind the Hero at the top');
-  }
+  if (heroEntry.scene !== 'vortex') failures.push('Missing offline vortex');
 
-  await page.locator('.hero-cta').click();
-  await page.waitForFunction(
-    () => {
-      const section = document.getElementById('what-it-does');
-      return section ? Math.abs(section.getBoundingClientRect().top) < 3 : false;
-    },
-    null,
-    { timeout: 4000 },
-  );
-  const heroCta = await page.evaluate(() => ({
-    hash: location.hash,
-    scrollY: Math.round(window.scrollY),
-    night: Number(
-      getComputedStyle(document.documentElement).getPropertyValue('--sky-night').trim(),
-    ),
-    sunX: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sun-x')),
-    sunY: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sun-y')),
-    moonX: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--moon-x')),
-    moonY: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--moon-y')),
-    moonOpacity: Number(
-      getComputedStyle(document.documentElement).getPropertyValue('--moon-opacity'),
-    ),
-  }));
-  console.log('hero cta', JSON.stringify(heroCta));
-  if (heroCta.hash !== '#/' || heroCta.scrollY < 800) {
-    failures.push('hero CTA did not scroll to Data Descent');
+  // The Hero opens sample configuration before starting the analysis.
+  {
+    const flow = await newOfflinePage({ width: 1440, height: 900 });
+    await flow.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+    await flow.page.waitForTimeout(2200);
+    const primary = await flow.page.locator('.hero-primary').innerText();
+    const primaryNote = await flow.page.locator('.hero-primary-note').innerText();
+    const secondary = await flow.page.locator('.hero-actions-row').innerText();
+    if (!primary.includes('用示例数据开始分析')) failures.push('hero primary task label is missing');
+    if (!primaryNote.includes('无需上传文件，先选择分析配置')) failures.push('hero primary helper text is missing');
+    if (!secondary.includes('看咨询降幅拆解示例')) failures.push('hero calculation button is missing');
+    await flow.page.locator('.hero-primary').click();
+    await flow.page.waitForSelector('.cf[data-source="sample"][data-window="review"]');
+    if (new URL(flow.page.url()).hash !== '#/configure?sample=1') failures.push('hero primary did not open sample configuration');
+    await flow.page.locator('.cf-step-tab').last().click();
+    await flow.page.getByRole('button', { name: '重新分析', exact: true }).click();
+    await flow.page.waitForFunction(
+      () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
+      null,
+      { timeout: 6000 },
+    );
+    const started = await flow.page.evaluate(() => ({
+      selected: document.querySelectorAll('.adopt-button[aria-pressed="true"]').length,
+      cards: document.querySelectorAll('.insight').length,
+      hint: document.querySelectorAll('.audit-annotation').length,
+    }));
+    console.log('primary sample start', JSON.stringify(started));
+    if (started.selected !== 0) failures.push('primary sample path did not start with zero selected findings');
+    if (started.cards !== 5) failures.push('primary sample path did not show the five findings');
+    if (started.hint !== 1) failures.push('the first audit annotation should appear once');
+    const audit = flow.page.locator('.insight--driver .audit-button');
+    const auditBox = await audit.boundingBox();
+    if (!auditBox || auditBox.height < 44) failures.push('audit button is smaller than 44px high');
+    await audit.click();
+    await flow.page.waitForTimeout(400);
+    if ((await audit.getAttribute('aria-expanded')) !== 'true') failures.push('audit button did not open');
+    if ((await audit.innerText()).includes('收起依据') === false) failures.push('audit button did not switch to close label');
+    if ((await flow.page.locator('.audit-annotation').count()) !== 0) failures.push('audit annotation was not removed after opening');
+    const auditText = await flow.page.locator('.insight--driver .insight-audit').innerText();
+    if (!auditText.includes('2,190') || !auditText.includes('3,285') || !auditText.includes('66.6667%')) {
+      failures.push('the driver audit does not show its exact formula');
+    }
+    await flow.context.close();
   }
-  if (heroCta.night < 0.1) {
-    failures.push('the shared sky clock did not run while scrolling through the Hero');
-  }
-  if (heroCta.sunY <= 29) {
-    failures.push('the sun did not begin descending during the Hero scroll');
-  }
-
-  const whatItDoes = await page.evaluate(() => ({
-    heading: document.querySelector('#what-it-does h2')?.textContent?.trim(),
-    panels: document.querySelectorAll('.what-panel').length,
-  }));
-  console.log('what it does', JSON.stringify(whatItDoes));
-  if (whatItDoes.heading !== '这个网页能帮你做什么？') {
-    failures.push('the capability card is missing after the Hero');
-  }
-  if (whatItDoes.panels !== 4) failures.push('the capability card should have four explanation panels');
-
-  await page.locator('.what-next').click();
-  await page.waitForFunction(
-    () => {
-      const section = document.getElementById('example-primer');
-      return section ? Math.abs(section.getBoundingClientRect().top) < 3 : false;
-    },
-    null,
-    { timeout: 6000 },
-  );
-  const primer = await page.evaluate(() => ({
-    heading: document.querySelector('#example-primer h2')?.textContent?.trim(),
-    questions: document.querySelectorAll('.primer-questions li').length,
-    walkthrough: document.querySelectorAll('.primer-walkthrough > li').length,
-  }));
-  console.log('example primer', JSON.stringify(primer));
-  if (primer.heading !== '先读：这个例子是什么') failures.push('the example primer did not open');
-  if (primer.questions !== 3 || primer.walkthrough !== 5) {
-    failures.push('the example primer does not contain the three questions and five walkthrough steps');
-  }
-
-  await page.locator('.primer-start').click();
-  await page.waitForFunction(
-    () => {
-      const section = document.getElementById('descent');
-      return section ? Math.abs(section.getBoundingClientRect().top) < 3 : false;
-    },
-    null,
-    { timeout: 6000 },
-  );
 
   await page.evaluate(() => {
     document.querySelector('.dd')?.scrollIntoView({ behavior: 'instant' });
   });
   await page.waitForTimeout(900);
   const cover = await page.evaluate(() => ({
-    canvas: Boolean(document.querySelector('canvas.dd-canvas')),
+    canvas: Boolean(document.querySelector('.northline canvas')),
     eyebrow: document.querySelector('.dd-eyebrow')?.textContent?.trim(),
     top: Math.round(document.querySelector('.dd')?.getBoundingClientRect().top ?? 0),
     railCount: document.querySelectorAll('.dd-rail-item').length,
@@ -381,7 +315,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
 
   await page.locator('.dd-rail-item').nth(3).click();
   await page.waitForFunction(
-    () => document.querySelector('.dd-eyebrow')?.textContent?.includes('归因'),
+    () => document.querySelector('.dd-eyebrow')?.textContent?.includes('拆解变化'),
     null,
     { timeout: 10000 },
   );
@@ -401,33 +335,13 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     title: document.querySelector('.dd-title')?.textContent?.trim(),
     eyebrow: document.querySelector('.dd-eyebrow')?.textContent?.trim(),
     scrollY: Math.round(window.scrollY),
-    night: Number(
-      getComputedStyle(document.documentElement).getPropertyValue('--sky-night').trim(),
-    ),
-    dusk: Number(
-      getComputedStyle(document.documentElement).getPropertyValue('--sky-dusk').trim(),
-    ),
-    sunY: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sun-y')),
-    moonOpacity: Number(
-      getComputedStyle(document.documentElement).getPropertyValue('--moon-opacity'),
-    ),
+    scene: document.querySelector('.northline canvas')?.dataset.scene,
   }));
   console.log('descent driver', JSON.stringify(driver));
-  if (!driver.title?.includes('看看是谁在减少') || !driver.eyebrow?.includes('归因')) {
+  if (!driver.title?.includes('看看是谁在减少') || !driver.eyebrow?.includes('拆解变化')) {
     failures.push('data descent chapter jump did not land on the driver chapter');
   }
-  if (driver.night < 0.3) {
-    failures.push('night atmosphere did not progress into the descent');
-  }
-  if (driver.sunY < 50) {
-    failures.push('the sun did not descend clockwise into the dusk');
-  }
-  if (driver.dusk < 0.7) {
-    failures.push('dusk was not present in the middle of the descent');
-  }
-  if (driver.moonOpacity < 0.2) {
-    failures.push('the moon did not begin rising during dusk');
-  }
+  if (!['lake','flight'].includes(driver.scene)) failures.push('Missing lake to flight transition');
   await page.screenshot({ path: path.join(outDir, 'descent-qa-driver.png') });
 
   await page.evaluate(() => {
@@ -490,55 +404,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     await page.waitForTimeout(400);
   }
   await page.screenshot({ path: path.join(outDir, 'descent-qa-night-end.png') });
-  await page.waitForFunction(
-    () => {
-      const value = Number(
-        getComputedStyle(document.documentElement).getPropertyValue('--sky-night').trim(),
-      );
-      return Math.abs(value - 1) < 0.01;
-    },
-    null,
-    { timeout: 3000 },
-  );
-  const nightEnd = await page.evaluate(() => {
-    const style = getComputedStyle(document.documentElement);
-    return {
-      scrollY: Math.round(window.scrollY),
-      max: document.documentElement.scrollHeight - window.innerHeight,
-      night: Number(style.getPropertyValue('--sky-night').trim()),
-      dusk: Number(style.getPropertyValue('--sky-dusk').trim()),
-      sunX: parseFloat(style.getPropertyValue('--sun-x')),
-      sunY: parseFloat(style.getPropertyValue('--sun-y')),
-      sunOpacity: Number(style.getPropertyValue('--sun-opacity')),
-      moonX: parseFloat(style.getPropertyValue('--moon-x')),
-      moonY: parseFloat(style.getPropertyValue('--moon-y')),
-      moonOpacity: Number(style.getPropertyValue('--moon-opacity')),
-      cloudX: parseFloat(style.getPropertyValue('--sky-cloud-x')),
-      cloudY: parseFloat(style.getPropertyValue('--sky-cloud-y')),
-    };
-  });
-  console.log('night end', JSON.stringify(nightEnd));
-  if (nightEnd.night < 0.99) {
-    failures.push('the night atmosphere did not reach its end state');
-  }
-  if (Math.abs(nightEnd.sunX - 71) > 0.5 || Math.abs(nightEnd.sunY - 88.105) > 0.5) {
-    failures.push('the sun did not reach the 5 o’clock position');
-  }
-  if (nightEnd.sunOpacity > 0.01) {
-    failures.push('the sun should have disappeared at the 5 o’clock position');
-  }
-  if (Math.abs(nightEnd.moonX - 8) > 0.5 || Math.abs(nightEnd.moonY - 50) > 0.5) {
-    failures.push('the moon did not finish rising at the 9 o’clock position');
-  }
-  if (nightEnd.moonOpacity < 0.99) {
-    failures.push('the moon should be visible at the end of the night');
-  }
-  if (nightEnd.dusk > 0.01) {
-    failures.push('dusk should be over at full night');
-  }
-  if (nightEnd.cloudX > -4.5 || nightEnd.cloudY > -2.5) {
-    failures.push('the middle clouds did not change position by the end of the descent');
-  }
+  await page.waitForSelector('.northline canvas[data-scene=flight]');
 
   await page.locator('.dd-cta').click();
   await page.waitForTimeout(700);
@@ -568,7 +434,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (entry.kpi !== '512') failures.push('configurator did not start with 512 rows compared');
   if (!entry.canvas || entry.fallback) failures.push('configurator evidence artifact did not render');
   if (entry.overflowX > 1) failures.push('configurator has horizontal overflow at desktop');
-  if (entry.scrollHeight > entry.innerHeight + 80) failures.push('configurator should stay close to one desktop screen');
+  if (entry.scrollHeight > entry.innerHeight + 180) failures.push('configurator should stay reasonably close to one desktop screen');
 
   await page.locator('.cf-option', { hasText: '最近 6 周对比前 6 周' }).click();
   await page.waitForTimeout(250);
@@ -589,7 +455,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if ((await page.locator('.cf-kpi-value').innerText()).trim() !== '5 / 5') {
     failures.push('configurator did not start with all five skills selected');
   }
-  for (const skill of ['归因', '异常']) {
+  for (const skill of ['拆解变化', '异常']) {
     await page.locator('.cf-option--skill', { hasText: skill }).click();
   }
   await page.waitForTimeout(350);
@@ -621,7 +487,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   }
   await page.screenshot({ path: path.join(outDir, 'configure-qa-finish.png') });
 
-  await page.getByRole('button', { name: '进入工作台', exact: true }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 3000 });
   if (!(await page.locator('.wb-main').isVisible())) {
     failures.push('configurator finish did not open the workbench');
@@ -699,10 +565,10 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   }
   const configuredStructureAction = configuredAction('结构');
   if (
-    !configuredStructureAction.includes('新增 90 条') ||
-    !configuredStructureAction.includes('¥2.12')
+    !configuredStructureAction.includes('新增 90 条咨询') ||
+    !configuredStructureAction.includes('是否可重复')
   ) {
-    failures.push('structure action did not quantify the growing channel or its cost cap');
+    failures.push('structure action did not state the new leads and the repeatability check');
   }
   const configuredEfficiencyAction = configuredAction('效率');
   if (
@@ -726,7 +592,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.locator('.cf-step-tab').nth(3).click();
   await page.waitForTimeout(350);
   await page.locator('.cf-option', { hasText: '工作简报' }).click();
-  await page.getByRole('button', { name: '进入工作台', exact: true }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
   await page.waitForTimeout(350);
   const workbench = await page.evaluate(() => ({
@@ -869,7 +735,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
 
   await page.locator('.cf-step-tab').nth(3).click();
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '进入工作台', exact: true }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
   await page.waitForTimeout(400);
   const workbench = await page.evaluate(() => ({
@@ -931,7 +797,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (!anomalyAction.includes('搜索') || !anomalyAction.includes('11 月 9 日') || anomalyAction.includes('推荐')) {
     failures.push('generated anomaly action did not follow the uploaded anomaly segment');
   }
-  const driverAction = report.actions.find((item) => item.type === '归因')?.action ?? '';
+  const driverAction = report.actions.find((item) => item.type === '拆解变化')?.action ?? '';
   if (driverAction.includes('话题')) {
     failures.push('driver action mentioned a topic dimension that was not mapped');
   }
@@ -955,9 +821,9 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   const structureAction = report.actions.find((item) => item.type === '结构')?.action ?? '';
   if (
     !structureAction.includes('新增 16 条咨询') ||
-    !structureAction.includes('¥4.44')
+    !structureAction.includes('是否可重复')
   ) {
-    failures.push('structure action did not quantify the added leads or its cost cap');
+    failures.push('uploaded structure action did not state the added leads and the repeatability check');
   }
   const efficiencyAction = report.actions.find((item) => item.type === '效率')?.action ?? '';
   if (
@@ -1040,7 +906,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.locator('.cf-option', { hasText: 'Recent 6 vs prior 6' }).click();
   await page.locator('.cf-step-tab').nth(3).click();
   await page.waitForTimeout(300);
-  await page.getByRole('button', { name: 'Enter workbench', exact: true }).click();
+  await page.getByRole('button', { name: 'Re-analyse', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
   await page.waitForTimeout(300);
   const workbench = await page.evaluate(() => ({
@@ -1076,7 +942,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   const englishAction = (type) =>
     reportActions.find((item) => item.type === type)?.action ?? '';
   const englishTrend = englishAction('Trend');
-  const englishDriver = englishAction('Driver');
+  const englishDriver = englishAction('Change breakdown');
   const englishAnomaly = englishAction('Anomaly');
   const englishStructure = englishAction('Structure');
   const englishEfficiency = englishAction('Efficiency');
@@ -1102,11 +968,11 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     failures.push('English anomaly action did not quantify the gap to its median');
   }
   if (
-    !englishStructure.includes('added 505 leads') ||
+    !englishStructure.includes('505 leads') ||
     !englishStructure.includes('3,075') ||
-    !englishStructure.includes('¥2.55')
+    !englishStructure.includes('repeatable')
   ) {
-    failures.push('English structure action did not quantify channel gain and cost cap');
+    failures.push('English structure action did not state channel gain and the repeatability check');
   }
   if (
     !englishEfficiency.includes('Video on Campaign') ||
@@ -1140,7 +1006,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.waitForTimeout(250);
   await page.getByRole('button', { name: '下一步', exact: true }).click();
   await page.waitForTimeout(450);
-  for (const skill of ['归因', '异常']) {
+  for (const skill of ['拆解变化', '异常']) {
     await page.locator('.cf-option--skill', { hasText: skill }).click();
   }
   await page.waitForTimeout(250);
@@ -1152,7 +1018,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.waitForTimeout(450);
   await page.locator('.cf-option', { hasText: '工作简报' }).click();
   await page.waitForTimeout(250);
-  await page.getByRole('button', { name: '进入工作台', exact: true }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 5000 });
   await page.waitForTimeout(400);
   await page.locator('.adopt-button').last().click();
@@ -1218,7 +1084,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.waitForFunction(() => document.querySelector('.cf')?.getAttribute('data-source') === 'sample');
   await page.locator('.cf-step-tab').nth(3).click();
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '进入工作台', exact: true }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 5000 });
   await page.waitForTimeout(300);
   await page.reload({ waitUntil: 'load' });
@@ -1294,7 +1160,7 @@ for (const [label, width, height] of [
   const heroMetrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
-    canvas: Boolean(document.querySelector('canvas.hero-petals')),
+    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
     ready: Boolean(document.querySelector('.hero--ready')),
   }));
   console.log(label, 'hero overflow', heroMetrics);

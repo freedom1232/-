@@ -23,16 +23,16 @@ await page.goto(`${siteUrl}/`, {
   waitUntil: 'load',
   timeout: 120000,
 });
-await page.waitForFunction(() => Boolean(document.querySelector('.hero--ready')), null, {
+await page.waitForFunction(() => document.querySelector('.northline canvas')?.dataset.status === 'ready', null, {
   timeout: 30000,
 });
 const hero = await page.evaluate(() => ({
   title: document.title,
   heading: document.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim(),
-  canvas: Boolean(document.querySelector('canvas.hero-petals')),
+  canvas: Boolean(document.querySelector('.northline canvas')),
+  scene: document.querySelector('.northline canvas')?.dataset.scene,
+  primaryLabel: document.querySelector('.hero-primary')?.textContent?.replace(/\s+/g, ' ').trim(),
   route: location.hash,
-  hasCapabilityCard: Boolean(document.querySelector('#what-it-does .what-grid')),
-  hasExamplePrimer: Boolean(document.querySelector('#example-primer .primer-questions')),
 }));
 
 await page.goto(`${siteUrl}/#/workbench`, {
@@ -97,8 +97,9 @@ await browser.close();
 if (
   errors.length ||
   external.length ||
-  !hero.hasCapabilityCard ||
-  !hero.hasExamplePrimer ||
+  !hero.canvas ||
+  hero.scene !== 'vortex' ||
+  !hero.primaryLabel?.includes('用示例数据开始分析') ||
   !guide.heading?.includes('7 步') ||
   guide.imageCount < 6 ||
   guide.personalLinks.length ||

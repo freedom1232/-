@@ -141,8 +141,8 @@ export const reportGuide: GuideCopy[] = [
       zh: '用你自己的话，读报告的人更容易明白。',
     },
     result: {
-      en: 'The status changes from “AI draft” to “Edited by you” once you change the wording.',
-      zh: '一旦改动文字，状态会从“AI 草稿”变成“已由你改写”。',
+      en: 'The status changes from “Auto-generated draft” to “Edited by you” once you change the wording.',
+      zh: '一旦改动文字，状态会从“自动生成的草稿”变成“已由你改写”。',
     },
   },
   {

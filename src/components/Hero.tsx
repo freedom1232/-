@@ -1,64 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Brand from './Brand';
-import HeroPetals from './HeroPetals';
 import LanguageToggle from './LanguageToggle';
-import Loader from './Loader';
 import { t, useLanguage } from '../lib/i18n';
 import { usePrefersReducedMotion } from '../lib/useReducedMotion';
-import skyImage from '../assets/hero-sky.jpg';
 import '../styles/hero.css';
 
-export default function Hero() {
+type HeroProps = {
+  onStartPrefilled: () => void;
+  onStartUpload: () => void;
+};
+
+export default function Hero({ onStartPrefilled, onStartUpload }: HeroProps) {
   const { lang } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
-  const [petalsReady, setPetalsReady] = useState(false);
-  const [skyReady, setSkyReady] = useState(false);
-  const [showLoader, setShowLoader] = useState(true);
-  const [loaderLeaving, setLoaderLeaving] = useState(false);
-  const [dispersing, setDispersing] = useState(false);
-  const loaderStartedAt = useRef<number>(0);
 
-  useEffect(() => {
-    loaderStartedAt.current = performance.now();
-  }, []);
-
-  const handlePetalsReady = useCallback(() => {
-    setPetalsReady(true);
-  }, []);
-
-  const sceneReady = petalsReady && skyReady;
-
-  useEffect(() => {
-    if (!sceneReady) return;
-    const minimum = reducedMotion ? 150 : 800;
-    const elapsed = performance.now() - loaderStartedAt.current;
-    const wait = Math.max(0, minimum - elapsed);
-    let hideTimer = 0;
-    const leaveTimer = window.setTimeout(() => {
-      setLoaderLeaving(true);
-      hideTimer = window.setTimeout(
-        () => setShowLoader(false),
-        reducedMotion ? 0 : 950,
-      );
-    }, wait);
-    return () => {
-      window.clearTimeout(leaveTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [sceneReady, reducedMotion]);
-
-  const scatterOn = () => setDispersing(true);
-  const scatterOff = () => setDispersing(false);
-
-  const hint =
-    lang === 'zh' ? '悬停箭头，让花瓣散开' : 'Hover the arrow to scatter the petals';
-  const ctaLabel = lang === 'zh' ? '向下滚动' : 'Scroll to descend';
-
-  const scrollToDescent = () => {
-    const section = document.getElementById('what-it-does');
-    if (!section) return;
-    const top = window.scrollY + section.getBoundingClientRect().top;
+  const scrollToExample = () => {
+    const card = document.querySelector<HTMLElement>('#example-finding-preview .finding-card');
+    if (!card) return;
+    const top = window.scrollY + card.getBoundingClientRect().top - 24;
     window.scrollTo({
       top,
       behavior: reducedMotion ? 'auto' : 'smooth',
@@ -66,28 +25,7 @@ export default function Hero() {
   };
 
   return (
-    <section
-      className={`hero${!showLoader ? ' hero--ready' : ''}${showLoader ? ' hero--loading' : ''}`}
-      aria-busy={showLoader}
-    >
-      <img
-        className="hero-sky"
-        src={skyImage}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        onLoad={() => setSkyReady(true)}
-        onError={() => setSkyReady(true)}
-      />
-      <div className="hero-sunwash" aria-hidden="true" />
-      <div className="hero-mist" aria-hidden="true" />
-      <HeroPetals
-        dispersed={dispersing}
-        reducedMotion={reducedMotion}
-        onReady={handlePetalsReady}
-      />
-      <div className="hero-grain" aria-hidden="true" />
-
+    <section className="hero hero--ready">
       <header className="hero-nav">
         <Brand lang={lang} />
         <nav aria-label={lang === 'zh' ? '主导航' : 'Primary navigation'}>
@@ -103,7 +41,7 @@ export default function Hero() {
 
       <div className="hero-content">
         <p className="hero-kicker">
-          {t(lang, 'AN EVIDENCE-FIRST AI ANALYST', '一位有据可查的 AI 分析师')}
+          {t(lang, 'CONTENT OPERATIONS WEEKLY REVIEW TOOL', '内容运营周报分析工具')}
         </p>
         <h1 className={`hero-h1 hero-h1--${lang}`}>
           {lang === 'en' ? (
@@ -123,30 +61,42 @@ export default function Hero() {
           )}
         </h1>
         <p className="hero-lede">
-          {lang === 'en'
-            ? 'Upload a table. Get the changes, the causes and the caveats — every number traceable to its source.'
-            : '上传一张表，拿到变化、原因和需要留意的地方——每个数字都能追回它的出处。'}
+          {t(
+            lang,
+            'For content operators building the weekly report: compare two periods, find where lead changes concentrate by content and channel, and write checked findings into the report.',
+            '给内容运营做周报：对比两个时间段，找出咨询量的变化集中在哪些内容和渠道，把核对过的发现写进报告。',
+          )}
         </p>
-        <button
-          type="button"
-          className="hero-cta"
-          aria-label={t(lang, 'Scroll down to see what this page can do', '向下滚动，看看这个网页能帮你做什么')}
-          aria-controls="what-it-does"
-          onPointerEnter={scatterOn}
-          onPointerLeave={scatterOff}
-          onFocus={scatterOn}
-          onBlur={scatterOff}
-          onClick={scrollToDescent}
-        >
-          <span className="hero-cta-circle" aria-hidden="true">
-            <ArrowDown size={25} weight="light" />
-          </span>
-          <span className="hero-cta-text">{ctaLabel}</span>
-        </button>
-        <a className="hero-help-link" href="#/guide">
-          {t(lang, 'First time here? See the illustrated guide', '第一次用？看图文上手指南')}
-          <ArrowRight size={13} weight="regular" aria-hidden="true" />
-        </a>
+        <div className="hero-actions">
+          <div className="hero-actions-row">
+            <button
+              type="button"
+              className="hero-primary"
+              onClick={() => { window.location.hash = '#/configure?sample=1'; }}
+            >
+              {t(lang, 'Start with sample data', '用示例数据开始分析')}
+              <ArrowRight size={18} weight="regular" aria-hidden="true" />
+            </button>
+            <button type="button" className="hero-process-button" onClick={scrollToExample}>
+              <span className="hero-process-icon" aria-hidden="true">
+                <ArrowDown size={14} weight="bold" />
+              </span>
+              <span>{t(lang, 'See the lead-drop breakdown', '看咨询降幅拆解示例')}</span>
+            </button>
+          </div>
+          <p className="hero-primary-note">
+            {t(lang, 'No file upload needed. Choose your analysis settings first.', '无需上传文件，先选择分析配置。')}
+          </p>
+          <div className="hero-secondary-links">
+            <button type="button" onClick={onStartUpload}>
+              {t(lang, 'Upload your CSV', '上传自己的 CSV')}
+            </button>
+            <a href="#/case-study">{t(lang, 'Product design case', '查看产品设计案例')}</a>
+            <button type="button" onClick={onStartPrefilled}>
+              {t(lang, 'View sample report (preset)', '查看示例成稿')}
+            </button>
+          </div>
+        </div>
       </div>
 
       <footer className="hero-footer">
@@ -154,10 +104,9 @@ export default function Hero() {
           {t(lang, 'An independent product study', '独立产品设计研究')}
         </span>
         <span className="hero-footer-meta">{t(lang, 'Prototype 01 · 2026', '原型 01 · 2026')}</span>
-        <span className="hero-footer-hint">{hint}</span>
+        <span className="hero-footer-hint">{t(lang, '01 / 04   Snow geese', '01 / 04　雪雁旋涡')}</span>
       </footer>
 
-      {showLoader && <Loader lang={lang} leaving={loaderLeaving} />}
     </section>
   );
 }

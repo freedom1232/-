@@ -689,8 +689,209 @@
   background: rgba(248, 243, 232, 0.58);
 }
 
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  margin-top: 28px;
+  pointer-events: auto;
+}
+
+.hero-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.hero-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 13px 22px;
+  border: 1px solid var(--hero-ink);
+  border-radius: 999px;
+  background: var(--hero-ink);
+  color: var(--hero-cream);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(6, 29, 49, 0.24);
+  transition: transform 140ms var(--ease-out), background 140ms var(--ease-out);
+}
+
+.hero-primary:hover {
+  background: #183d57;
+  transform: translateY(-1px);
+}
+
+.hero-primary:active {
+  transform: translateY(1px);
+}
+
+.hero-primary:focus-visible {
+  outline: 2px solid var(--hero-ink);
+  outline-offset: 4px;
+}
+
+.hero-secondary-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 18px;
+  max-width: 760px;
+}
+
+.hero-primary-note {
+  margin: -4px 0 0;
+  color: var(--hero-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.hero-secondary-links a,
+.hero-secondary-links button {
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(6, 29, 49, 0.25);
+  background: transparent;
+  color: var(--hero-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.84;
+  transition: opacity 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.hero-secondary-links a:hover,
+.hero-secondary-links button:hover {
+  border-color: var(--hero-ink);
+  opacity: 1;
+}
+
+.hero-secondary-links a:focus-visible,
+.hero-secondary-links button:focus-visible {
+  outline: 2px solid var(--hero-ink);
+  outline-offset: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-help-link {
+  .hero-help-link,
+  .hero-primary,
+  .hero-secondary-links a,
+  .hero-secondary-links button {
     transition: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .hero-actions {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .hero-primary {
+    padding: 11px 17px;
+    font-size: 13px;
+  }
+
+  .hero-secondary-links {
+    gap: 4px 12px;
+  }
+
+  .hero-secondary-links a,
+  .hero-secondary-links button {
+    font-size: 9.5px;
+  }
+}
+
+.hero-actions-row .hero-process-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid #284c3a;
+  border-radius: 999px;
+  background: #fffdf7;
+  color: #284c3a;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  opacity: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 8px 18px rgba(6, 29, 49, 0.12);
+  cursor: pointer;
+  transition: border-color 0.14s var(--ease-out), background 0.14s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+.hero-actions-row .hero-process-button:hover {
+  border-color: #173426;
+  background: #fffdf7;
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.hero-actions-row .hero-process-button:active {
+  transform: translateY(1px);
+}
+
+.hero-actions-row .hero-process-button:focus-visible {
+  outline: 3px solid rgba(40, 76, 58, 0.42);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.hero-process-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #284c3a;
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-process-icon {
+    animation: hero-process-nudge 0.8s var(--ease-out) 0.7s 1 both;
+  }
+}
+
+@keyframes hero-process-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  42% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions-row .hero-process-button {
+    transition: none;
+  }
+
+  .hero-process-icon {
+    animation: none;
   }
 }

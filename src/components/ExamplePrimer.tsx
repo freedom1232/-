@@ -53,7 +53,7 @@ const walkthrough: { label: Bi; text: Bi }[] = [
     },
   },
   {
-    label: { en: 'Find the driver', zh: '找原因' },
+    label: { en: 'Change breakdown', zh: '变化来自哪里' },
     text: {
       en: 'Total leads fall by 3,285, and video accounts for 2,190 of that, or 67% of the whole drop. So we look at video first. This only says the fall is concentrated in video; it does not prove that video caused it.',
       zh: '总咨询少了 3,285 条，其中视频少了 2,190 条，占全部降幅的 67%。所以先看视频；但这只能说明“主要集中在视频”，不能直接证明“视频导致了下降”。',
@@ -80,7 +80,11 @@ export default function ExamplePrimer() {
   const reducedMotion = usePrefersReducedMotion();
   const scrollToExample = () => {
     const section = document.getElementById('descent');
-    if (!section) return;
+    if (!section) {
+      window.sessionStorage.setItem('corollary:scroll-after-route', 'descent');
+      window.location.hash = '#/';
+      return;
+    }
     window.scrollTo({
       top: window.scrollY + section.getBoundingClientRect().top,
       behavior: reducedMotion ? 'auto' : 'smooth',

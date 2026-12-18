@@ -22,7 +22,38 @@ type ReportProps = {
   request: AnalysisRequest;
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
+  presetSelection: boolean;
 };
+
+type SavedManualDraft = {
+  title: string;
+  standfirst: string;
+  dirtyTitle: boolean;
+  dirtyStandfirst: boolean;
+  baseTitle: string;
+  baseStandfirst: string;
+};
+
+const MANUAL_DRAFT_KEY = 'corollary:report-manual-draft-v1';
+
+function readSavedManualDraft(): SavedManualDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(MANUAL_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedManualDraft>;
+    if (typeof parsed.title !== 'string' || typeof parsed.standfirst !== 'string') return null;
+    return {
+      title: parsed.title,
+      standfirst: parsed.standfirst,
+      dirtyTitle: Boolean(parsed.dirtyTitle),
+      dirtyStandfirst: Boolean(parsed.dirtyStandfirst),
+      baseTitle: typeof parsed.baseTitle === 'string' ? parsed.baseTitle : '',
+      baseStandfirst: typeof parsed.baseStandfirst === 'string' ? parsed.baseStandfirst : '',
+    };
+  } catch {
+    return null;
+  }
+}
 
 function downloadMarkdown(filename: string, content: string) {
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
@@ -36,13 +67,22 @@ function downloadMarkdown(filename: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export default function Report({ adopted, request, analysis, reportCopy }: ReportProps) {
+export default function Report({ adopted, request, analysis, reportCopy, presetSelection }: ReportProps) {
   const { lang } = useLanguage();
+  const baseTitle = tx(reportCopy.title, lang);
+  const baseStandfirst = tx(reportCopy.standfirst, lang);
+  const savedManual = useRef<SavedManualDraft | null>(readSavedManualDraft()).current;
   const [editing, setEditing] = useState(false);
-  const [draftTitle, setDraftTitle] = useState(() => tx(reportCopy.title, lang));
-  const [draftStandfirst, setDraftStandfirst] = useState(() =>
-    tx(reportCopy.standfirst, lang),
+  const [draftTitle, setDraftTitle] = useState(() =>
+    savedManual?.dirtyTitle ? savedManual.title : tx(reportCopy.title, lang),
   );
+  const [draftStandfirst, setDraftStandfirst] = useState(() =>
+    savedManual?.dirtyStandfirst ? savedManual.standfirst : tx(reportCopy.standfirst, lang),
+  );
+  const [dirtyTitle, setDirtyTitle] = useState(() => Boolean(savedManual?.dirtyTitle));
+  const [dirtyStandfirst, setDirtyStandfirst] = useState(() => Boolean(savedManual?.dirtyStandfirst));
+  const [staleNotice, setStaleNotice] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const standfirstRef = useRef<HTMLTextAreaElement>(null);
 
@@ -57,12 +97,45 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
   const showCharts = request.reportMode !== 'memo';
   const showMethod = request.reportMode === 'full';
   const showClosing = request.reportMode !== 'memo';
+  const lastBaseRef = useRef({
+    title: savedManual?.baseTitle || baseTitle,
+    standfirst: savedManual?.baseStandfirst || baseStandfirst,
+  });
 
   useEffect(() => {
     setEditing(false);
-    setDraftTitle(tx(reportCopy.title, lang));
-    setDraftStandfirst(tx(reportCopy.standfirst, lang));
+    const nextTitle = tx(reportCopy.title, lang);
+    const nextStandfirst = tx(reportCopy.standfirst, lang);
+    const baseChanged =
+      nextTitle !== lastBaseRef.current.title || nextStandfirst !== lastBaseRef.current.standfirst;
+    if (!dirtyTitle) setDraftTitle(nextTitle);
+    if (!dirtyStandfirst) setDraftStandfirst(nextStandfirst);
+    if (baseChanged && (dirtyTitle || dirtyStandfirst)) setStaleNotice(true);
+    lastBaseRef.current = { title: nextTitle, standfirst: nextStandfirst };
+    setCopyStatus('idle');
   }, [lang, reportCopy]);
+
+  useEffect(() => {
+    try {
+      if (!dirtyTitle && !dirtyStandfirst) {
+        window.sessionStorage.removeItem(MANUAL_DRAFT_KEY);
+        return;
+      }
+      window.sessionStorage.setItem(
+        MANUAL_DRAFT_KEY,
+        JSON.stringify({
+          title: draftTitle,
+          standfirst: draftStandfirst,
+          dirtyTitle,
+          dirtyStandfirst,
+          baseTitle: lastBaseRef.current.title,
+          baseStandfirst: lastBaseRef.current.standfirst,
+        } satisfies SavedManualDraft),
+      );
+    } catch {
+      // The draft still stays in memory when storage is unavailable.
+    }
+  }, [draftTitle, draftStandfirst, dirtyTitle, dirtyStandfirst]);
 
   useEffect(() => {
     if (!editing) return;
@@ -76,6 +149,54 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
   const edited =
     draftTitle !== tx(reportCopy.title, lang) ||
     draftStandfirst !== tx(reportCopy.standfirst, lang);
+
+  const buildWeeklySummary = () => {
+    const lines = [
+      t(lang, 'Weekly meeting summary', '周会摘要'),
+      draftTitle,
+      draftStandfirst,
+      `${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
+      '',
+      t(lang, `Selected findings: ${selected.length}/${analysis.insights.length}`, `已选发现：${selected.length}/${analysis.insights.length} 条`),
+    ];
+    for (const insight of selected) {
+      lines.push('', `${insight.index}. ${tx(insight.title, lang)}`, tx(insight.summary, lang));
+      const evidence =
+        request.evidenceMode === 'headline' ? insight.evidence.slice(0, 1) : insight.evidence;
+      evidence.forEach((item) => lines.push(`- ${tx(item.label, lang)}: ${tx(item.value, lang)}`));
+      lines.push(`- ${t(lang, 'What it cannot prove', '不能证明什么')}: ${tx(insight.caveat, lang)}`);
+      lines.push(`- ${t(lang, 'Next check', '下一步')}: ${tx(insight.action, lang)}`);
+    }
+    return lines.join('\n');
+  };
+
+  const copyWeeklySummary = async () => {
+    const text = buildWeeklySummary();
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      field.remove();
+    }
+    setCopyStatus(ok ? 'copied' : 'error');
+  };
 
   const exportMarkdown = () => {
     const lines: string[] = [];
@@ -178,7 +299,7 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
             <span>
               {edited
                 ? t(lang, 'Edited by you', '已由你改写')
-                : t(lang, 'AI draft · editable', 'AI 草稿 · 可编辑')}
+                : t(lang, 'Auto-generated draft · editable', '自动生成的草稿 · 可编辑')}
             </span>
             <span className="report-toolbar-sep" aria-hidden="true">·</span>
             <span>
@@ -187,6 +308,9 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
             </span>
           </div>
           <div className="report-actions">
+            <button type="button" className="toolbar-button" onClick={() => void copyWeeklySummary()}>
+              {t(lang, 'Copy weekly summary', '复制周会摘要')}
+            </button>
             <button
               type="button"
               className={`toolbar-button${editing ? ' is-active' : ''}`}
@@ -204,6 +328,56 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
           </div>
         </div>
 
+        {copyStatus !== 'idle' && (
+          <p className={`report-copy-status${copyStatus === 'copied' ? ' is-success' : ' is-error'}`} role="status" aria-live="polite">
+            {copyStatus === 'copied'
+              ? t(
+                  lang,
+                  `✓ Copied — paste it into your weekly report · ${selected.length} findings · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
+                  `✓ 已复制，可直接粘贴到周报 · ${selected.length} 条 · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
+                )
+              : t(lang, 'Copy failed. Use “Export .md” or select the report text manually.', '复制失败。请点「导出 .md」或手动选中报告文字。')}
+          </p>
+        )}
+
+        {presetSelection && selected.length > 0 && (
+          <p className="report-preset-note">
+            {t(lang, 'Sample findings are preselected — not your choices. Change them in the workbench.', '示例已预选 · 不是你选的内容；可在工作台调整。')}
+          </p>
+        )}
+
+        {staleNotice && edited && (
+          <div className="report-stale" role="status">
+            <p>
+              {t(
+                lang,
+                'The report changed after you edited the title or summary. Your wording is preserved — check that it still matches the new findings and period.',
+                '报告底稿在你手动修改后发生了变化。你的文字已保留；请确认它是否仍适用于新的发现和周期。',
+              )}
+            </p>
+            <button type="button" onClick={() => setStaleNotice(false)}>
+              {t(lang, 'Got it', '知道了')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftTitle(baseTitle);
+                setDraftStandfirst(baseStandfirst);
+                setDirtyTitle(false);
+                setDirtyStandfirst(false);
+                setStaleNotice(false);
+                try {
+                  window.sessionStorage.removeItem(MANUAL_DRAFT_KEY);
+                } catch {
+                  // Nothing else to do.
+                }
+              }}
+            >
+              {t(lang, 'Restore auto-generated text', '恢复自动文字')}
+            </button>
+          </div>
+        )}
+
         <GuideNote
           className="report-guide-note"
           title={t(lang, 'How do I use this report?', '这份报告怎么用？')}
@@ -218,7 +392,7 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
               {t(
                 lang,
                 'Go back to the workbench, press “Add to report” on the findings you trust, then return here.',
-                '回到工作台，在需要的发现上点“写入报告”，再回到这里。报告只包含你写入的内容。',
+                '回到工作台，在需要的发现上点“加入报告”，再回到这里。报告只包含你加入的内容。',
               )}
             </p>
             <a className="empty-link" href="#/workbench">
@@ -246,7 +420,11 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
                 aria-label={t(lang, 'Report title', '报告标题')}
                 value={draftTitle}
                 rows={2}
-                onChange={(event) => setDraftTitle(event.target.value)}
+                onChange={(event) => {
+                  setDraftTitle(event.target.value);
+                  setDirtyTitle(true);
+                  setCopyStatus('idle');
+                }}
               />
             ) : (
               <h1 className="paper-title">{draftTitle}</h1>
@@ -258,7 +436,11 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
                 aria-label={t(lang, 'Report summary', '报告摘要')}
                 value={draftStandfirst}
                 rows={3}
-                onChange={(event) => setDraftStandfirst(event.target.value)}
+                onChange={(event) => {
+                  setDraftStandfirst(event.target.value);
+                  setDirtyStandfirst(true);
+                  setCopyStatus('idle');
+                }}
               />
             ) : (
               <p className="paper-standfirst">{draftStandfirst}</p>
@@ -291,7 +473,7 @@ export default function Report({ adopted, request, analysis, reportCopy }: Repor
                       <span className="paper-finding-index">{insight.index}</span>
                       <span className="paper-finding-type">{tx(insight.typeLabel, lang)}</span>
                       <span className="paper-finding-strength">
-              {t(lang, 'Confidence', '可信度')} · {tx(insight.strength, lang)}
+              {insight.id === 'anomaly' ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查') : t(lang, 'Recalculable from the source table', '可由原表复算')}
                       </span>
                     </div>
                     <h2>{tx(insight.title, lang)}</h2>

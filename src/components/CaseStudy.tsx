@@ -1,5 +1,7 @@
 import Brand from './Brand';
+import ExamplePrimer from './ExamplePrimer';
 import LanguageToggle from './LanguageToggle';
+import WhatItDoes from './WhatItDoes';
 import type { Bi } from '../lib/i18n';
 import { t, tx, useLanguage } from '../lib/i18n';
 import '../styles/guide.css';
@@ -349,6 +351,11 @@ export default function CaseStudy() {
           <p>{t(lang, 'Start with the sample; no upload is needed.', '先用内置样本试一次，不需要上传。')}</p>
           <a className="gl-primary" href="#/configure">{t(lang, 'Set up the analysis', '去配置分析')} <span aria-hidden="true">→</span></a>
         </section>
+
+        <div className="case-appendix">
+          <WhatItDoes />
+          <ExamplePrimer />
+        </div>
       </main>
     </div>
   );

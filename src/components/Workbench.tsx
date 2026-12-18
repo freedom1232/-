@@ -1,7 +1,8 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { ArrowRight, Check } from '@phosphor-icons/react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
+import InsightAudit from './InsightAudit';
 import LanguageToggle from './LanguageToggle';
 import { InsightChart, Sparkline } from './Charts';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../lib/sample';
 import type { Analysis } from '../lib/analysis';
 import type { AnalysisRequest, EvidenceId } from '../lib/configurator';
+import type { Dataset } from '../lib/dataset';
 import { formatCompact, formatCurrency, formatDeltaPercent } from '../lib/format';
 import { t, tx, useLanguage } from '../lib/i18n';
 import type { Bi } from '../lib/i18n';
@@ -24,6 +26,9 @@ type WorkbenchProps = {
   request: AnalysisRequest;
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
+  dataset: Dataset;
+  presetSelection: boolean;
+  onSelectionTouched: () => void;
 };
 
 type Kpi = {
@@ -87,6 +92,9 @@ function InsightEntry({
   onToggle,
   evidenceMode,
   analysis,
+  dataset,
+  showAuditHint,
+  onAuditOpened,
 }: {
   insight: Insight;
   lang: 'en' | 'zh';
@@ -94,9 +102,27 @@ function InsightEntry({
   onToggle: () => void;
   evidenceMode: EvidenceId;
   analysis: Analysis;
+  dataset: Dataset;
+  showAuditHint: boolean;
+  onAuditOpened: () => void;
 }) {
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditFlash, setAuditFlash] = useState(false);
   const evidence =
     evidenceMode === 'headline' ? insight.evidence.slice(0, 1) : insight.evidence;
+  const keyValue = tx(insight.evidence[0].value, lang);
+  const reliability =
+    insight.id === 'anomaly'
+      ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
+      : t(lang, 'Recalculable from the source table', '可由原表复算');
+  const toggleAudit = () => {
+    if (!auditOpen) {
+      onAuditOpened();
+      setAuditFlash(true);
+      window.setTimeout(() => setAuditFlash(false), 700);
+    }
+    setAuditOpen((value) => !value);
+  };
   const caveat = <p className="insight-caveat">{tx(insight.caveat, lang)}</p>;
   return (
     <article className={`insight insight--${insight.id}${adopted ? ' is-adopted' : ''}`}>
@@ -108,7 +134,7 @@ function InsightEntry({
             {tx(insight.typeLabel, lang)}
           </span>
           <span className="insight-strength">
-            {t(lang, 'Confidence', '可信度')} · {tx(insight.strength, lang)}
+            {reliability}
           </span>
         </div>
         <button
@@ -116,6 +142,11 @@ function InsightEntry({
           className={`adopt-button${adopted ? ' is-adopted' : ''}`}
           aria-pressed={adopted}
           onClick={onToggle}
+          aria-label={
+            adopted
+              ? `${t(lang, 'Remove from report', '移出报告')}：${tx(insight.title, lang)}`
+              : `${t(lang, 'Add to report', '加入报告')}：${tx(insight.title, lang)}`
+          }
           title={
             adopted
               ? t(lang, 'Click to remove this finding from the report', '点击把这条发现移出报告')
@@ -126,16 +157,42 @@ function InsightEntry({
             {adopted && <Check size={12} weight="bold" />}
           </span>
           {adopted
-            ? t(lang, 'In report', '已写入报告')
-            : t(lang, 'Add to report', '写入报告')}
+            ? t(lang, 'Added ✓', '已加入 ✓')
+            : t(lang, 'Add to report', '加入报告')}
         </button>
       </header>
       <h3 className="insight-title">{tx(insight.title, lang)}</h3>
       <div className="insight-body">
         <div className={`insight-copy${evidenceMode === 'caveat' ? ' is-caveat-first' : ''}`}>
           <p className="insight-summary">{tx(insight.summary, lang)}</p>
+          <div className="insight-audit-row">
+            <span className="audit-key-value">
+              <span>{t(lang, 'Key number', '关键数字')}</span>
+              {keyValue}
+            </span>
+            <button
+              type="button"
+              className="audit-button"
+              aria-expanded={auditOpen}
+              onClick={toggleAudit}
+            >
+              {auditOpen
+                ? t(lang, 'Hide evidence ↑', '收起依据 ↑')
+                : t(lang, 'Check this number →', '核对这个数字 →')}
+            </button>
+            {showAuditHint && !auditOpen && (
+              <p className="audit-annotation">
+                {t(lang, `How is ${keyValue} calculated?`, `这 ${keyValue} 是怎么算的？`)}
+              </p>
+            )}
+          </div>
+          <div className={`insight-audit${auditOpen ? ' is-open' : ''}`} aria-hidden={!auditOpen}>
+            <div className="insight-audit-inner">
+              <InsightAudit insight={insight} analysis={analysis} dataset={dataset} />
+            </div>
+          </div>
           {evidenceMode === 'caveat' && caveat}
-          <dl className="evidence-list">
+          <dl className={`evidence-list${auditFlash ? ' is-flashing' : ''}`}>
             {evidence.map((item) => (
               <div className="evidence-item" key={item.label.en}>
                 <dt>{tx(item.label, lang)}</dt>
@@ -163,6 +220,9 @@ export default function Workbench({
   request,
   analysis,
   reportCopy,
+  dataset,
+  presetSelection,
+  onSelectionTouched,
 }: WorkbenchProps) {
   const { lang } = useLanguage();
   const kpis = getKpis(analysis, lang);
@@ -181,13 +241,43 @@ export default function Workbench({
           );
   const skillsRun = skillFilters.filter((skill) => request.skills.includes(skill.id));
 
+  const [lastChange, setLastChange] = useState<{ id: InsightType; added: boolean } | null>(null);
+  const [auditHintVisible, setAuditHintVisible] = useState(() => {
+    try {
+      return window.localStorage.getItem('corollary:audit-hint-seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const dismissAuditHint = () => {
+    if (!auditHintVisible) return;
+    setAuditHintVisible(false);
+    try {
+      window.localStorage.setItem('corollary:audit-hint-seen', '1');
+    } catch {
+      // Storage may be unavailable in private contexts; the hint just returns next visit.
+    }
+  };
   const toggleInsight = (id: InsightType) => {
+    const wasAdopted = adopted.has(id);
     setAdopted((previous) => {
       const next = new Set(previous);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    setLastChange({ id, added: !wasAdopted });
+    onSelectionTouched();
+  };
+  const undoLastChange = () => {
+    if (!lastChange) return;
+    setAdopted((previous) => {
+      const next = new Set(previous);
+      if (lastChange.added) next.delete(lastChange.id);
+      else next.add(lastChange.id);
+      return next;
+    });
+    setLastChange(null);
   };
 
   return (
@@ -223,6 +313,19 @@ export default function Workbench({
           <LanguageToggle />
         </div>
       </header>
+
+      {lastChange && (
+        <div className="wb-undo" role="status" aria-live="polite">
+          <span>
+            {lastChange.added
+              ? t(lang, 'Added to the report', '已加入报告')
+              : t(lang, 'Removed from the report', '已移出报告')}
+          </span>
+          <button type="button" onClick={undoLastChange}>
+            {t(lang, 'Undo', '撤销')}
+          </button>
+        </div>
+      )}
 
       <div className="wb-layout">
         <aside className="wb-side" aria-label={t(lang, 'Dataset and plan', '数据集与计划')}>
@@ -330,10 +433,23 @@ export default function Workbench({
             </span>
           </div>
 
+          <a className="wb-reanalyze wb-reanalyze--top" href="#/configure">
+            {t(lang, '← Edit analysis settings', '← 修改分析配置')}
+          </a>
+
           <section className="wb-lead">
             <p className="micro">{tx(analysis.window.heading, lang)}</p>
             <h1>{findingsHeading}</h1>
             <p className="wb-lede">{tx(analysis.synthesis, lang)}</p>
+            {presetSelection && adoptedCount > 0 && (
+              <p className="wb-preset-note">
+                {t(
+                  lang,
+                  'Sample findings are preselected — these are not your choices. Remove or add any finding to make the report yours.',
+                  '示例已预选 · 这些不是你选的。移出或加入任意发现，改成你的报告。',
+                )}
+              </p>
+            )}
           </section>
 
           <GuideNote
@@ -373,16 +489,25 @@ export default function Workbench({
                   onToggle={() => toggleInsight(insight.id)}
                   evidenceMode={request.evidenceMode}
                   analysis={analysis}
+                  dataset={dataset}
+                  showAuditHint={auditHintVisible && insight.id === activeInsights[0]?.id}
+                  onAuditOpened={dismissAuditHint}
                 />
               ))}
             </div>
           </section>
+
+          <div className="wb-reanalyze-bottom">
+            <a className="wb-reanalyze" href="#/configure">
+              {t(lang, '← Edit analysis settings', '← 修改分析配置')}
+            </a>
+          </div>
         </main>
 
         <aside className="wb-rail" aria-label={t(lang, 'Report and method', '报告与方法')}>
           <a className="report-peek" href="#/report">
             <div className="report-peek-top">
-              <span className="micro">{t(lang, 'AI draft', 'AI 草稿')}</span>
+              <span className="micro">{t(lang, 'Auto-generated draft', '自动生成的草稿')}</span>
               <span className="report-peek-count">
                 {adoptedCount} {t(lang, 'in report', '条已写入')}
               </span>

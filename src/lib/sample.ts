@@ -106,8 +106,8 @@ export type Insight = {
 };
 
 export const synthesis: Bi = {
-  en: 'Read-through is slipping — down 3.4 points in four weeks — and video carries two-thirds of the lead decline. Search is the one channel still growing.',
-  zh: '阅读率在退潮——四周内下降 3.4 个百分点，视频贡献了约三分之二的咨询降幅。搜索是唯一仍在增长的渠道。',
+  en: 'Read-through fell 3.4 points over four weeks, and video accounts for about two-thirds of the net lead decline. Search leads grew.',
+  zh: '阅读率四周下降 3.4 个百分点，视频咨询约占全部咨询净降幅的三分之二。搜索咨询录得增长。',
 };
 
 export const insights: Insight[] = [
@@ -116,12 +116,12 @@ export const insights: Insight[] = [
     index: '01',
     typeLabel: { en: 'Trend', zh: '趋势' },
     title: {
-      en: 'Read-through is slipping while impressions hold.',
-      zh: '曝光没退，阅读率先退。',
+      en: 'Impressions held, but read-through fell.',
+      zh: '曝光持平，阅读率在下滑。',
     },
     summary: {
-      en: 'Impressions were flat (−0.1%), but reads fell 9.4% and read-through dropped from 36.1% to 32.7%. The audience is still seeing the content; fewer people are staying to read it.',
-      zh: '曝光量基本持平（−0.1%），阅读量下降 9.4%，阅读率从 36.1% 跌到 32.7%。人还在看到内容，愿意读下去的人却少了。',
+      en: 'Impressions were roughly flat (−0.1%), and read-through fell from 36.1% to 32.7%. This table cannot distinguish entrance appeal, traffic mix or measurement differences.',
+      zh: '曝光量基本持平（−0.1%），阅读率从 36.1% 降到 32.7%。现有数据不能区分入口吸引力、流量构成或统计口径的影响。',
     },
     evidence: [
       { label: { en: 'Read-through', zh: '阅读率' }, value: { en: '36.1% → 32.7%', zh: '36.1% → 32.7%' } },
@@ -132,8 +132,8 @@ export const insights: Insight[] = [
       },
     ],
     action: {
-      en: 'Check the first three seconds of video and the first screen of image + text posts. The drop is about staying, not reach.',
-      zh: '先检查视频的前三秒和图文的首屏。掉的是停留，不是触达。',
+      en: 'Next check: split reads and impressions by channel and content type, then compare the source rows. This table cannot tell you how long people stayed or why they left.',
+      zh: '下一步查：按渠道和内容类型拆分阅读量与曝光量，并核对原始行。现有数据不能说明用户停留了多久，也不能说明他们为什么离开。',
     },
     caveat: {
       en: 'Last four weeks against the four before. This is a comparison, not a controlled experiment.',
@@ -144,14 +144,14 @@ export const insights: Insight[] = [
   {
     id: 'driver',
     index: '02',
-    typeLabel: { en: 'Driver', zh: '归因' },
+    typeLabel: { en: 'Change breakdown', zh: '拆解变化' },
     title: {
-      en: 'Video carries two-thirds of the lead decline.',
-      zh: '视频背走了三分之二的咨询降幅。',
+      en: 'Video accounts for two-thirds of the net lead decline.',
+      zh: '视频咨询占全部咨询净降幅的三分之二。',
     },
     summary: {
-      en: 'Video leads fell by 2,190, accounting for 67% of the total decline. Live, image + text and Q&A each lost far less. The slide is concentrated in one content type.',
-      zh: '视频带来的咨询减少 2,190 条，占总降幅的 67%。直播、图文和问答的降幅小得多。下滑高度集中在一种内容类型上。',
+      en: 'Video leads fell by 2,190, accounting for 67% of the total net decline. Live, image + text and Q&A each lost far less. The fall is concentrated in one content type.',
+      zh: '视频咨询减少 2,190 条，占全部咨询净降幅的 67%。直播、图文和问答的降幅小得多。降幅集中在一种内容类型上。',
     },
     evidence: [
       { label: { en: 'Video leads', zh: '视频咨询' }, value: { en: '7,912 → 5,722', zh: '7,912 → 5,722' } },
@@ -159,8 +159,8 @@ export const insights: Insight[] = [
       { label: { en: 'Share of decline', zh: '占降幅' }, value: { en: '67%', zh: '67%' } },
     ],
     action: {
-      en: 'Split video by channel before changing the content plan. If recommendation is the only source of the drop, the answer may be distribution, not the format.',
-      zh: '先按渠道拆分视频，再改内容计划。如果只有推荐流量在掉，问题可能出在分发，不在视频形式。',
+      en: 'Next check: split video leads by channel and compare each channel’s change. That shows where to look next; it does not prove a cause.',
+      zh: '下一步查：按渠道拆分视频咨询，比较各渠道的变化。这能指出先查哪里，但不能证明原因。',
     },
     caveat: {
       en: 'Contribution describes the arithmetic of the change; it does not prove that video caused it.',
@@ -186,8 +186,8 @@ export const insights: Insight[] = [
       { label: { en: 'Gap', zh: '偏离' }, value: { en: '−17.3 pp', zh: '−17.3 个百分点' } },
     ],
     action: {
-      en: "Pull that week's recommendation feed and check for a distribution change, a cover swap or a tracking break before rewriting the content.",
-      zh: '先查那一周推荐流的流量变化、封面更换或埋点断档，再决定要不要重写内容。',
+      en: 'Next check: verify that week’s source, impressions, reads and tracking records for recommendation. A single-week anomaly can be a data issue.',
+      zh: '下一步查：核对那一周推荐渠道的来源、曝光、阅读和埋点记录。单周异常也可能来自数据问题。',
     },
     caveat: {
       en: 'A single week can be noise. The finding is specific to one type × channel segment.',
@@ -204,8 +204,8 @@ export const insights: Insight[] = [
       zh: '搜索是安静的反向支撑。',
     },
     summary: {
-      en: 'Search contributes 31.2% of leads from 22.4% of impressions, and it grew 6.9% while every other channel declined. It is small, but it is the only channel pulling in the opposite direction.',
-      zh: '搜索用 22.4% 的曝光贡献了 31.2% 的咨询，并在其他渠道都下滑时增长了 6.9%。体量不大，但它是唯一朝反方向发力的渠道。',
+      en: 'Search leads rose from 7,404 to 7,914 (+6.9%). It contributes 31.2% of leads from 22.4% of impressions. The channel is small but moving in a different direction.',
+      zh: '搜索咨询从 7,404 增至 7,914（+6.9%）。它用 22.4% 的曝光贡献了 31.2% 的咨询。体量不大，但方向与其他渠道不同。',
     },
     evidence: [
       {
@@ -219,12 +219,12 @@ export const insights: Insight[] = [
       },
     ],
     action: {
-      en: 'Run a small 10% budget test on search. It is a cheap way to find out whether the channel can take more demand.',
-      zh: '给搜索做一个 10% 的小预算试验。用较低成本验证它能否承接更多需求。',
+      en: 'Next check: did search leads rise in existing content, or did the channel mix change? Verify the source field and channel detail first.',
+      zh: '下一步查：搜索咨询的增长来自原有内容，还是渠道结构变化？先核对来源字段和各渠道明细。',
     },
     caveat: {
       en: 'Channel attribution follows the source field in this sample table.',
-      zh: '渠道归因依据这张合成样本中的来源字段。',
+      zh: '渠道归类依据这张合成样本中的来源字段。',
     },
     strength: { en: 'Strong', zh: '强' },
   },
@@ -237,8 +237,8 @@ export const insights: Insight[] = [
       zh: '一条咨询，现在要 ¥2.59。',
     },
     summary: {
-      en: 'Cost per lead rose 19.4%: spend was up 5.7% while leads fell 11.5%. This is a yield problem more than a spending problem.',
-      zh: '单次咨询成本上涨 19.4%：投放花费增加 5.7%，咨询却减少 11.5%。与其说是花得太多，不如说是产出变差。',
+      en: 'Cost per lead rose 19.4%: spend was up 5.7% while leads fell 11.5%. This is a change in the ratio; the table alone cannot explain why.',
+      zh: '单次咨询成本上涨 19.4%：投放花费增加 5.7%，咨询减少 11.5%。这只是比率的变化，现有数据不能说明原因。',
     },
     evidence: [
       {
@@ -252,8 +252,8 @@ export const insights: Insight[] = [
       { label: { en: 'Leads', zh: '引流咨询' }, value: { en: '28,671 → 25,386', zh: '28,671 → 25,386' } },
     ],
     action: {
-      en: 'Before adding budget, fix where yield fell: video read-through on recommendation, then the most expensive video segments.',
-      zh: '在加预算之前，先修产出下降的地方：推荐流里的视频阅读率，然后是成本最高的视频细分。',
+      en: 'Next check: split spend and leads by content type and channel, then verify the costliest segment against the source rows.',
+      zh: '下一步查：按内容类型和渠道拆分花费与咨询，并核对成本最高细分的原始行。',
     },
     caveat: {
       en: 'Unit cost is blended across all channels in this sample.',
@@ -265,15 +265,15 @@ export const insights: Insight[] = [
 
 export const report = {
   title: {
-    en: 'Read-through is falling. Search is holding.',
-    zh: '阅读率在退潮，搜索在托底。',
+    en: 'Read-through is falling. Search is growing.',
+    zh: '阅读率在退潮，搜索在增长。',
   } satisfies Bi,
   standfirst: {
-    en: 'Impressions held and attention slipped. Video did most of the damage, one week stands out, and search is the only channel moving the other way.',
-    zh: '曝光守住了，注意力在流失。视频贡献了大部分降幅，其中有一周明显偏离常态，而搜索是唯一在反方向发力的渠道。',
+    en: 'Impressions were roughly flat while read-through fell from 36.1% to 32.7%. Video accounts for 67% of the net lead decline, search leads grew, and one week stands out as unusual.',
+    zh: '曝光量基本持平，阅读率从 36.1% 降到 32.7%。视频咨询占全部咨询净降幅的 67%，搜索咨询录得增长，其中一周出现异常。',
   } satisfies Bi,
   kicker: { en: 'Content growth · 4-week review', zh: '内容增长 · 四周复盘' } satisfies Bi,
-  status: { en: 'AI draft · editable', zh: 'AI 草稿 · 可编辑' } satisfies Bi,
+  status: { en: 'Auto-generated draft · editable', zh: '自动生成的草稿 · 可编辑' } satisfies Bi,
   closing: {
     en: 'The point is not to spend more. It is to find where yield broke.',
     zh: '重点不是多花钱，而是找出产出是在哪一步坏掉的。',
@@ -306,7 +306,7 @@ export const agentPlan: { label: Bi; detail: Bi }[] = [
 
 export const skillFilters: { id: InsightType; label: Bi }[] = [
   { id: 'trend', label: { en: 'Trend', zh: '趋势' } },
-  { id: 'driver', label: { en: 'Driver', zh: '归因' } },
+  { id: 'driver', label: { en: 'Change breakdown', zh: '拆解变化' } },
   { id: 'anomaly', label: { en: 'Anomaly', zh: '异常' } },
   { id: 'structure', label: { en: 'Structure', zh: '结构' } },
   { id: 'efficiency', label: { en: 'Efficiency', zh: '效率' } },

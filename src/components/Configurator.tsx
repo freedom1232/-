@@ -31,7 +31,8 @@ import '../styles/configurator.css';
 type ConfiguratorProps = {
   initialRequest: AnalysisRequest;
   initialDataset: Dataset;
-  onFinish: (request: AnalysisRequest, dataset: Dataset) => void;
+  onFinish: (request: AnalysisRequest, dataset: Dataset) => Promise<void> | void;
+  uploadLost?: boolean;
 };
 
 function formatIndex(index: number) {
@@ -42,6 +43,7 @@ export default function Configurator({
   initialRequest,
   initialDataset,
   onFinish,
+  uploadLost = false,
 }: ConfiguratorProps) {
   const { lang } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
@@ -52,10 +54,13 @@ export default function Configurator({
   );
   const [evidenceId, setEvidenceId] = useState<EvidenceId>(initialRequest.evidenceMode);
   const [reportId, setReportId] = useState<ReportId>(initialRequest.reportMode);
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash.includes('upload=1'),
+  );
   const [selectedSkills, setSelectedSkills] = useState<Set<InsightType>>(
     () => new Set(initialRequest.skills),
   );
+  const [submitError, setSubmitError] = useState(false);
 
   const currentStep = configSteps[step];
   const windowOptions = useMemo(
@@ -89,8 +94,8 @@ export default function Configurator({
           label: t(lang, 'rows compared', '对比行数'),
           sub: t(
             lang,
-            `${windowOption.weeks.length} of ${dataset.weeks.length} weeks · ${coverageInWindow(windowOption, dataset.weeks.length)}% coverage`,
-            `${dataset.weeks.length} 周中的 ${windowOption.weeks.length} 周 · 覆盖 ${coverageInWindow(windowOption, dataset.weeks.length)}%`,
+            `This run uses ${windowOption.weeks.length} of ${dataset.weeks.length} weeks · ${rowsInWindow(windowOption, dataset)} rows`,
+            `本次使用 ${windowOption.weeks.length}/${dataset.weeks.length} 周，共 ${rowsInWindow(windowOption, dataset)} 行`,
           ),
           text: false,
         };
@@ -154,18 +159,24 @@ export default function Configurator({
     });
   };
 
-  const goNext = () => {
+  const goNext = async () => {
     if (selectedSkills.size === 0) return;
     if (step < configSteps.length - 1) {
       setStep((previous) => previous + 1);
+      setSubmitError(false);
       return;
     }
-    onFinish({
-      windowId: windowOption.id,
-      skills: [...selectedSkills],
-      evidenceMode: evidenceId,
-      reportMode: reportId,
-    }, dataset);
+    setSubmitError(false);
+    try {
+      await onFinish({
+        windowId: windowOption.id,
+        skills: [...selectedSkills],
+        evidenceMode: evidenceId,
+        reportMode: reportId,
+      }, dataset);
+    } catch {
+      setSubmitError(true);
+    }
   };
 
   const applyDataset = (next: Dataset) => {
@@ -213,6 +224,25 @@ export default function Configurator({
           )}
           : {tx(currentStep.title, lang)}
         </p>
+
+        <div className={`cf-reanalysis${uploadLost && dataset.source === 'sample' ? ' has-lost' : ''}`} role="status">
+          <p>
+            {uploadLost && dataset.source === 'sample'
+              ? t(
+                  lang,
+                  'The CSV uploaded earlier is no longer in this browser. The built-in sample shown here is not your previous upload. Choose your CSV again, or cancel to return.',
+                  '上一次上传的 CSV 已不在这个浏览器里。当前显示的是内置样本，不是你上次上传的数据。请重新选择 CSV，或取消返回。',
+                )
+              : t(
+                  lang,
+                  'Your current result is kept and changes only after you press Re-analyse. Hand-edited report titles and summaries are preserved and flagged for review.',
+                  '当前结果会保留，点击“重新分析”后才会更新。已手改的报告标题和导语会保留，并提示你核对。',
+                )}
+          </p>
+          <a className="cf-cancel-link" href="#/workbench">
+            {t(lang, 'Cancel, return to current result', '取消，返回原结果')}
+          </a>
+        </div>
 
         <nav className="cf-steps" aria-label={t(lang, 'Configuration steps', '配置步骤')}>
           {configSteps.map((item, index) => (
@@ -319,7 +349,7 @@ export default function Configurator({
 
               {currentStep.id === 'skills' && (
                 <fieldset className="cf-options cf-options--skills">
-              <legend className="sr-only">{t(lang, 'Choose the questions', '选择分析问题')}</legend>
+                  <legend className="sr-only">{t(lang, 'Choose the questions', '选择分析问题')}</legend>
                   {skillChoices.map((choice) => {
                     const checked = selectedSkills.has(choice.id);
                     return (
@@ -381,7 +411,7 @@ export default function Configurator({
 
               {currentStep.id === 'report' && (
                 <fieldset className="cf-options">
-              <legend className="sr-only">{t(lang, 'Choose a report format', '选择报告样式')}</legend>
+                  <legend className="sr-only">{t(lang, 'Choose a report format', '选择报告样式')}</legend>
                   {reportOptions.map((option) => (
                     <label
                       className={`cf-option${reportId === option.id ? ' is-selected' : ''}`}
@@ -416,14 +446,26 @@ export default function Configurator({
                     {t(lang, 'Select at least one question.', '至少选择 1 个分析问题。')}
                   </span>
                 )}
+                {submitError && (
+                  <span className="cf-submit-error" role="alert">
+                    {t(
+                      lang,
+                      'Re-analysis failed. The current result and these inputs are still here. Check the data and press Re-analyse to retry.',
+                      '重新分析失败。原结果和本次输入都未改动，请检查数据后点“重新分析”重试。',
+                    )}
+                  </span>
+                )}
+                <a className="cf-cancel-link cf-cancel-link--footer" href="#/workbench">
+                  {t(lang, 'Cancel, return to current result', '取消，返回原结果')}
+                </a>
               </div>
               <button
                 type="button"
                 className="cf-next"
-                onClick={goNext}
-                disabled={selectedSkills.size === 0}
+                onClick={() => void goNext()}
+                disabled={selectedSkills.size === 0 || (uploadLost && dataset.source === 'sample')}
               >
-                <span>{step === configSteps.length - 1 ? t(lang, 'Enter workbench', '进入工作台') : t(lang, 'Next', '下一步')}</span>
+                <span>{step === configSteps.length - 1 ? t(lang, 'Re-analyse', '重新分析') : t(lang, 'Next', '下一步')}</span>
                 <span className="cf-next-circle" aria-hidden="true">
                   <ArrowRight size={18} weight="light" />
                 </span>

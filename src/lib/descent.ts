@@ -25,7 +25,7 @@ export const descentChapters: DescentChapter[] = [
     subtitle: { en: 'The number is the last thing.', zh: '数字，是最后才出现的。' },
     body: {
       en: 'We will walk through 768 rows over 12 weeks: the raw table, the weeks compared, the likely driver, the odd week, and the evidence behind each conclusion.',
-      zh: '我们用 768 行、12 周的数据走一遍：先看原始表，再定拿哪几周来比，接着找原因、查异常，最后看结论有什么依据。',
+      zh: '我们用 768 行、12 周的数据走一遍：先看原始表，再定拿哪几周来比，接着变化来自哪里、查异常，最后看结论有什么依据。',
     },
     use: {
       en: 'After these six screens you will know where every conclusion comes from.',
@@ -82,8 +82,8 @@ export const descentChapters: DescentChapter[] = [
   },
   {
     id: 'driver',
-    eyebrow: { en: 'Step 3 of 5 · Find the driver (attribution)', zh: '第 3 步 / 共 5 步 · 找原因（归因）' },
-    rail: { en: 'Find the cause', zh: '找原因' },
+    eyebrow: { en: 'Step 3 of 5 · Find the driver (attribution)', zh: '第 3 步 / 共 5 步 · 变化来自哪里（拆解变化）' },
+    rail: { en: 'Where the change came from', zh: '变化来自哪里' },
     title: { en: 'Which content type is losing the most leads?', zh: '看看是谁在减少。' },
     subtitle: { en: 'Then a pattern answers.', zh: '然后，规律浮现。' },
     body: {

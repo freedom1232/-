@@ -8,7 +8,6 @@ import {
 } from 'react';
 import { ArrowDown, ArrowRight } from '@phosphor-icons/react';
 import Brand from './Brand';
-import DataDescentScene from './DataDescentScene';
 import DescentExample from './DescentExample';
 import LanguageToggle from './LanguageToggle';
 import { descentChapters } from '../lib/descent';
@@ -23,9 +22,7 @@ export default function DataDescent() {
   const { lang } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
-  const progressRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -37,10 +34,9 @@ export default function DataDescent() {
       const range = section.offsetHeight - window.innerHeight;
       const top = section.getBoundingClientRect().top;
       const progress = range > 0 ? clamp(-top / range, 0, 1) : 0;
-      progressRef.current = progress;
       const next = Math.min(
         descentChapters.length - 1,
-        Math.floor(progress * descentChapters.length),
+        Math.floor(progress * descentChapters.length + 0.001),
       );
       setActiveIndex((previous) => (previous === next ? previous : next));
     };
@@ -57,23 +53,6 @@ export default function DataDescent() {
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
     };
-  }, []);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setInView(entries.some((entry) => entry.isIntersecting));
-      },
-      { threshold: 0.01 },
-    );
-    observer.observe(section);
-    return () => observer.disconnect();
   }, []);
 
   const scrollToTop = useCallback(() => {
@@ -122,13 +101,7 @@ export default function DataDescent() {
       aria-label={t(lang, 'Data descent', '数据下潜')}
     >
       <div className="dd-stage" style={accentStyle}>
-        <DataDescentScene
-          progressRef={progressRef}
-          inView={inView}
-          reducedMotion={reducedMotion}
-        />
         <div className="dd-veil" aria-hidden="true" />
-        <div className="dd-grain" aria-hidden="true" />
 
         <header className="dd-header">
           <Brand lang={lang} onClick={handleBrandClick} />
@@ -229,18 +202,6 @@ export default function DataDescent() {
             type="button"
             className="dd-scroll-cue"
             onClick={() => scrollToChapter(activeIndex + 1)}
-            onPointerEnter={() =>
-              window.dispatchEvent(new CustomEvent('corollary:petal-scatter', { detail: true }))
-            }
-            onPointerLeave={() =>
-              window.dispatchEvent(new CustomEvent('corollary:petal-scatter', { detail: false }))
-            }
-            onFocus={() =>
-              window.dispatchEvent(new CustomEvent('corollary:petal-scatter', { detail: true }))
-            }
-            onBlur={() =>
-              window.dispatchEvent(new CustomEvent('corollary:petal-scatter', { detail: false }))
-            }
             aria-label={t(lang, 'Scroll down to the next screen', '向下滚动到下一屏')}
           >
             <span className="dd-scroll-cue-circle" aria-hidden="true">

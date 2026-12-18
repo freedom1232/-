@@ -738,23 +738,23 @@ function generateTrend(base: BaseAnalysis, rows: DataRow[]): Insight {
         : `阅读率持平在 ${formatPercent(recent.read_rate, 'zh')}`;
   const closingEn =
     direction === 'down'
-      ? 'The audience is still seeing the content; fewer people are staying to read it.'
+      ? 'Read-through fell. This table cannot distinguish entrance appeal, traffic mix or measurement differences.'
       : direction === 'up'
-        ? 'More of the people who see the content are staying to read it.'
+        ? 'Read-through rose. This table cannot distinguish entrance appeal, traffic mix or measurement differences.'
         : 'Reach and attention moved roughly together.';
   const closingZh =
     direction === 'down'
-      ? '人还在看到内容，愿意读下去的人却少了。'
+      ? '阅读率下降。现有数据不能区分入口吸引力、流量构成或统计口径的影响。'
       : direction === 'up'
-        ? '看到内容的人里，愿意读下去的人变多了。'
+        ? '阅读率上升。现有数据不能区分入口吸引力、流量构成或统计口径的影响。'
         : '曝光和阅读的变化几乎同步。';
   let action: Bi;
   if (direction === 'down') {
     action =
       lowRateMover && lowRateMover.deltaPp <= -0.75
         ? {
-            en: `Start with ${rateMoverName(lowRateMover, 'en')}: read-through there fell ${ppMagnitude(lowRateMover.deltaPp, 'en')} (${formatPercent(lowRateMover.previousRate, 'en')} → ${formatPercent(lowRateMover.recentRate, 'en')}). Check the opening before adding reach.`,
-            zh: `先看${rateMoverName(lowRateMover, 'zh')}：阅读率从 ${formatPercent(lowRateMover.previousRate, 'zh')} 跌到 ${formatPercent(lowRateMover.recentRate, 'zh')}，下降 ${ppMagnitude(lowRateMover.deltaPp, 'zh')}。在加曝光前，先检查开头。`,
+            en: `Start with ${rateMoverName(lowRateMover, 'en')}: read-through there fell ${ppMagnitude(lowRateMover.deltaPp, 'en')} (${formatPercent(lowRateMover.previousRate, 'en')} → ${formatPercent(lowRateMover.recentRate, 'en')}). Check the opening and traffic mix before adding reach.`,
+            zh: `先看${rateMoverName(lowRateMover, 'zh')}：阅读率从 ${formatPercent(lowRateMover.previousRate, 'zh')} 跌到 ${formatPercent(lowRateMover.recentRate, 'zh')}，下降 ${ppMagnitude(lowRateMover.deltaPp, 'zh')}。在加曝光前，先核对开头与流量构成。`,
           }
         : {
             en: 'Read-through fell overall, but no material content × channel segment fell by 0.75 pp or more. Check whether reach shifted toward lower-read-rate formats.',
@@ -764,8 +764,8 @@ function generateTrend(base: BaseAnalysis, rows: DataRow[]): Insight {
     action =
       highRateMover && highRateMover.deltaPp >= 0.75
         ? {
-            en: `Start with ${rateMoverName(highRateMover, 'en')}: read-through there rose ${ppMagnitude(highRateMover.deltaPp, 'en')} (${formatPercent(highRateMover.previousRate, 'en')} → ${formatPercent(highRateMover.recentRate, 'en')}). Find what changed in its opening and repeat it.`,
-            zh: `先看${rateMoverName(highRateMover, 'zh')}：阅读率从 ${formatPercent(highRateMover.previousRate, 'zh')} 升到 ${formatPercent(highRateMover.recentRate, 'zh')}，上升 ${ppMagnitude(highRateMover.deltaPp, 'zh')}。找出开头的变化，再复制。`,
+            en: `Start with ${rateMoverName(highRateMover, 'en')}: read-through there rose ${ppMagnitude(highRateMover.deltaPp, 'en')} (${formatPercent(highRateMover.previousRate, 'en')} → ${formatPercent(highRateMover.recentRate, 'en')}). Check the opening and traffic mix before deciding whether the change is repeatable.`,
+            zh: `先看${rateMoverName(highRateMover, 'zh')}：阅读率从 ${formatPercent(highRateMover.previousRate, 'zh')} 升到 ${formatPercent(highRateMover.recentRate, 'zh')}，上升 ${ppMagnitude(highRateMover.deltaPp, 'zh')}。核对开头与流量构成的变化，再判断是否能重复。`,
           }
         : {
             en: 'Read-through rose overall, but no material content × channel segment rose by 0.75 pp or more. Check whether the mix shifted toward higher-read-rate formats.',
@@ -857,7 +857,7 @@ function generateDriver(base: BaseAnalysis, rows: DataRow[]): Insight {
             ? `${contentNameEn} is the biggest drag on leads.`
             : `${contentNameEn} carries ${shareText} of the lead decline.`,
           zh: mixed
-            ? `${contentNameZh}是咨询下降的最大拖累项。`
+            ? `${contentNameZh}是咨询减少最多的内容类型。`
             : `${contentNameZh}背走了 ${shareTextZh} 的咨询降幅。`,
         }
       : totalChange > 0
@@ -1072,8 +1072,8 @@ function generateStructure(base: BaseAnalysis, rows: DataRow[]): Insight {
         : '同期总咨询持平';
   const action: Bi = isGrowing
     ? {
-        en: `Test a 10% budget increase on ${contentEn}: it added ${formatInteger(top.change, 'en')} leads${top.previous > 0 ? ` (${formatSignedPercent(growth, 'en')})` : ''} ${totalLeadsEn}.${topCostPerLead > 0 ? ` Before scaling, cap its cost per lead at the recent ${formatCurrency(topCostPerLead, 'en')}.` : ''}`,
-        zh: `给${contentZh}做一个 10% 的预算试验：它新增 ${formatInteger(top.change, 'zh')} 条咨询${top.previous > 0 ? `（${formatSignedPercent(growth, 'zh')}）` : ''}，${totalLeadsZh}。${topCostPerLead > 0 ? `扩大前，把单次咨询成本上限设在近期的 ${formatCurrency(topCostPerLead, 'zh')}。` : ''}`,
+        en: `Next check ${contentEn}: it added ${formatInteger(top.change, 'en')} leads${top.previous > 0 ? ` (${formatSignedPercent(growth, 'en')})` : ''} ${totalLeadsEn}. Verify whether the gain is repeatable and comes from a real change in the channel.`,
+        zh: `先核对${contentZh}的新增咨询：它新增 ${formatInteger(top.change, 'zh')} 条咨询${top.previous > 0 ? `（${formatSignedPercent(growth, 'zh')}）` : ''}，${totalLeadsZh}。先确认增长是否可重复，以及是否来自渠道变化。`,
       }
     : leastDecline
       ? {
@@ -1155,7 +1155,7 @@ function generateStructure(base: BaseAnalysis, rows: DataRow[]): Insight {
     action,
     caveat: {
       en: `Channel attribution follows the source field in this ${base.meta.source === 'upload' ? 'uploaded table' : 'sample table'}.`,
-      zh: `渠道归因依据这${base.meta.source === 'upload' ? '张上传表' : '张合成样本'}中的来源字段。`,
+      zh: `渠道归类依据这${base.meta.source === 'upload' ? '张上传表' : '张合成样本'}中的来源字段。`,
     },
     strength: { en: 'Strong', zh: '强' },
   };
@@ -1243,8 +1243,8 @@ function generateEfficiency(base: BaseAnalysis, rows: DataRow[]): Insight {
   const action: Bi = topCost
     ? cplDir === 'up'
       ? {
-          en: `Before adding budget, inspect ${topCostNameEn}: at ${formatCurrency(topCost.costPerLead, 'en')} per lead it is the costliest active content × channel segment and absorbs ${formatPercent(topCost.spendShare, 'en')} of recent spend. Cap its budget until yield improves.`,
-          zh: `在加预算之前，先查${topCostNameZh}：单次咨询成本 ${formatCurrency(topCost.costPerLead, 'zh')}，是当前最贵的内容 × 渠道组合，占近期花费的 ${formatPercent(topCost.spendShare, 'zh')}。先别扩大这部分预算，等产出改善。`,
+          en: `Next check ${topCostNameEn}: at ${formatCurrency(topCost.costPerLead, 'en')} per lead it is the costliest active content × channel segment and absorbs ${formatPercent(topCost.spendShare, 'en')} of recent spend. Verify its spend and leads against the source rows.`,
+          zh: `下一步查${topCostNameZh}：单次咨询成本 ${formatCurrency(topCost.costPerLead, 'zh')}，是当前最贵的内容 × 渠道组合，占近期花费的 ${formatPercent(topCost.spendShare, 'zh')}。先核对它的花费与咨询原始行。`,
         }
       : cplDir === 'down'
         ? {
@@ -1257,8 +1257,8 @@ function generateEfficiency(base: BaseAnalysis, rows: DataRow[]): Insight {
           }
     : cplDir === 'up'
       ? {
-          en: 'Before adding budget, check where yield fell: first the most expensive segments in the active formats.',
-          zh: '在加预算之前，先查产出在哪里变差：从当前内容类型里成本最高的细分查起。',
+          en: 'Next check: split spend and leads to verify where cost per lead changed, starting with the most expensive active segments.',
+          zh: '下一步查：按花费和咨询拆分，核对单次咨询成本的变化，先从当前最贵的内容细分查起。',
         }
       : {
           en: 'Keep the mix stable for one more period to confirm the cost gain holds.',
@@ -1414,7 +1414,7 @@ function synthesisStructureClause(base: BaseAnalysis): Bi {
   if (growing === 1) {
     return {
       en: `${channelEn} was the only channel still growing`,
-      zh: `${channelZh}是唯一仍在增长的渠道`,
+      zh: `${channelZh}是录得增长的渠道`,
     };
   }
   if (growing > 1) {

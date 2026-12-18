@@ -14,7 +14,7 @@ function FlowExample() {
   const labels = [
     t(lang, 'Raw table', '原始表'),
     t(lang, 'Compare', '怎么比'),
-    t(lang, 'Find driver', '找原因'),
+    t(lang, 'Change breakdown', '变化来自哪里'),
     t(lang, 'Check anomaly', '查异常'),
     t(lang, '5 findings', '5 条发现'),
   ];
@@ -122,7 +122,7 @@ function DriverExample() {
   const { lang } = useLanguage();
   const maxChange = Math.max(...raw.by_content.map((row) => Math.abs(row.change)));
   return (
-    <svg className="dd-svg dd-svg--driver" viewBox="0 0 640 154" role="img" aria-label={t(lang, 'Video lost 2,190 leads, 67 percent of the total drop; Q&A lost 616, image and text 467, live 12', '视频减少 2,190 条咨询，占全部降幅的 67%；问答减少 616 条，图文 467 条，直播 12 条')}>
+    <svg className="dd-svg dd-svg--driver" viewBox="0 0 640 154" role="img" aria-label={t(lang, 'Video lost 2,190 leads, 67 percent of the total net decline; Q&A 616, image and text 467, live 12', '视频咨询减少 2,190 条，占全部咨询净降幅的 67%；问答 616 条，图文 467 条，直播 12 条')}>
       {raw.by_content.map((row, index) => {
         const y = 18 + index * 33;
         const width = (Math.abs(row.change) / maxChange) * 350;
@@ -185,7 +185,7 @@ function ReceiptExample() {
   return (
     <div className="dd-receipt-card" role="img" aria-label={t(lang, 'An example finding card with a conclusion, evidence, caveat and next check', '一张发现卡片示例，包含结论、证据、边界和下一步')}>
       <p className="dd-receipt-meta">
-        {insight.index} · {tx(insight.typeLabel, lang)} · {t(lang, 'Confidence', '可信度')} {tx(insight.strength, lang)}
+        {insight.index} · {tx(insight.typeLabel, lang)} · {t(lang, 'Recalculable from the source table', '可由原表复算')}
       </p>
       <h3>{tx(insight.title, lang)}</h3>
       <p className="dd-receipt-summary">{tx(insight.summary, lang)}</p>

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Configurator from './components/Configurator';
 import CaseStudy from './components/CaseStudy';
-import Daylight from './components/Daylight';
+import Northline from './northline/Northline';
 import Guide from './components/Guide';
 import Home from './components/Home';
 import Report from './components/Report';
-import SakuraOverlay from './components/SakuraOverlay';
 import Workbench from './components/Workbench';
 import { LanguageProvider, t, useLanguage } from './lib/i18n';
 import { buildAnalysis, buildReportCopyWithAdopted } from './lib/analysis';
@@ -25,6 +24,7 @@ import { useHashRoute, type Route } from './lib/useHashRoute';
 
 function AppRouter({ initialSession }: { initialSession: SavedSession | null }) {
   const route = useHashRoute();
+  const configuringSample = route === 'configure' && window.location.hash === '#/configure?sample=1';
   const { lang } = useLanguage();
   const [request, setRequest] = useState<AnalysisRequest>(() =>
     initialSession
@@ -45,6 +45,14 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     const activeSkills = new Set(initialSession.request.skills);
     return new Set(initialSession.adopted.filter((skill) => activeSkills.has(skill)));
   });
+  const [demoPreset, setDemoPreset] = useState(() => !initialSession);
+  const [uploadLost, setUploadLost] = useState(() => {
+    try {
+      return !initialSession && window.localStorage.getItem('corollary:local-upload-exists') === '1';
+    } catch {
+      return false;
+    }
+  });
   const analysis = useMemo(
     () => buildAnalysis({ windowId: request.windowId, skills: request.skills, dataset }),
     [dataset, request.windowId, request.skills],
@@ -54,6 +62,34 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     [adopted, analysis],
   );
 
+  const startSample = async (preset: boolean) => {
+    const sampleAnalysis = buildAnalysis({
+      windowId: defaultRequest.windowId,
+      skills: defaultRequest.skills,
+      dataset: sampleDataset,
+    });
+    setRequest(defaultRequest);
+    setDataset(sampleDataset);
+    setDemoPreset(preset);
+    setAdopted(
+      preset ? new Set(sampleAnalysis.insights.map((insight) => insight.id)) : new Set(),
+    );
+    await clearSavedSession().catch(() => undefined);
+    try {
+      window.localStorage.removeItem('corollary:local-upload-exists');
+    } catch {
+      // Storage can be unavailable in private contexts.
+    }
+    setUploadLost(false);
+    window.location.hash = preset ? '#/report' : '#/workbench';
+  };
+
+  const startUpload = () => {
+    setDemoPreset(false);
+    setAdopted(new Set());
+    window.location.hash = '#/configure?upload=1';
+  };
+
   const finishConfigurator = async (next: AnalysisRequest, nextDataset: Dataset) => {
     const nextRequest: AnalysisRequest = {
       ...next,
@@ -61,10 +97,16 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     };
     const nextAdopted = new Set<InsightType>();
     for (const skill of next.skills) {
-      if (adopted.has(skill) || !request.skills.includes(skill)) {
+      if (!configuringSample && (adopted.has(skill) || !request.skills.includes(skill))) {
         nextAdopted.add(skill);
       }
     }
+    // Validate the new analysis before touching storage or replacing the current result.
+    buildAnalysis({
+      windowId: nextRequest.windowId,
+      skills: nextRequest.skills,
+      dataset: nextDataset,
+    });
     if (nextDataset.source === 'upload') {
       await saveSavedSession({
         version: 1,
@@ -72,10 +114,23 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         request: nextRequest,
         adopted: [...nextAdopted],
       }).catch(() => undefined);
+      try {
+        window.localStorage.setItem('corollary:local-upload-exists', '1');
+      } catch {
+        // The active upload still remains in memory for this tab.
+      }
+      setUploadLost(false);
     } else {
       await clearSavedSession().catch(() => undefined);
+      try {
+        window.localStorage.removeItem('corollary:local-upload-exists');
+      } catch {
+        // Storage can be unavailable in private contexts.
+      }
+      setUploadLost(false);
     }
     setAdopted(nextAdopted);
+    setDemoPreset(false);
     setRequest(nextRequest);
     setDataset(nextDataset);
     window.location.hash = '#/workbench';
@@ -83,6 +138,13 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (route !== 'home') return;
+    const target = window.sessionStorage.getItem('corollary:scroll-after-route');
+    if (!target) return;
+    window.sessionStorage.removeItem('corollary:scroll-after-route');
+    window.requestAnimationFrame(() => {
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+    });
   }, [route]);
 
   useEffect(() => {
@@ -115,17 +177,23 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   return (
     <>
-      <Daylight />
-      {route !== 'home' && <SakuraOverlay />}
+      <Northline route={route} />
       <a className="skip-link" href="#main-content">
         {t(lang, 'Skip to content', '跳到主要内容')}
       </a>
-      {route === 'home' && <Home />}
+      {route === 'home' && (
+        <Home
+          onStartSample={() => void startSample(false)}
+          onStartPrefilled={() => void startSample(true)}
+          onStartUpload={startUpload}
+        />
+      )}
       {route === 'configure' && (
         <Configurator
-          initialRequest={request}
-          initialDataset={dataset}
+          initialRequest={configuringSample ? defaultRequest : request}
+          initialDataset={configuringSample ? sampleDataset : dataset}
           onFinish={finishConfigurator}
+          uploadLost={!configuringSample && uploadLost}
         />
       )}
       {route === 'workbench' && (
@@ -135,6 +203,9 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           request={request}
           analysis={analysis}
           reportCopy={reportCopy}
+          presetSelection={demoPreset}
+          onSelectionTouched={() => setDemoPreset(false)}
+          dataset={dataset}
         />
       )}
       {route === 'report' && (
@@ -143,6 +214,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           request={request}
           analysis={analysis}
           reportCopy={reportCopy}
+          presetSelection={demoPreset}
         />
       )}
       {route === 'guide' && <Guide />}
