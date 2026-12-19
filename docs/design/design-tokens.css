@@ -1,9 +1,9 @@
-/* Corollary tokens — Swiss International Typographic Style · fourstripes palette · app scope.
+/* Corollary tokens — macOS light water-glass · warm-white + lime/forest/dark-red field.
    Single source of truth: design-tokens.json. Do not hard-code colours or
    font families in components; reference these variables only.
    Meaning contract: lime / forest green = a human decision / primary action / growth;
-   ink = an instrument reading; dark red = a decline. No shadows, no gradients,
-   no glow, no frosted glass, no emoji. */
+   ink = an instrument reading; dark red = a decline.
+   Glass panels float over the warm-white canvas; dark anchors hold key readings. */
 
 :root {
   color-scheme: light;
@@ -34,6 +34,7 @@
   --color-accent-hover: #d5ef70;
   --color-accent-active: #c8e85a;
   --color-accent-soft: #f0f7d0;
+  --color-accent-ink: #5c7a1c;
   --color-accent-on: var(--color-text-on-accent);
 
   /* color.cool — instrument reading (ink) / current selection (light lime) */
@@ -69,11 +70,11 @@
   --color-state-error-ink: var(--color-semantic-bad);
   --color-state-success-ink: var(--color-semantic-ok);
 
-  /* color.surface / fg / border / focus */
+  /* color.surface / fg / border / focus — panels are macOS light glass */
   --color-surface-bg: var(--color-neutral-1);
-  --color-surface-panel: var(--color-neutral-2);
-  --color-surface-sunken: var(--color-neutral-0);
-  --color-surface-raised: var(--color-neutral-3);
+  --color-surface-panel: rgba(255, 255, 255, 0.55);
+  --color-surface-sunken: rgba(23, 23, 23, 0.04);
+  --color-surface-raised: rgba(255, 255, 255, 0.72);
   --color-surface-selected: var(--color-cool-soft);
   --color-surface-accent-fill: var(--color-accent-base);
   --color-fg-primary: var(--color-text-primary);
@@ -166,12 +167,41 @@
   --layout-panel-gap: 1px;
   --layout-sidebar-collapse-below: 60rem;
 
-  /* elevation — none. No shadow, glow, bloom or frosted glass. */
+  /* elevation — one soft shadow for glass, nothing heavier. */
   --elevation-none: none;
   --z-base: 0;
   --z-sticky: 100;
   --z-modal: 200;
   --z-toast: 300;
+
+  /* glass — macOS light frosted panels. One system for nav/cards/modals. */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-blur: 16px;
+  --glass-blur-soft: 10px;
+  --glass-border-top: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(23, 23, 23, 0.06);
+  --glass-shadow: 0 8px 24px rgba(23, 23, 23, 0.06);
+
+  /* anchor — dark black blocks that hold the key readings. */
+  --color-anchor-bg: #171717;
+  --color-anchor-edge: rgba(255, 255, 255, 0.12);
+  --color-anchor-edge-flow: rgba(255, 255, 255, 0.45);
+  --color-anchor-fg: #f6f5f4;
+  --color-anchor-fg-secondary: rgba(246, 245, 244, 0.72);
+  --color-anchor-fg-tertiary: rgba(246, 245, 244, 0.48);
+  --color-anchor-rule: rgba(255, 255, 255, 0.14);
+  --color-anchor-positive: #86c0ab;
+  --color-anchor-negative: #e0695b;
+  --color-anchor-accent: #e0f48a;
+  --color-anchor-spark: rgba(246, 245, 244, 0.5);
+
+  /* motion — three groups: opening / browsing / narrative. */
+  --motion-duration-open: 600ms;
+  --motion-duration-reveal: 700ms;
+  --motion-duration-marquee: 28s;
+  --motion-duration-edge-flow: 8s;
+  --motion-ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -184,7 +184,7 @@
 .guide-step-number {
   flex: none;
   min-width: 46px;
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-family: var(--font-family-display);
   font-size: var(--font-size-4xl);
   line-height: 1;
@@ -234,7 +234,7 @@
 }
 
 .guide-row--do dt {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .guide-row--result dt {

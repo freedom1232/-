@@ -21,6 +21,17 @@ async function shoot(name, route, { fullPage = false, setup } = {}) {
   if (setup) await setup(page);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
+  if (fullPage) {
+    // A full-page capture shows the whole document; reveal every flex-focus
+    // block so below-fold content is not left blurred/hidden.
+    await page.evaluate(() => {
+      document.querySelectorAll('.reveal').forEach((el) => {
+        el.classList.remove('is-pending');
+        el.classList.add('is-in');
+      });
+    });
+    await page.waitForTimeout(250);
+  }
   await page.screenshot({ path: path.join(outDir, name), fullPage });
   await context.close();
   console.log('wrote', path.join(outDir, name));

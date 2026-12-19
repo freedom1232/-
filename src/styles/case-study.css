@@ -65,7 +65,7 @@
 }
 
 .case-quick-links span {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-family: var(--font-family-mono);
   font-size: 12px;
   letter-spacing: var(--font-tracking-measured);
@@ -155,7 +155,7 @@
 }
 
 .case-list li::marker {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .case-flow {
@@ -179,7 +179,7 @@
 }
 
 .case-flow li::before {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-family: var(--font-family-mono);
   font-size: 12px;
   content: counter(case-flow, decimal-leading-zero);

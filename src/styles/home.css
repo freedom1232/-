@@ -4,11 +4,25 @@
    no gradients, no glow. */
 
 .home {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--color-surface-bg);
   color: var(--color-fg-primary);
+}
+
+/* Particle ball — a quiet "thinking" orb behind the content. */
+.home-particle {
+  position: absolute;
+  top: 140px;
+  right: 8px;
+  z-index: -1;
+  width: 150px;
+  height: 150px;
+  opacity: 0.34;
+  pointer-events: none;
 }
 
 /* Top bar — shared shape with the other routes. */
@@ -150,7 +164,7 @@
 }
 
 .reading-owner {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
@@ -178,6 +192,7 @@
 
 .entry {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--space-2);
   align-items: flex-start;
@@ -312,5 +327,37 @@
 
   .flow-list {
     flex-direction: column;
+  }
+}
+
+/* Opening — brand and claim drift in without bouncing; the reading block lifts
+   from a bottom-up curtain. Reduced motion collapses these to the final state. */
+.home-top-left {
+  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) both;
+}
+
+.home-claim {
+  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 90ms both;
+}
+
+.home-claim-support {
+  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 150ms both;
+}
+
+.reading {
+  animation: curtain-reveal var(--motion-duration-open) var(--motion-ease-smooth) 180ms both;
+}
+
+.home-entries {
+  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 240ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-top-left,
+  .home-claim,
+  .home-claim-support,
+  .reading,
+  .home-entries {
+    animation: none;
   }
 }

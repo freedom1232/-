@@ -20,6 +20,7 @@ import {
 } from './lib/persistence';
 import type { InsightType } from './lib/sample';
 import { useHashRoute, type Route } from './lib/useHashRoute';
+import { initMotion } from './lib/motion';
 
 function AppRouter({ initialSession }: { initialSession: SavedSession | null }) {
   const route = useHashRoute();
@@ -137,6 +138,11 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   useEffect(() => {
     document.documentElement.dataset.route = route;
+  }, [route]);
+
+  useEffect(() => {
+    const cleanup = initMotion();
+    return cleanup;
   }, [route]);
 
   useEffect(() => {

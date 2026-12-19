@@ -1,6 +1,6 @@
 {
   "$schema": "https://design-tokens.org/schema.json",
-  "$description": "Corollary design tokens — Swiss International Typographic Style, fourstripes palette (warm white, ink, lime, forest green), app scope. Lime / forest green mark a human decision, primary action or growth; ink marks an instrument reading; dark red marks a decline. No shadows, gradients, glow, frosted glass or emoji.",
+  "$description": "Corollary design tokens — macOS light water-glass over a warm-white canvas, lime / forest-green / dark-red field. Lime / forest green mark a human decision, primary action or growth; ink marks an instrument reading; dark red marks a decline. Glass panels float over the canvas; dark anchors hold key readings. No gradients, glow or emoji.",
   "color": {
     "neutral": {
       "0": { "$value": "#EDEAE7", "$type": "color", "$description": "Sunken surface: code, logs, changed rows" },
@@ -28,6 +28,7 @@
       "hover": { "$value": "#D5EF70", "$type": "color" },
       "active": { "$value": "#C8E85A", "$type": "color" },
       "soft": { "$value": "#F0F7D0", "$type": "color" },
+      "ink": { "$value": "#5C7A1C", "$type": "color", "$description": "Lime as text on light (readable accent label)" },
       "on": { "$value": "{color.text.onAccent}", "$type": "color" }
     },
     "cool": {
@@ -64,12 +65,34 @@
       "successInk": { "$value": "{color.semantic.ok}", "$type": "color" }
     },
     "surface": {
-      "bg": { "$value": "{color.neutral.1}", "$type": "color" },
-      "panel": { "$value": "{color.neutral.2}", "$type": "color" },
-      "sunken": { "$value": "{color.neutral.0}", "$type": "color" },
-      "raised": { "$value": "{color.neutral.3}", "$type": "color" },
+      "bg": { "$value": "{color.neutral.1}", "$type": "color", "$description": "Opaque warm-white canvas" },
+      "panel": { "$value": "rgba(255, 255, 255, 0.55)", "$type": "color", "$description": "macOS light glass panel" },
+      "sunken": { "$value": "rgba(23, 23, 23, 0.04)", "$type": "color", "$description": "Recessed / code / changed rows" },
+      "raised": { "$value": "rgba(255, 255, 255, 0.72)", "$type": "color", "$description": "Raised glass control" },
       "selected": { "$value": "{color.cool.soft}", "$type": "color" },
       "accentFill": { "$value": "{color.accent.base}", "$type": "color" }
+    },
+    "glass": {
+      "bg": { "$value": "rgba(255, 255, 255, 0.55)", "$type": "color", "$description": "Frosted panel fill" },
+      "bgStrong": { "$value": "rgba(255, 255, 255, 0.72)", "$type": "color", "$description": "Scrolled nav / raised glass fill" },
+      "blur": { "$value": "16px", "$type": "dimension" },
+      "blurSoft": { "$value": "10px", "$type": "dimension" },
+      "borderTop": { "$value": "rgba(255, 255, 255, 0.70)", "$type": "color", "$description": "Refraction edge: bright top" },
+      "border": { "$value": "rgba(23, 23, 23, 0.06)", "$type": "color", "$description": "Refraction edge: faint other sides" },
+      "shadow": { "$value": "0 8px 24px rgba(23, 23, 23, 0.06)", "$type": "boxShadow", "$description": "Single soft shadow, site-wide" }
+    },
+    "anchor": {
+      "bg": { "$value": "#171717", "$type": "color", "$description": "Dark black anchor block" },
+      "edge": { "$value": "rgba(255, 255, 255, 0.12)", "$type": "color", "$description": "Top micro-light edge" },
+      "edgeFlow": { "$value": "rgba(255, 255, 255, 0.45)", "$type": "color", "$description": "Slow flowing highlight on the top edge" },
+      "fg": { "$value": "#F6F5F4", "$type": "color" },
+      "fgSecondary": { "$value": "rgba(246, 245, 244, 0.72)", "$type": "color" },
+      "fgTertiary": { "$value": "rgba(246, 245, 244, 0.48)", "$type": "color" },
+      "rule": { "$value": "rgba(255, 255, 255, 0.14)", "$type": "color" },
+      "positive": { "$value": "#86C0AB", "$type": "color", "$description": "Positive on dark (readable forest green)" },
+      "negative": { "$value": "#E0695B", "$type": "color", "$description": "Negative on dark (readable dark red)" },
+      "accent": { "$value": "#E0F48A", "$type": "color", "$description": "Lime on dark" },
+      "spark": { "$value": "rgba(246, 245, 244, 0.50)", "$type": "color", "$description": "Sparkline stroke on dark" }
     },
     "fg": {
       "primary": { "$value": "{color.text.primary}", "$type": "color" },
@@ -153,11 +176,16 @@
   },
   "motion": {
     "easing": {
-      "standard": { "$value": "cubic-bezier(0.2, 0, 0, 1)", "$type": "cubicBezier", "$description": "The only easing in the product" }
+      "standard": { "$value": "cubic-bezier(0.2, 0, 0, 1)", "$type": "cubicBezier", "$description": "Micro-interaction easing (150ms)" },
+      "smooth": { "$value": "cubic-bezier(0.22, 0.61, 0.36, 1)", "$type": "cubicBezier", "$description": "Opening / reveal / narrative easing" }
     },
     "duration": {
       "micro": { "$value": "80ms", "$type": "duration" },
       "short": { "$value": "150ms", "$type": "duration" },
+      "open": { "$value": "600ms", "$type": "duration", "$description": "Opening path animation" },
+      "reveal": { "$value": "700ms", "$type": "duration", "$description": "Scroll flex-focus reveal" },
+      "marquee": { "$value": "28s", "$type": "duration", "$description": "Seamless marquee loop" },
+      "edgeFlow": { "$value": "8s", "$type": "duration", "$description": "Flowing light edge on dark anchors" },
       "reduced": { "$value": "0.01ms", "$type": "duration" }
     }
   },
@@ -176,7 +204,8 @@
     "sidebarCollapseBelow": { "$value": "60rem", "$type": "dimension" }
   },
   "elevation": {
-    "none": { "$value": "none", "$type": "boxShadow", "$description": "No shadows, no glow, no bloom, no frosted glass" }
+    "none": { "$value": "none", "$type": "boxShadow", "$description": "Base surface elevation" },
+    "glass": { "$value": "0 8px 24px rgba(23, 23, 23, 0.06)", "$type": "boxShadow", "$description": "The only shadow in the product — glass panels" }
   },
   "z": {
     "base": { "$value": "0", "$type": "number" },

@@ -1,6 +1,7 @@
 import { ArrowRight, FileText, Play, UploadSimple } from '@phosphor-icons/react';
 import Brand from './Brand';
 import LanguageToggle from './LanguageToggle';
+import ParticleBall from './ParticleBall';
 import { t, tx, useLanguage } from '../lib/i18n';
 import { dataset, insights } from '../lib/sample';
 import '../styles/home.css';
@@ -25,7 +26,7 @@ function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
   const trend = insights.find((insight) => insight.id === 'trend');
   const title = trend ? tx(trend.title, lang) : '';
   return (
-    <article className="reading" aria-label={title}>
+    <article className="reading glass" aria-label={title}>
       <div className="reading-label">
         <span className="micro">
           {t(lang, 'Read-through · 4-week review', '阅读率 · 四周复盘')}
@@ -57,7 +58,8 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
 
   return (
     <div className="home" data-dataset-source={dataset.sampleLabel.en}>
-      <header className="home-top">
+      <ParticleBall className="home-particle" />
+      <header className="home-top glass-nav">
         <div className="home-top-left">
           <Brand lang={lang} />
         </div>
@@ -72,8 +74,8 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
         </div>
       </header>
 
-      <main className="home-main" id="main-content" tabIndex={-1}>
-        <section className="home-brief">
+      <main className="home-main parallax-scene" id="main-content" tabIndex={-1}>
+        <section className="home-brief reveal parallax-layer" data-speed="0.2">
           <h1 className="home-claim">
             {t(lang, 'An evidence-first weekly review for content teams', '给内容运营做周报的分析工具')}
           </h1>
@@ -87,7 +89,7 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
           <ReadingBlock lang={lang} />
         </section>
 
-        <section className="home-entries" aria-label={t(lang, 'Choose how to start', '选择入口')}>
+        <section className="home-entries glass reveal parallax-layer" data-speed="0.4" aria-label={t(lang, 'Choose how to start', '选择入口')}>
           <button type="button" className="entry entry--primary" onClick={onStartSample}>
             <span className="entry-label">
               <Play size={20} weight="fill" aria-hidden="true" />
@@ -126,7 +128,7 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
         <span className="micro flow-label">
           {t(lang, 'How a review moves', '一次复盘的流程')}
         </span>
-        <nav className="flow-list" aria-label={t(lang, 'Analysis flow', '分析流程')}>
+        <nav className="flow-list glass" aria-label={t(lang, 'Analysis flow', '分析流程')}>
           {flow.map((item, index) => (
             <a className="flow-item" href={item.href} key={item.href}>
               <span className="flow-index">{(index + 1).toString().padStart(2, '0')}</span>

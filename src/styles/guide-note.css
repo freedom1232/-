@@ -70,7 +70,7 @@
 }
 
 .guide-note-list dt {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   line-height: 1.55;

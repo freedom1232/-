@@ -167,7 +167,7 @@ html[lang='zh-CN'] .di-head h2 {
   place-items: center;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-control);
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   background: var(--color-surface-panel);
 }
 
@@ -376,7 +376,7 @@ html[lang='zh-CN'] .di-head h2 {
 }
 
 .di-required {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .di-field select {

@@ -79,7 +79,7 @@
 }
 
 .what-panel li::marker {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .what-note {

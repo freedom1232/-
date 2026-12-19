@@ -683,7 +683,7 @@
 .audit-annotation {
   order: 2;
   margin: 0;
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-size: var(--font-size-sm);
   line-height: 1.4;
 }
@@ -774,7 +774,7 @@
 
 .evidence-list.is-flashing dd {
   background: var(--color-accent-soft);
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .insight-caveat {
@@ -805,7 +805,7 @@
 .insight-next-label {
   display: block;
   margin-bottom: 3px;
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }

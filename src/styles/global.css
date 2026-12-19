@@ -1,9 +1,10 @@
-/* Corollary — Swiss International Typographic Style · fourstripes palette · app scope.
+/* Corollary — macOS light water-glass · warm-white canvas + lime/forest/dark-red field.
    Single source of truth: docs/design/design-tokens.json. Do not hard-code
    colours or font families in components; reference these variables only.
    Meaning contract: lime / forest green = a human decision / primary action / growth;
    ink = an instrument reading; dark red = a decline.
-   No shadows, no gradients, no glow, no frosted glass, no emoji. */
+   Glass panels float over the warm-white canvas; dark anchors hold key readings.
+   No gradients, no glow, no emoji. */
 
 /* Local faces — offline only. Manrope (geometric sans) writes what a person says;
    Atkinson Hyperlegible Mono writes what an instrument measured. */
@@ -44,6 +45,7 @@
   --color-accent-hover: #d5ef70;
   --color-accent-active: #c8e85a;
   --color-accent-soft: #f0f7d0;
+  --color-accent-ink: #5c7a1c;
   --color-accent-on: var(--color-text-on-accent);
 
   /* color.cool — instrument reading (ink) / current selection (light lime) */
@@ -79,11 +81,12 @@
   --color-state-error-ink: var(--color-semantic-bad);
   --color-state-success-ink: var(--color-semantic-ok);
 
-  /* color.surface / fg / border / focus */
+  /* color.surface / fg / border / focus — panels are macOS light glass,
+     floating over the opaque warm-white canvas (--color-surface-bg). */
   --color-surface-bg: var(--color-neutral-1);
-  --color-surface-panel: var(--color-neutral-2);
-  --color-surface-sunken: var(--color-neutral-0);
-  --color-surface-raised: var(--color-neutral-3);
+  --color-surface-panel: rgba(255, 255, 255, 0.55);
+  --color-surface-sunken: rgba(23, 23, 23, 0.04);
+  --color-surface-raised: rgba(255, 255, 255, 0.72);
   --color-surface-selected: var(--color-cool-soft);
   --color-surface-accent-fill: var(--color-accent-base);
   --color-fg-primary: var(--color-text-primary);
@@ -189,12 +192,41 @@
   --layout-panel-gap: 1px;
   --layout-sidebar-collapse-below: 60rem;
 
-  /* elevation — none. No shadow, glow, bloom or frosted glass. */
+  /* elevation — one soft shadow for glass, nothing heavier. */
   --elevation-none: none;
   --z-base: 0;
   --z-sticky: 100;
   --z-modal: 200;
   --z-toast: 300;
+
+  /* glass — macOS light frosted panels. One system, shared by nav/cards/modals. */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-blur: 16px;
+  --glass-blur-soft: 10px;
+  --glass-border-top: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(23, 23, 23, 0.06);
+  --glass-shadow: 0 8px 24px rgba(23, 23, 23, 0.06);
+
+  /* anchor — dark black blocks that hold the key readings (light anchor). */
+  --color-anchor-bg: #171717;
+  --color-anchor-edge: rgba(255, 255, 255, 0.12);
+  --color-anchor-edge-flow: rgba(255, 255, 255, 0.45);
+  --color-anchor-fg: #f6f5f4;
+  --color-anchor-fg-secondary: rgba(246, 245, 244, 0.72);
+  --color-anchor-fg-tertiary: rgba(246, 245, 244, 0.48);
+  --color-anchor-rule: rgba(255, 255, 255, 0.14);
+  --color-anchor-positive: #86c0ab;
+  --color-anchor-negative: #e0695b;
+  --color-anchor-accent: #e0f48a;
+  --color-anchor-spark: rgba(246, 245, 244, 0.5);
+
+  /* motion — three groups: opening / browsing / narrative. */
+  --motion-duration-open: 600ms;
+  --motion-duration-reveal: 700ms;
+  --motion-duration-marquee: 28s;
+  --motion-duration-edge-flow: 8s;
+  --motion-ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -473,10 +505,298 @@ h4 {
   height: 28px;
 }
 
+/* ---------------------------------------------------------------------------
+   macOS light water-glass
+   --------------------------------------------------------------------------- */
+
+/* A floating glass panel: frosted translucency + one soft shadow. The
+   background comes from --color-surface-panel / --color-surface-raised;
+   this class only adds the blur, the refraction edge and the soft shadow. */
+.glass {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Refraction edge — bright top, faint dark on the other three sides. The
+   doubled selector keeps specificity above the per-screen border shorthand. */
+.glass.glass {
+  border-color: var(--glass-border);
+  border-top-color: var(--glass-border-top);
+}
+
+/* Sticky nav — frosted glass; a soft shadow lifts it once the page scrolls.
+   The doubled selector keeps specificity above the per-screen nav background. */
+.glass-nav.glass-nav {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  border-bottom-color: var(--glass-border);
+  box-shadow: none;
+  transition:
+    background var(--motion-duration-short) var(--motion-easing-standard),
+    border-color var(--motion-duration-short) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.glass-nav.glass-nav.is-scrolled {
+  box-shadow: var(--glass-shadow);
+}
+
+/* Dark anchor — a solid black block holding the key readings. A single 1px
+   top micro-light edge (plus a slow flowing highlight) is the only "decoration";
+   there is no glow and no gradient. The doubled selector keeps specificity
+   above the per-screen border shorthand on the anchored blocks. */
+.anchor-dark.anchor-dark {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: 0;
+  border-top: var(--border-hair) solid var(--color-anchor-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-anchor-bg);
+  color: var(--color-anchor-fg);
+  box-shadow: none;
+}
+
+.anchor-dark::before {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 1px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-anchor-edge-flow) 50%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  animation: anchor-edge-flow var(--motion-duration-edge-flow) linear infinite;
+  content: '';
+  pointer-events: none;
+}
+
+/* Inverse tokens inside dark anchors. The doubled `.anchor-dark.anchor-dark`
+   prefix keeps these above the per-screen colour rules (which load later). */
+.anchor-dark.anchor-dark .micro,
+.anchor-dark.anchor-dark .kpi-label,
+.anchor-dark.anchor-dark dt,
+.anchor-dark.anchor-dark .fact-delta,
+.anchor-dark.anchor-dark .kpi-delta--neutral,
+.anchor-dark.anchor-dark .kpi-delta--flat {
+  color: var(--color-anchor-fg-tertiary);
+}
+
+.anchor-dark.anchor-dark .kpi-value,
+.anchor-dark.anchor-dark dd {
+  color: var(--color-anchor-fg);
+}
+
+.anchor-dark.anchor-dark .kpi-delta--good,
+.anchor-dark.anchor-dark .fact-delta:not(.is-bad) {
+  color: var(--color-anchor-positive);
+}
+
+.anchor-dark.anchor-dark .kpi-delta--bad,
+.anchor-dark.anchor-dark .fact-delta.is-bad {
+  color: var(--color-anchor-negative);
+}
+
+.anchor-dark.anchor-dark .kpi,
+.anchor-dark.anchor-dark > div {
+  border-left-color: var(--color-anchor-rule);
+}
+
+.anchor-dark .kpi .sparkline path {
+  stroke: var(--color-anchor-spark) !important;
+}
+
+.anchor-dark .kpi .sparkline circle {
+  fill: var(--color-anchor-spark) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion — opening, browsing, narrative (all reduced-motion safe)
+   --------------------------------------------------------------------------- */
+
+/* Opening path — logo + title drift in without bouncing. */
+@keyframes open-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Curtain reveal — a rounded mask lifts from the bottom. */
+@keyframes curtain-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Flex-focus — a block enters slightly blurred and drifts into focus. Default
+   is fully visible; JS adds .is-pending only when motion is allowed. */
+.reveal {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity var(--motion-duration-reveal) var(--motion-ease-smooth),
+    filter var(--motion-duration-reveal) var(--motion-ease-smooth),
+    transform var(--motion-duration-reveal) var(--motion-ease-smooth);
+}
+
+.reveal.is-pending {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(10px);
+}
+
+.reveal.is-in {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Flowing light edge on dark anchors. */
+@keyframes anchor-edge-flow {
+  0% {
+    background-position: 120% 0;
+  }
+
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+/* Seamless marquee — content duplicated by JS/CSS; hover pauses. */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll var(--motion-duration-marquee) linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Parallax layers — translate is driven by ScrollTrigger (JS); this only
+   establishes a 3d context so the layers can move at different speeds. */
+.parallax-scene {
+  position: relative;
+  perspective: 1000px;
+}
+
+.parallax-layer {
+  will-change: transform;
+}
+
+/* Water refraction — a faint lateral wobble on the glass content. */
+.refract {
+  animation: refract-wobble 7s var(--motion-ease-smooth) infinite alternate;
+}
+
+@keyframes refract-wobble {
+  from {
+    transform: translateX(-0.4px) skewX(-0.08deg);
+  }
+
+  to {
+    transform: translateX(0.4px) skewX(0.08deg);
+  }
+}
+
+/* Particle ball — a restrained "thinking" orb. The CSS orb is the fallback;
+   Three.js draws the single-colour particles on top when WebGL is available. */
+.particle-ball {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  --particle-color: var(--color-fg-tertiary);
+}
+
+.particle-ball::before {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: var(--border-hair) solid var(--color-border-default);
+  background: radial-gradient(
+    circle,
+    var(--color-fg-tertiary) 0%,
+    transparent 64%
+  );
+  opacity: 0.28;
+  content: '';
+  pointer-events: none;
+}
+
+.particle-ball canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  .anchor-dark::before,
+  .marquee-track,
+  .refract {
+    animation: none !important;
+  }
+
+  .reveal,
+  .reveal.is-pending,
+  .reveal.is-in {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .glass-nav,
+  .glass-nav.is-scrolled {
+    transition: none;
   }
 }

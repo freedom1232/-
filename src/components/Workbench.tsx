@@ -282,13 +282,13 @@ export default function Workbench({
 
   return (
     <div
-      className="wb page-dark"
+      className="wb"
       data-window={request.windowId}
       data-evidence-mode={request.evidenceMode}
       data-report-mode={request.reportMode}
       data-dataset-source={analysis.meta.source}
     >
-      <header className="wb-top">
+      <header className="wb-top glass-nav">
         <div className="wb-top-left">
           <Brand lang={lang} />
           <span className="wb-slash" aria-hidden="true">/</span>
@@ -458,7 +458,7 @@ export default function Workbench({
             items={workbenchGuide}
           />
 
-          <section className="kpi-grid" aria-label={t(lang, 'Key numbers', '关键数字')}>
+          <section className="kpi-grid anchor-dark" aria-label={t(lang, 'Key numbers', '关键数字')}>
             {kpis.map((kpi) => (
               <div className="kpi" key={kpi.id}>
                 <p className="kpi-label">{tx(kpi.label, lang)}</p>
@@ -505,7 +505,7 @@ export default function Workbench({
         </main>
 
         <aside className="wb-rail" aria-label={t(lang, 'Report and method', '报告与方法')}>
-          <a className="report-peek" href="#/report">
+          <a className="report-peek glass" href="#/report">
             <div className="report-peek-top">
               <span className="micro">{t(lang, 'Auto-generated draft', '自动生成的草稿')}</span>
               <span className="report-peek-count">

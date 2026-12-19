@@ -157,7 +157,7 @@
 }
 
 .cf-step-tab.is-current .cf-step-index {
-  color: var(--color-accent-base);
+  color: var(--color-accent-ink);
 }
 
 .cf-step-label {

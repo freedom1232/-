@@ -274,8 +274,8 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
   ];
 
   return (
-    <div className="report-page page-dark" data-dataset-source={analysis.meta.source}>
-      <header className="report-topbar">
+    <div className="report-page" data-dataset-source={analysis.meta.source}>
+      <header className="report-topbar glass-nav">
         <div className="report-top-left">
           <Brand lang={lang} />
           <span className="wb-slash" aria-hidden="true">/</span>
@@ -293,7 +293,7 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
       </header>
 
       <main className="report-stage" id="main-content" tabIndex={-1}>
-        <div className="report-toolbar">
+        <div className="report-toolbar glass">
           <div className="report-toolbar-status">
             <span className="report-status-dot" aria-hidden="true" />
             <span>
@@ -401,7 +401,7 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
           </section>
         ) : (
           <article
-            className={`report-paper paper-scope report-paper--${request.reportMode}`}
+            className={`report-paper paper-scope glass report-paper--${request.reportMode}`}
             data-report-mode={request.reportMode}
           >
             <header className="paper-masthead">
@@ -446,7 +446,7 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
               <p className="paper-standfirst">{draftStandfirst}</p>
             )}
 
-            <dl className="paper-facts">
+            <dl className="paper-facts anchor-dark">
               {facts.map((fact) => (
                 <div key={fact.label}>
                   <dt>{fact.label}</dt>

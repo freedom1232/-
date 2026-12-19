@@ -194,7 +194,7 @@ export default function Configurator({
       data-window={windowOption.id}
       data-dataset={dataset.name}
     >
-      <header className="cf-top">
+      <header className="cf-top glass-nav">
         <div className="cf-top-left">
           <Brand lang={lang} />
           <span className="cf-slash" aria-hidden="true">
@@ -244,7 +244,7 @@ export default function Configurator({
           </a>
         </div>
 
-        <nav className="cf-steps" aria-label={t(lang, 'Configuration steps', '配置步骤')}>
+        <nav className="cf-steps glass" aria-label={t(lang, 'Configuration steps', '配置步骤')}>
           {configSteps.map((item, index) => (
             <button
               type="button"
@@ -260,7 +260,7 @@ export default function Configurator({
         </nav>
 
         <div className="cf-grid">
-          <section className="cf-panel" aria-labelledby="cf-step-title">
+          <section className="cf-panel glass" aria-labelledby="cf-step-title">
             <div className="cf-step-body" key={step}>
               <p className="micro cf-eyebrow">
                 {t(lang, 'Configurator', '配置器')} · {formatIndex(step)} / {formatIndex(configSteps.length - 1)}
@@ -490,7 +490,7 @@ export default function Configurator({
                 <span className="cf-circle-reveal" key={`circle-${step}`} aria-hidden="true" />
               </div>
               {step === configSteps.length - 1 && (
-                <div className="cf-finish" key="finish">
+                <div className="cf-finish glass" key="finish">
                   <div className="cf-finish-head">
                     <span className="micro">{t(lang, 'Request', '请求')}</span>
                     <span className="cf-finish-status">{t(lang, 'Ready', '就绪')}</span>
@@ -536,7 +536,7 @@ export default function Configurator({
             </div>
           </section>
 
-          <aside className="cf-kpi" aria-live="polite" aria-atomic="true">
+          <aside className="cf-kpi glass" aria-live="polite" aria-atomic="true">
             <div className="cf-kpi-head">
               <span className="cf-live-dot" aria-hidden="true" />
               <span className="micro">{t(lang, 'Live preview', '实时预览')}</span>
