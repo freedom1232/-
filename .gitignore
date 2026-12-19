@@ -9,3 +9,5 @@ shots/
 .env.*.local
 .dev.vars
 .dev.vars.*
+
+.hallmark/

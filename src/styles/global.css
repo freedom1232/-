@@ -1,100 +1,207 @@
+/* Corollary — Swiss International Typographic Style · fourstripes palette · app scope.
+   Single source of truth: docs/design/design-tokens.json. Do not hard-code
+   colours or font families in components; reference these variables only.
+   Meaning contract: lime / forest green = a human decision / primary action / growth;
+   ink = an instrument reading; dark red = a decline.
+   No shadows, no gradients, no glow, no frosted glass, no emoji. */
+
+/* Local faces — offline only. Manrope (geometric sans) writes what a person says;
+   Atkinson Hyperlegible Mono writes what an instrument measured. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('../assets/fonts/atkinson-hyperlegible-mono-400-500-latin.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
-  --ink: #eff7fe;
-  --ink-2: #e4f1fc;
-  --ink-3: #d5e7f7;
-  --paper: #061d31;
-  --paper-2: #0f2f48;
-  --paper-ink: #061d31;
-  --paper-muted: rgba(6, 29, 49, 0.62);
-  --paper-line: rgba(6, 29, 49, 0.16);
-  --muted: rgba(6, 29, 49, 0.72);
-  --muted-2: rgba(6, 29, 49, 0.5);
-  --hairline: rgba(6, 29, 49, 0.15);
-  --hairline-strong: rgba(6, 29, 49, 0.28);
-  --signal: #566b16;
-  --gold: #8b651b;
-  --ember: #bf4528;
-  --ice: #355a98;
-  --lilac: #6b4bb4;
-  --rose: #b04c70;
-  --c-trend: var(--gold);
-  --c-driver: var(--signal);
-  --c-anomaly: var(--ember);
-  --c-structure: var(--ice);
-  --c-efficiency: var(--lilac);
-  --chart-band: rgba(6, 29, 49, 0.055);
-  --chart-grid: rgba(6, 29, 49, 0.12);
-  --chart-muted: rgba(6, 29, 49, 0.4);
-  --chart-line: rgba(6, 29, 49, 0.74);
-  --chart-text: var(--paper);
-  --font-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-display: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', SimSun, Georgia, serif;
-  --font-label: 'Antonio', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --font-cn-display: 'Noto Serif SC', 'Songti SC', SimSun, 'Instrument Serif', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', 'Noto Sans SC', ui-monospace, SFMono-Regular, Consolas, monospace;
-  --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
-  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --sky-night: 0;
-  --sky-text-night: 0;
-  --sky-dusk: 0;
-  --sky-stars: 0;
-  --sky-cloud-x: 0%;
-  --sky-cloud-y: 0%;
-  --sky-cloud-scale: 1;
-  --sky-ambient: 1;
-  --sun-x: 86.373%;
-  --sun-y: 28%;
-  --sun-opacity: 1;
-  --sun-scale: 1;
-  --moon-x: 13.627%;
-  --moon-y: 72%;
-  --moon-opacity: 0;
-  /* Frosted-glass surfaces shared by the main containers and guide panels. */
-  --glass-bg: rgba(249, 245, 236, 0.74);
-  --glass-bg-strong: rgba(251, 248, 241, 0.88);
-  --glass-border: rgba(255, 255, 255, 0.66);
-  --glass-shadow: 0 30px 84px rgba(6, 29, 49, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.62);
-  --glass-filter: blur(28px) saturate(1.3);
-  --radius-main: 32px;
-  --radius-help: 24px;
-  --radius-small: 18px;
+
+  /* color.neutral — warm-white ramp (fourstripes #F6F5F4) */
+  --color-neutral-0: #edeae7;
+  --color-neutral-1: #f6f5f4;
+  --color-neutral-2: #faf8f6;
+  --color-neutral-3: #fcfbfa;
+  --color-neutral-4: #e7e3df;
+  --color-neutral-5: #dbd7d2;
+  --color-neutral-6: #c6c1bb;
+
+  /* color.text — ink on warm white */
+  --color-text-primary: #171717;
+  --color-text-secondary: #4a4a4a;
+  --color-text-tertiary: #8f8b85;
+  --color-text-on-accent: #171717;
+  --color-text-on-cool: #171717;
+  --color-text-on-bad: #fcfbfa;
+
+  /* color.rule — ink hairlines for the grid */
+  --color-rule-default: rgba(23, 23, 23, 0.1);
+  --color-rule-strong: rgba(23, 23, 23, 0.16);
+
+  /* color.accent — lime, primary action / highlight block */
+  --color-accent-base: #e0f48a;
+  --color-accent-hover: #d5ef70;
+  --color-accent-active: #c8e85a;
+  --color-accent-soft: #f0f7d0;
+  --color-accent-on: var(--color-text-on-accent);
+
+  /* color.cool — instrument reading (ink) / current selection (light lime) */
+  --color-cool-base: #171717;
+  --color-cool-soft: #f0f7d0;
+  --color-cool-on: var(--color-text-on-cool);
+
+  /* color.semantic — positive = forest green, negative = dark red */
+  --color-semantic-ok: #335952;
+  --color-semantic-ok-soft: #f0f7d0;
+  --color-semantic-bad: #c0452f;
+  --color-semantic-bad-soft: #f4e1da;
+  --color-semantic-warn: #8f8b85;
+  --color-semantic-warn-soft: #edeae7;
+  --color-semantic-on-bad: var(--color-text-on-bad);
+
+  /* color.chart — ink main + forest-green highlight + dark red for negative */
+  --color-chart-trend: #171717;
+  --color-chart-driver: #335952;
+  --color-chart-anomaly: #c0452f;
+  --color-chart-structure: #4a4a4a;
+  --color-chart-efficiency: #8f8b85;
+  --color-chart-grid: var(--color-rule-default);
+  --color-chart-band: var(--color-neutral-2);
+  --color-chart-muted: var(--color-text-tertiary);
+  --color-chart-text: var(--color-text-primary);
+
+  /* color.state — loading / empty / error / full */
+  --color-state-skeleton-base: var(--color-neutral-4);
+  --color-state-skeleton-sheen: var(--color-neutral-3);
+  --color-state-empty-ink: var(--color-text-tertiary);
+  --color-state-error-surface: var(--color-neutral-2);
+  --color-state-error-ink: var(--color-semantic-bad);
+  --color-state-success-ink: var(--color-semantic-ok);
+
+  /* color.surface / fg / border / focus */
+  --color-surface-bg: var(--color-neutral-1);
+  --color-surface-panel: var(--color-neutral-2);
+  --color-surface-sunken: var(--color-neutral-0);
+  --color-surface-raised: var(--color-neutral-3);
+  --color-surface-selected: var(--color-cool-soft);
+  --color-surface-accent-fill: var(--color-accent-base);
+  --color-fg-primary: var(--color-text-primary);
+  --color-fg-secondary: var(--color-text-secondary);
+  --color-fg-tertiary: var(--color-text-tertiary);
+  --color-fg-on-accent: var(--color-text-on-accent);
+  --color-fg-on-cool: var(--color-text-on-cool);
+  --color-border-default: var(--color-rule-default);
+  --color-border-strong: var(--color-rule-strong);
+  --color-focus: var(--color-accent-base);
+
+  /* color.alias — short names for migration only */
+  --color-bg: var(--color-surface-bg);
+  --color-surface: var(--color-surface-panel);
+  --color-fg: var(--color-fg-primary);
+  --color-muted: var(--color-fg-secondary);
+  --color-border: var(--color-border-default);
+  --color-accent: var(--color-accent-base);
+  --color-ring: var(--color-focus);
+
+  /* Legacy channel colours used by charts and the configurator legend.
+     Re-mapped onto ink / yellow / dark red so no rainbow hue is introduced. */
+  --c-trend: var(--color-chart-trend);
+  --c-driver: var(--color-chart-driver);
+  --c-anomaly: var(--color-chart-anomaly);
+  --c-structure: var(--color-chart-structure);
+  --c-efficiency: var(--color-chart-efficiency);
+  --chart-band: var(--color-chart-band);
+  --chart-grid: var(--color-chart-grid);
+  --chart-muted: var(--color-chart-muted);
+  --chart-line: var(--color-chart-trend);
+  --chart-text: var(--color-chart-text);
+
+  /* font.family — geometric sans for people, mono only for what an instrument wrote */
+  --font-family-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-family-display: 'Manrope', 'Noto Sans SC', sans-serif;
+  --font-family-mono: 'Atkinson Hyperlegible Mono', 'Noto Sans SC', ui-monospace, monospace;
+
+  /* font.size — fixed scale, no fluid heads */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 21px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 32px;
+  --font-size-reading: var(--font-size-4xl);
+
+  /* font.weight — Manrope static faces 400 / 500 / 600 */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* font.leading / tracking — sentence case, no tracked capitals */
+  --font-leading-body: 1.55;
+  --font-leading-normal: 1.4;
+  --font-leading-tight: 1.08;
+  --font-tracking-display: -0.01em;
+  --font-tracking-body: 0;
+  --font-tracking-label: 0;
+  --font-tracking-measured: 0.01em;
+
+  /* space — 4px grid */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* radius — near-square: control 2 / card 4 / shell 6 */
+  --radius-none: 0px;
+  --radius-chip: 2px;
+  --radius-control: 2px;
+  --radius-card: 4px;
+  --radius-shell: 6px;
+  --radius-pill: 9999px;
+
+  /* border / motion */
+  --border-hair: 1px;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-duration-micro: 80ms;
+  --motion-duration-short: 150ms;
+  --motion-duration-reduced: 0.01ms;
+
+  /* control — 32–40px tall, 44px hit target */
+  --control-height-min: 32px;
+  --control-height: 36px;
+  --control-height-max: 40px;
+  --control-hit-target: 44px;
+
+  /* layout */
+  --layout-container-max: 1280px;
+  --layout-gutter-desktop: 32px;
+  --layout-gutter-tablet: 24px;
+  --layout-gutter-phone: 16px;
+  --layout-panel-gap: 1px;
+  --layout-sidebar-collapse-below: 60rem;
+
+  /* elevation — none. No shadow, glow, bloom or frosted glass. */
+  --elevation-none: none;
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-modal: 200;
+  --z-toast: 300;
 }
 
-.glass-panel {
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-main);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-panel {
-    background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-micro: var(--motion-duration-reduced);
+    --motion-duration-short: var(--motion-duration-reduced);
   }
-}
-
-.paper-scope {
-  --paper: #f2ede2;
-  --ink: #12140f;
-  --muted: rgba(18, 20, 15, 0.62);
-  --muted-2: rgba(18, 20, 15, 0.42);
-  --hairline: rgba(18, 20, 15, 0.14);
-  --hairline-strong: rgba(18, 20, 15, 0.24);
-  --signal: #566b16;
-  --gold: #8b651b;
-  --ember: #bf4528;
-  --ice: #355a98;
-  --lilac: #6b4bb4;
-  --chart-band: rgba(18, 20, 15, 0.065);
-  --chart-grid: rgba(18, 20, 15, 0.14);
-  --chart-muted: rgba(18, 20, 15, 0.42);
-  --chart-line: rgba(18, 20, 15, 0.72);
-  --chart-text: var(--ink);
 }
 
 *,
@@ -110,18 +217,20 @@ body,
 }
 
 html {
-  background: var(--ink);
+  background: var(--color-surface-bg);
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 16px;
-  line-height: 1.5;
+  overflow-x: clip;
+  background: var(--color-surface-bg);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-base);
+  line-height: var(--font-leading-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -146,38 +255,6 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-.page-dark {
-  min-height: 100svh;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.micro {
-  color: var(--muted-2);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.wb-slash {
-  color: var(--muted-2);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1;
-}
-
-.wb-current {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
 img,
 svg,
 canvas {
@@ -194,18 +271,65 @@ h1,
 h2,
 h3,
 h4,
-figure {
+figure,
+dl,
+dd {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
+  text-wrap: balance;
+}
+
 ::selection {
-  background: var(--signal);
-  color: var(--ink);
+  background: var(--color-accent-base);
+  color: var(--color-text-on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Small sentence-case label — never tracked capitals. */
+.micro {
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
+  line-height: 1.4;
+  text-transform: none;
+}
+
+/* Breadcrumb segment shown after the brand in the top bar. */
+.wb-slash,
+.cf-slash {
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1;
+}
+
+.wb-current,
+.cf-current {
+  overflow: hidden;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
 }
 
 .sr-only {
@@ -222,16 +346,17 @@ figure {
 
 .skip-link {
   position: fixed;
-  z-index: 200;
+  z-index: var(--z-modal);
   top: 12px;
   left: 12px;
   transform: translateY(-160%);
   padding: 10px 14px;
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 13px;
-  transition: transform 0.25s var(--ease-out);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-panel);
+  border: var(--border-hair) solid var(--color-border-strong);
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  transition: transform var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .skip-link:focus {
@@ -248,55 +373,54 @@ figure {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--paper);
+  color: var(--color-fg-primary);
   white-space: nowrap;
 }
 
 .brand-mark {
-  color: currentColor;
+  color: var(--color-cool-base);
 }
 
 .brand-name {
-  font-family: var(--font-label);
+  font-family: var(--font-family-ui);
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
   line-height: 1;
 }
 
 .brand-cn {
-  font-family: var(--font-cn-display);
+  font-family: var(--font-family-ui);
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
   line-height: 1;
-  opacity: 0.6;
+  opacity: 0.62;
 }
 
 .lang-toggle {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  color: var(--paper);
-  opacity: 0.78;
-  font-family: var(--font-mono);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
   font-size: 10px;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 .lang-toggle button {
   min-width: 28px;
+  min-height: 28px;
   padding: 5px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: inherit;
-  opacity: 0.56;
-  transition:
-    color 0.25s var(--ease-out),
-    background 0.25s var(--ease-out),
-    opacity 0.25s var(--ease-out);
+  opacity: 0.62;
+  transition: color var(--motion-duration-short) var(--motion-easing-standard),
+    background var(--motion-duration-short) var(--motion-easing-standard),
+    opacity var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .lang-toggle button:hover {
@@ -304,8 +428,8 @@ figure {
 }
 
 .lang-toggle button.is-active {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--color-fg-primary);
+  color: var(--color-surface-bg);
   opacity: 1;
 }
 
@@ -316,31 +440,32 @@ figure {
 }
 
 .chart-axis {
-  fill: var(--chart-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.02em;
+  fill: var(--color-chart-muted);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  letter-spacing: 0.01em;
 }
 
 .chart-label {
-  fill: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 500;
+  fill: var(--color-fg-secondary);
+  font-family: var(--font-family-ui);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
 }
 
 .chart-value {
-  fill: var(--chart-text);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  fill: var(--color-chart-text);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-caption {
-  fill: var(--muted-2);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  fill: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .sparkline {

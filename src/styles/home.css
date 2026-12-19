@@ -1,0 +1,316 @@
+/* Home — instrument bench. A reading block on the left, three entry panels
+   on the right, and a hairline flow index below. No hero, no fold, no 3D.
+   All surfaces are cut from one graphite ground with 1px rules; no shadows,
+   no gradients, no glow. */
+
+.home {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-bg);
+  color: var(--color-fg-primary);
+}
+
+/* Top bar — shared shape with the other routes. */
+.home-top {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: var(--border-hair) solid var(--color-border-default);
+  background: var(--color-surface-bg);
+}
+
+.home-top-left,
+.home-top-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.home-top-link {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
+  min-height: var(--control-hit-target);
+  display: inline-flex;
+  align-items: center;
+  transition: color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.home-top-link:hover {
+  color: var(--color-fg-primary);
+}
+
+/* Main bench — two columns 7fr / 5fr. */
+.home-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--layout-container-max);
+  margin: 0 auto;
+  padding: var(--space-10) var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-8);
+  align-items: stretch;
+}
+
+/* Left — the positioning sentence + a real reading block. */
+.home-brief {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.home-claim {
+  font-size: var(--font-size-3xl);
+  line-height: var(--font-leading-tight);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.home-claim-support {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-lg);
+  line-height: var(--font-leading-body);
+  max-width: 48ch;
+}
+
+/* Reading block — the signature object. */
+.reading {
+  position: relative;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-panel);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.reading-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.reading-old {
+  color: var(--color-semantic-bad);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.reading-value {
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-reading);
+  line-height: 1;
+  letter-spacing: var(--font-tracking-measured);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.reading-unit {
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-sm);
+}
+
+.reading-evidence {
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.reading-source,
+.reading-stamp {
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-owner {
+  color: var(--color-accent-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Receipt stamp — pinned to the right edge, ledger-style. */
+.reading-receipt {
+  margin-left: auto;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--font-tracking-measured);
+  white-space: nowrap;
+}
+
+/* Right — three entry panels, split by 1px seams. */
+.home-entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-panel-gap);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-border-default);
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  text-align: left;
+  padding: var(--space-5) var(--space-5);
+  min-height: var(--control-hit-target);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-primary);
+  transition: background-color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.entry:hover {
+  background: var(--color-surface-raised);
+}
+
+.entry-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
+}
+
+.entry-label svg {
+  flex: 0 0 auto;
+}
+
+.entry-hint {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-leading-body);
+}
+
+.entry.entry--primary {
+  background: var(--color-accent-base);
+  color: var(--color-fg-on-accent);
+}
+
+.entry.entry--primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.entry.entry--primary .entry-hint {
+  color: var(--color-fg-on-accent);
+  opacity: 0.82;
+}
+
+.entry:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.entry:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Flow index — the downstream screens, separated by a hairline. */
+.home-flow {
+  width: 100%;
+  max-width: var(--layout-container-max);
+  margin: 0 auto;
+  padding: 0 var(--space-6) var(--space-10);
+}
+
+.flow-label {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.flow-list {
+  display: flex;
+  flex-wrap: wrap;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-border-default);
+  gap: var(--layout-panel-gap);
+}
+
+.flow-item {
+  flex: 1 1 160px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--control-hit-target);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
+  transition: color var(--motion-duration-short) var(--motion-easing-standard),
+    background-color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.flow-item:hover {
+  color: var(--color-fg-primary);
+  background: var(--color-surface-raised);
+}
+
+.flow-index {
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-item svg {
+  margin-left: auto;
+  color: var(--color-fg-tertiary);
+}
+
+/* Mobile — single column. */
+@media (max-width: 60rem) {
+  .home-main {
+    grid-template-columns: 1fr;
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .home-top {
+    padding: var(--space-3) var(--space-4);
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .home-flow {
+    padding: 0 var(--space-4) var(--space-8);
+  }
+
+  .flow-list {
+    flex-direction: column;
+  }
+}

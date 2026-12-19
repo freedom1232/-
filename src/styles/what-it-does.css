@@ -1,3 +1,5 @@
+/* What it does — console graphite instrument bench · dark. Tokens only. */
+
 .what-it-does {
   position: relative;
   z-index: 1;
@@ -9,17 +11,20 @@
   width: min(1120px, 100%);
   margin: 0 auto;
   padding: 52px 60px 42px;
-  color: var(--paper-ink);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-primary);
 }
 
 .what-it-does-card h2 {
   max-width: 900px;
   margin: 14px 0 0;
-  color: var(--paper);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.4rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -27,8 +32,8 @@
 .what-lede {
   max-width: 880px;
   margin: 20px 0 0;
-  color: var(--muted);
-  font-size: clamp(1.05rem, 1.55vw, 1.2rem);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-base);
   line-height: 1.8;
   text-wrap: pretty;
 }
@@ -43,23 +48,23 @@
 .what-panel {
   min-width: 0;
   padding: 19px 22px 20px;
-  border: 1px solid var(--hairline);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.3);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
 }
 
 .what-panel--do {
-  border-color: rgba(157, 109, 31, 0.2);
-  background: rgba(157, 109, 31, 0.06);
+  border-color: var(--color-accent-base);
+  background: var(--color-accent-soft);
 }
 
 .what-panel h3 {
   margin: 0;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
   line-height: 1.45;
 }
 
@@ -68,60 +73,59 @@
   gap: 7px;
   margin: 11px 0 0;
   padding-left: 1.2rem;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.72;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
 }
 
 .what-panel li::marker {
-  color: var(--gold);
+  color: var(--color-accent-base);
 }
 
 .what-note {
   margin: 18px 0 0;
   padding: 15px 20px;
-  border: 1px solid rgba(86, 107, 22, 0.14);
-  border-radius: 18px;
-  background: rgba(86, 107, 22, 0.07);
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.75;
+  border: var(--border-hair) solid var(--color-semantic-ok);
+  border-radius: var(--radius-control);
+  background: var(--color-semantic-ok-soft);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
 }
 
 .what-next {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--control-hit-target);
   margin-top: 22px;
   padding: 12px 20px;
-  border: 1px solid var(--paper);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 600;
+  border: var(--border-hair) solid var(--color-fg-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-fg-primary);
+  color: var(--color-surface-bg);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(6, 29, 49, 0.18);
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+  transition: background var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .what-next:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 34px rgba(6, 29, 49, 0.24);
+  background: var(--color-fg-secondary);
 }
 
 .what-next:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--color-focus);
   outline-offset: 4px;
 }
 
 .what-case-link {
   display: inline-block;
   margin: 20px 0 0 18px;
-  color: var(--signal);
-  font-size: 12px;
+  color: var(--color-semantic-ok);
+  font-size: var(--font-size-sm);
   line-height: 1.6;
   text-underline-offset: 3px;
 }
@@ -131,7 +135,7 @@
 }
 
 .what-case-link:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -142,7 +146,7 @@
 
   .what-it-does-card {
     padding: 32px 26px 30px;
-    border-radius: 26px;
+    border-radius: var(--radius-card);
   }
 
   .what-grid {
@@ -156,16 +160,16 @@
   }
 
   .what-lede {
-    font-size: 17px;
+    font-size: var(--font-size-base);
   }
 
   .what-panel {
     padding: 16px 18px 17px;
-    border-radius: 18px;
+    border-radius: var(--radius-control);
   }
 
   .what-panel ul {
-    font-size: 12.5px;
+    font-size: var(--font-size-sm);
   }
 
   .what-note {

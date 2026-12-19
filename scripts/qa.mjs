@@ -40,42 +40,48 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   return { context, page };
 }
 
-// 1. The built file must load its hero with the network disabled.
+// 1. The built file must load the instrument-bench home with the network disabled.
 {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(4200);
+  await page.waitForTimeout(1200);
   const state = await page.evaluate(() => ({
-    ready: Boolean(document.querySelector('.hero--ready')),
+    home: Boolean(document.querySelector('.home')),
+    claim: document.querySelector('.home-claim')?.textContent?.replace(/\s+/g, ' ').trim(),
+    entries: document.querySelectorAll('.home-entries .entry').length,
     loader: Boolean(document.querySelector('.loader')),
-    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
-    heading: document.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim(),
-    font: document.fonts.check('16px "Noto Sans SC"'),
-    latinFont: document.fonts.check('16px "Exo 2"'),
+    canvas: Boolean(document.querySelector('.northline canvas')),
+    font: document.fonts.check('16px "Manrope"'),
+    monoFont: document.fonts.check('16px "Atkinson Hyperlegible Mono"'),
+    cjkFont: document.fonts.check('16px "Noto Sans SC"'),
     width: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
   }));
-  console.log('offline hero', JSON.stringify(state));
-  if (!state.ready || !state.canvas || !state.heading) failures.push('hero did not boot offline');
-  if (!state.font || !state.latinFont) failures.push('embedded fonts did not load offline');
-  await page.locator('.hero-primary').hover();
-  await page.waitForTimeout(1400);
-  await page.screenshot({ path: path.join(outDir, 'hero-hover.png') });
+  console.log('offline home', JSON.stringify(state));
+  if (!state.home || !state.claim) failures.push('home did not boot offline');
+  if (state.entries !== 3) failures.push('home should expose three entry points');
+  if (state.loader || state.canvas) failures.push('home still mounts the removed loader or canvas scene');
+  if (!state.font || !state.monoFont || !state.cjkFont) failures.push('embedded fonts did not load offline');
+  await page.locator('.entry--primary').hover();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(outDir, 'home-hover.png') });
   await context.close();
 }
 
-// 1b. Reduced-motion: the migration scene must still render, without animation.
+// 1b. Reduced-motion: the home must still render without the removed canvas scene.
 {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(600);
   const reduced = await page.evaluate(() => ({
-    ready: Boolean(document.querySelector('.hero--ready')),
-    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
+    home: Boolean(document.querySelector('.home')),
+    claim: document.querySelector('.home-claim')?.textContent?.trim(),
+    canvas: Boolean(document.querySelector('.northline canvas')),
   }));
-  if (!reduced.ready || !reduced.canvas) failures.push('reduced-motion hero did not render');
-  await page.screenshot({ path: path.join(outDir, 'hero-reduced.png') });
+  if (!reduced.home || !reduced.claim) failures.push('reduced-motion home did not render');
+  if (reduced.canvas) failures.push('home still mounts the removed canvas under reduced motion');
+  await page.screenshot({ path: path.join(outDir, 'home-reduced.png') });
   await context.close();
 }
 
@@ -222,194 +228,50 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await context.close();
 }
 
-// 5. The Data Descent homepage chapter scrolls, jumps and hands off to the configurator.
+// 5. The home primary entry hands off to the sample workbench with the audit hint.
 {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(4200);
-  const heroEntry = await page.evaluate(() => {
-    const cta = document.querySelector('.hero-primary');
-    const scene = document.querySelector('.northline canvas')?.dataset.scene;
-    return {
-      ctaTag: cta?.tagName ?? null,
-      ctaHref: cta?.getAttribute('href') ?? null,
-      workbenchLinks: document.querySelectorAll('.hero a[href="#/workbench"]').length,
-      scene,
-    };
-  });
-  console.log('hero entry', JSON.stringify(heroEntry));
-  if (heroEntry.ctaTag !== 'BUTTON' || heroEntry.ctaHref !== null) {
-    failures.push('hero primary task should be a native button');
-  }
-  if (heroEntry.workbenchLinks !== 0) {
-    failures.push('hero still exposes a direct workbench link');
-  }
-  if (heroEntry.scene !== 'vortex') failures.push('Missing offline vortex');
-
-  // The Hero opens sample configuration before starting the analysis.
-  {
-    const flow = await newOfflinePage({ width: 1440, height: 900 });
-    await flow.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-    await flow.page.waitForTimeout(2200);
-    const primary = await flow.page.locator('.hero-primary').innerText();
-    const primaryNote = await flow.page.locator('.hero-primary-note').innerText();
-    const secondary = await flow.page.locator('.hero-actions-row').innerText();
-    if (!primary.includes('用示例数据开始分析')) failures.push('hero primary task label is missing');
-    if (!primaryNote.includes('无需上传文件，先选择分析配置')) failures.push('hero primary helper text is missing');
-    if (!secondary.includes('看咨询降幅拆解示例')) failures.push('hero calculation button is missing');
-    await flow.page.locator('.hero-primary').click();
-    await flow.page.waitForSelector('.cf[data-source="sample"][data-window="review"]');
-    if (new URL(flow.page.url()).hash !== '#/configure?sample=1') failures.push('hero primary did not open sample configuration');
-    await flow.page.locator('.cf-step-tab').last().click();
-    await flow.page.getByRole('button', { name: '重新分析', exact: true }).click();
-    await flow.page.waitForFunction(
-      () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
-      null,
-      { timeout: 6000 },
-    );
-    const started = await flow.page.evaluate(() => ({
-      selected: document.querySelectorAll('.adopt-button[aria-pressed="true"]').length,
-      cards: document.querySelectorAll('.insight').length,
-      hint: document.querySelectorAll('.audit-annotation').length,
-    }));
-    console.log('primary sample start', JSON.stringify(started));
-    if (started.selected !== 0) failures.push('primary sample path did not start with zero selected findings');
-    if (started.cards !== 5) failures.push('primary sample path did not show the five findings');
-    if (started.hint !== 1) failures.push('the first audit annotation should appear once');
-    const audit = flow.page.locator('.insight--driver .audit-button');
-    const auditBox = await audit.boundingBox();
-    if (!auditBox || auditBox.height < 44) failures.push('audit button is smaller than 44px high');
-    await audit.click();
-    await flow.page.waitForTimeout(400);
-    if ((await audit.getAttribute('aria-expanded')) !== 'true') failures.push('audit button did not open');
-    if ((await audit.innerText()).includes('收起依据') === false) failures.push('audit button did not switch to close label');
-    if ((await flow.page.locator('.audit-annotation').count()) !== 0) failures.push('audit annotation was not removed after opening');
-    const auditText = await flow.page.locator('.insight--driver .insight-audit').innerText();
-    if (!auditText.includes('2,190') || !auditText.includes('3,285') || !auditText.includes('66.6667%')) {
-      failures.push('the driver audit does not show its exact formula');
-    }
-    await flow.context.close();
-  }
-
-  await page.evaluate(() => {
-    document.querySelector('.dd')?.scrollIntoView({ behavior: 'instant' });
-  });
-  await page.waitForTimeout(900);
-  const cover = await page.evaluate(() => ({
+  await page.waitForTimeout(800);
+  const homeEntry = await page.evaluate(() => ({
+    primaryTag: document.querySelector('.entry--primary')?.tagName ?? null,
+    primaryText: document.querySelector('.entry--primary')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    entryCount: document.querySelectorAll('.home-entries .entry').length,
     canvas: Boolean(document.querySelector('.northline canvas')),
-    eyebrow: document.querySelector('.dd-eyebrow')?.textContent?.trim(),
-    top: Math.round(document.querySelector('.dd')?.getBoundingClientRect().top ?? 0),
-    railCount: document.querySelectorAll('.dd-rail-item').length,
+    loader: Boolean(document.querySelector('.loader')),
   }));
-  console.log('descent cover', JSON.stringify(cover));
-  if (!cover.canvas) failures.push('data descent canvas is missing');
-  if (cover.eyebrow !== '示例 · 6 屏看懂一次分析') failures.push('data descent cover is not active');
-  if (cover.top !== 0) failures.push('data descent did not stick to the viewport');
-  if (cover.railCount !== 6) failures.push('data descent should expose 6 chapter markers');
+  console.log('home entry', JSON.stringify(homeEntry));
+  if (homeEntry.primaryTag !== 'BUTTON') failures.push('home primary entry should be a native button');
+  if (!homeEntry.primaryText.includes('用样例数据开始')) failures.push('home primary entry label is missing');
+  if (homeEntry.entryCount !== 3) failures.push('home should expose exactly three entries');
+  if (homeEntry.canvas || homeEntry.loader) failures.push('home still mounts the removed loader/canvas');
 
-  // The Hero scroll gate above ran with default motion. The remaining rail
-  // jumps are scroll-position checks; reduced motion gives them deterministic
-  // instant landings instead of competing with Chromium's smooth-scroll tail.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForTimeout(200);
-
-  await page.locator('.dd-rail-item').nth(3).click();
+  await page.locator('.entry--primary').click();
   await page.waitForFunction(
-    () => document.querySelector('.dd-eyebrow')?.textContent?.includes('拆解变化'),
+    () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
     null,
-    { timeout: 10000 },
+    { timeout: 6000 },
   );
-  await page.waitForFunction(
-    () => {
-      const section = document.querySelector('.dd');
-      if (!(section instanceof HTMLElement)) return false;
-      const range = section.offsetHeight - window.innerHeight;
-      const sectionTop = window.scrollY + section.getBoundingClientRect().top;
-      return Math.abs(window.scrollY - (sectionTop + 0.5 * range)) < 2;
-    },
-    null,
-    { timeout: 5000 },
-  );
-  await page.waitForTimeout(400);
-  const driver = await page.evaluate(() => ({
-    title: document.querySelector('.dd-title')?.textContent?.trim(),
-    eyebrow: document.querySelector('.dd-eyebrow')?.textContent?.trim(),
-    scrollY: Math.round(window.scrollY),
-    scene: document.querySelector('.northline canvas')?.dataset.scene,
+  const started = await page.evaluate(() => ({
+    selected: document.querySelectorAll('.adopt-button[aria-pressed="true"]').length,
+    cards: document.querySelectorAll('.insight').length,
+    hint: document.querySelectorAll('.audit-annotation').length,
   }));
-  console.log('descent driver', JSON.stringify(driver));
-  if (!driver.title?.includes('看看是谁在减少') || !driver.eyebrow?.includes('拆解变化')) {
-    failures.push('data descent chapter jump did not land on the driver chapter');
-  }
-  if (!['lake','flight'].includes(driver.scene)) failures.push('Missing lake to flight transition');
-  await page.screenshot({ path: path.join(outDir, 'descent-qa-driver.png') });
-
-  await page.evaluate(() => {
-    const section = document.querySelector('.dd');
-    if (!(section instanceof HTMLElement)) return;
-    const range = section.offsetHeight - window.innerHeight;
-    const sectionTop = window.scrollY + section.getBoundingClientRect().top;
-    window.scrollTo({
-      top: sectionTop + (1 / 6 + 0.02) * range,
-      behavior: 'instant',
-    });
-  });
-  await page.waitForTimeout(500);
-  const reverse = await page.evaluate(
-    () => document.querySelector('.dd-eyebrow')?.textContent?.trim(),
-  );
-  console.log('descent reverse', reverse);
-  if (!reverse?.includes('原始数据')) {
-    failures.push('reverse scroll did not return to the rows chapter');
-  }
-
-  await page.locator('.dd-rail-item').nth(5).click();
-  await page.waitForFunction(
-    () => document.querySelector('.dd-eyebrow')?.textContent?.includes('结论与依据'),
-    null,
-    { timeout: 10000 },
-  );
-  await page.waitForFunction(
-    () => {
-      const section = document.querySelector('.dd');
-      if (!(section instanceof HTMLElement)) return false;
-      const range = section.offsetHeight - window.innerHeight;
-      const sectionTop = window.scrollY + section.getBoundingClientRect().top;
-      return Math.abs(window.scrollY - (sectionTop + (5 / 6) * range)) < 2;
-    },
-    null,
-    { timeout: 5000 },
-  );
+  console.log('primary sample start', JSON.stringify(started));
+  if (started.selected !== 0) failures.push('primary sample path did not start with zero selected findings');
+  if (started.cards !== 5) failures.push('primary sample path did not show the five findings');
+  if (started.hint !== 1) failures.push('the first audit annotation should appear once');
+  const audit = page.locator('.insight--driver .audit-button');
+  const auditBox = await audit.boundingBox();
+  if (!auditBox || auditBox.height < 44) failures.push('audit button is smaller than 44px high');
+  await audit.click();
   await page.waitForTimeout(400);
-  if (!(await page.locator('.dd-cta').isVisible())) {
-    failures.push('data descent final CTA is missing');
-  }
-
-  await page.evaluate(() => {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-  });
-  await page.waitForTimeout(500);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const atBottom = await page.evaluate(
-      () =>
-        Math.abs(
-          window.scrollY -
-            (document.documentElement.scrollHeight - window.innerHeight),
-        ) < 2,
-    );
-    if (atBottom) break;
-    await page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await page.waitForTimeout(400);
-  }
-  await page.screenshot({ path: path.join(outDir, 'descent-qa-night-end.png') });
-  await page.waitForSelector('.northline canvas[data-scene=flight]');
-
-  await page.locator('.dd-cta').click();
-  await page.waitForTimeout(700);
-  if (!(await page.locator('.cf-main').isVisible())) {
-    failures.push('data descent final CTA did not open the analysis setup');
+  if ((await audit.getAttribute('aria-expanded')) !== 'true') failures.push('audit button did not open');
+  if ((await audit.innerText()).includes('收起依据') === false) failures.push('audit button did not switch to close label');
+  if ((await page.locator('.audit-annotation').count()) !== 0) failures.push('audit annotation was not removed after opening');
+  const auditText = await page.locator('.insight--driver .insight-audit').innerText();
+  if (!auditText.includes('2,190') || !auditText.includes('3,285') || !auditText.includes('66.6667%')) {
+    failures.push('the driver audit does not show its exact formula');
   }
   await context.close();
 }
@@ -1156,21 +1018,20 @@ for (const [label, width, height] of [
     failures.push(`${label}: configurator finish panel is not visible`);
   }
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(4200);
-  const heroMetrics = await page.evaluate(() => ({
+  await page.waitForTimeout(600);
+  const homeMetrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
-    canvas: Boolean(document.querySelector('.northline canvas[data-status=ready]')),
-    ready: Boolean(document.querySelector('.hero--ready')),
+    home: Boolean(document.querySelector('.home')),
+    canvas: Boolean(document.querySelector('.northline canvas')),
   }));
-  console.log(label, 'hero overflow', heroMetrics);
-  if (heroMetrics.scrollWidth > heroMetrics.innerWidth + 1) {
-    failures.push(`${label}: horizontal overflow on hero (${heroMetrics.scrollWidth} > ${heroMetrics.innerWidth})`);
+  console.log(label, 'home overflow', homeMetrics);
+  if (homeMetrics.scrollWidth > homeMetrics.innerWidth + 1) {
+    failures.push(`${label}: horizontal overflow on home (${homeMetrics.scrollWidth} > ${homeMetrics.innerWidth})`);
   }
-  if (!heroMetrics.canvas || !heroMetrics.ready) {
-    failures.push(`${label}: hero canvas or ready state is missing`);
-  }
-  await page.screenshot({ path: path.join(outDir, `hero-${label}.png`) });
+  if (!homeMetrics.home) failures.push(`${label}: home content is missing`);
+  if (homeMetrics.canvas) failures.push(`${label}: home still mounts the removed canvas`);
+  await page.screenshot({ path: path.join(outDir, `home-${label}.png`) });
   await context.close();
 }
 

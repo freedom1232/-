@@ -193,12 +193,12 @@ export const skillDescriptions: Record<InsightType, Bi> = {
   efficiency: { en: 'What is each result costing?', zh: '每个结果到底花多少钱？' },
 };
 
-export const skillColors: Record<InsightType, { css: string; hex: string }> = {
-  trend: { css: 'var(--c-trend)', hex: '#8b651b' },
-  driver: { css: 'var(--c-driver)', hex: '#566b16' },
-  anomaly: { css: 'var(--c-anomaly)', hex: '#bf4528' },
-  structure: { css: 'var(--c-structure)', hex: '#355a98' },
-  efficiency: { css: 'var(--c-efficiency)', hex: '#6b4bb4' },
+export const skillColors: Record<InsightType, { css: string }> = {
+  trend: { css: 'var(--c-trend)' },
+  driver: { css: 'var(--c-driver)' },
+  anomaly: { css: 'var(--c-anomaly)' },
+  structure: { css: 'var(--c-structure)' },
+  efficiency: { css: 'var(--c-efficiency)' },
 };
 
 export const skillChoices = insights.map((insight) => ({

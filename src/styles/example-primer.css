@@ -1,3 +1,5 @@
+/* Example primer — console graphite instrument bench · dark. Tokens only. */
+
 .primer {
   position: relative;
   z-index: 1;
@@ -9,17 +11,20 @@
   width: min(1120px, 100%);
   margin: 0 auto;
   padding: 52px 60px 44px;
-  color: var(--paper-ink);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-primary);
 }
 
 .primer-card h2 {
   max-width: 900px;
   margin: 14px 0 0;
-  color: var(--paper);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.4rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -27,8 +32,8 @@
 .primer-lede {
   max-width: 930px;
   margin: 22px 0 0;
-  color: var(--paper);
-  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-lg);
   line-height: 1.8;
   text-wrap: pretty;
 }
@@ -36,8 +41,8 @@
 .primer-card > p:not(.micro):not(.primer-lede):not(.primer-count) {
   max-width: 930px;
   margin: 22px 0 0;
-  color: var(--muted);
-  font-size: 15px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-base);
   line-height: 1.9;
   text-wrap: pretty;
 }
@@ -45,9 +50,9 @@
 .primer-fields {
   margin: 14px 0 0;
   padding: 15px 20px;
-  border: 1px solid var(--hairline);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.32);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
 }
 
 .primer-fields ul {
@@ -56,46 +61,46 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.01em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  letter-spacing: var(--font-tracking-measured);
   line-height: 1.7;
 }
 
 .primer-count {
   margin: 12px 0 0;
-  color: var(--paper);
-  font-family: var(--font-mono);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-mono);
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--font-tracking-measured);
   line-height: 1.6;
 }
 
 .primer-questions {
   margin-top: 28px;
   padding: 22px 26px 23px;
-  border: 1px solid rgba(86, 107, 22, 0.14);
-  border-radius: 24px;
-  background: rgba(86, 107, 22, 0.07);
+  border: var(--border-hair) solid var(--color-semantic-ok);
+  border-radius: var(--radius-card);
+  background: var(--color-semantic-ok-soft);
 }
 
 .primer-questions h3,
 .primer-subhead {
   margin: 0;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
   line-height: 1.5;
 }
 
 .primer-questions ol {
   margin: 10px 0 0;
   padding-left: 1.35rem;
-  color: var(--paper);
-  font-size: 15px;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-base);
   line-height: 1.8;
 }
 
@@ -117,7 +122,7 @@
 .primer-walkthrough li {
   position: relative;
   padding: 14px 0 14px 46px;
-  border-top: 1px solid var(--hairline);
+  border-top: var(--border-hair) solid var(--color-border-default);
   counter-increment: primer-step;
 }
 
@@ -125,28 +130,28 @@
   position: absolute;
   top: 17px;
   left: 2px;
-  color: var(--gold);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  color: var(--color-accent-base);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  letter-spacing: var(--font-tracking-measured);
   content: counter(primer-step, decimal-leading-zero);
 }
 
 .primer-walkthrough h4 {
   display: inline;
   margin: 0;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 700;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   line-height: 1.7;
 }
 
 .primer-walkthrough p {
   display: inline;
   margin: 0;
-  color: var(--muted);
-  font-size: 15px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-base);
   line-height: 1.85;
 }
 
@@ -161,42 +166,41 @@
   gap: 14px 22px;
   margin-top: 26px;
   padding-top: 24px;
-  border-top: 1px solid var(--hairline);
+  border-top: var(--border-hair) solid var(--color-border-default);
 }
 
 .primer-start {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--control-hit-target);
   padding: 13px 21px;
-  border: 1px solid var(--paper);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 600;
+  border: var(--border-hair) solid var(--color-fg-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-fg-primary);
+  color: var(--color-surface-bg);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(6, 29, 49, 0.18);
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+  transition: background var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .primer-start:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 34px rgba(6, 29, 49, 0.24);
+  background: var(--color-fg-secondary);
 }
 
 .primer-start:focus-visible,
 .primer-actions a:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--color-focus);
   outline-offset: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .primer-actions a {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -209,7 +213,7 @@
 
   .primer-card {
     padding: 32px 26px 30px;
-    border-radius: 26px;
+    border-radius: var(--radius-card);
   }
 }
 
@@ -219,7 +223,7 @@
   }
 
   .primer-lede {
-    font-size: 17px;
+    font-size: var(--font-size-base);
     line-height: 1.8;
   }
 
@@ -227,12 +231,12 @@
   .primer-questions ol,
   .primer-walkthrough h4,
   .primer-walkthrough p {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 
   .primer-questions {
     padding: 18px 18px 19px;
-    border-radius: 20px;
+    border-radius: var(--radius-control);
   }
 
   .primer-actions {

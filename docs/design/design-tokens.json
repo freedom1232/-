@@ -1,0 +1,187 @@
+{
+  "$schema": "https://design-tokens.org/schema.json",
+  "$description": "Corollary design tokens — Swiss International Typographic Style, fourstripes palette (warm white, ink, lime, forest green), app scope. Lime / forest green mark a human decision, primary action or growth; ink marks an instrument reading; dark red marks a decline. No shadows, gradients, glow, frosted glass or emoji.",
+  "color": {
+    "neutral": {
+      "0": { "$value": "#EDEAE7", "$type": "color", "$description": "Sunken surface: code, logs, changed rows" },
+      "1": { "$value": "#F6F5F4", "$type": "color", "$description": "Warm-white ground" },
+      "2": { "$value": "#FAF8F6", "$type": "color", "$description": "Panel" },
+      "3": { "$value": "#FCFBFA", "$type": "color", "$description": "Raised control, input, error surface" },
+      "4": { "$value": "#E7E3DF", "$type": "color", "$description": "Skeleton sheen" },
+      "5": { "$value": "#DBD7D2", "$type": "color", "$description": "Divider fallback" },
+      "6": { "$value": "#C6C1BB", "$type": "color", "$description": "Quiet divider only, never body text" }
+    },
+    "text": {
+      "primary": { "$value": "#171717", "$type": "color" },
+      "secondary": { "$value": "#4A4A4A", "$type": "color" },
+      "tertiary": { "$value": "#8F8B85", "$type": "color" },
+      "onAccent": { "$value": "#171717", "$type": "color", "$description": "Ink on lime" },
+      "onCool": { "$value": "#171717", "$type": "color" },
+      "onBad": { "$value": "#FCFBFA", "$type": "color" }
+    },
+    "rule": {
+      "default": { "$value": "rgba(23, 23, 23, 0.10)", "$type": "color", "$description": "Ink hairline, 10%" },
+      "strong": { "$value": "rgba(23, 23, 23, 0.16)", "$type": "color", "$description": "Ink hairline, 16%" }
+    },
+    "accent": {
+      "base": { "$value": "#E0F48A", "$type": "color", "$description": "Lime: primary action, highlight block, focus ring" },
+      "hover": { "$value": "#D5EF70", "$type": "color" },
+      "active": { "$value": "#C8E85A", "$type": "color" },
+      "soft": { "$value": "#F0F7D0", "$type": "color" },
+      "on": { "$value": "{color.text.onAccent}", "$type": "color" }
+    },
+    "cool": {
+      "base": { "$value": "#171717", "$type": "color", "$description": "Instrument reading, evidence spine, brand mark" },
+      "soft": { "$value": "#F0F7D0", "$type": "color", "$description": "Current selection" },
+      "on": { "$value": "{color.text.onCool}", "$type": "color" }
+    },
+    "semantic": {
+      "ok": { "$value": "#335952", "$type": "color", "$description": "Positive / growth (forest green number)" },
+      "okSoft": { "$value": "#F0F7D0", "$type": "color", "$description": "Positive background tint (light lime)" },
+      "bad": { "$value": "#C0452F", "$type": "color", "$description": "Negative / decline" },
+      "badSoft": { "$value": "#F4E1DA", "$type": "color" },
+      "warn": { "$value": "#8F8B85", "$type": "color" },
+      "warnSoft": { "$value": "#EDEAE7", "$type": "color" },
+      "onBad": { "$value": "{color.text.onBad}", "$type": "color" }
+    },
+    "chart": {
+      "trend": { "$value": "#171717", "$type": "color", "$description": "Ink main" },
+      "driver": { "$value": "#335952", "$type": "color", "$description": "Forest-green highlight" },
+      "anomaly": { "$value": "#C0452F", "$type": "color" },
+      "structure": { "$value": "#4A4A4A", "$type": "color" },
+      "efficiency": { "$value": "#8F8B85", "$type": "color" },
+      "grid": { "$value": "{color.rule.default}", "$type": "color" },
+      "band": { "$value": "{color.neutral.2}", "$type": "color" },
+      "muted": { "$value": "{color.text.tertiary}", "$type": "color" },
+      "text": { "$value": "{color.text.primary}", "$type": "color" }
+    },
+    "state": {
+      "skeletonBase": { "$value": "{color.neutral.4}", "$type": "color" },
+      "skeletonSheen": { "$value": "{color.neutral.3}", "$type": "color" },
+      "emptyInk": { "$value": "{color.text.tertiary}", "$type": "color" },
+      "errorSurface": { "$value": "{color.neutral.2}", "$type": "color" },
+      "errorInk": { "$value": "{color.semantic.bad}", "$type": "color" },
+      "successInk": { "$value": "{color.semantic.ok}", "$type": "color" }
+    },
+    "surface": {
+      "bg": { "$value": "{color.neutral.1}", "$type": "color" },
+      "panel": { "$value": "{color.neutral.2}", "$type": "color" },
+      "sunken": { "$value": "{color.neutral.0}", "$type": "color" },
+      "raised": { "$value": "{color.neutral.3}", "$type": "color" },
+      "selected": { "$value": "{color.cool.soft}", "$type": "color" },
+      "accentFill": { "$value": "{color.accent.base}", "$type": "color" }
+    },
+    "fg": {
+      "primary": { "$value": "{color.text.primary}", "$type": "color" },
+      "secondary": { "$value": "{color.text.secondary}", "$type": "color" },
+      "tertiary": { "$value": "{color.text.tertiary}", "$type": "color" },
+      "onAccent": { "$value": "{color.text.onAccent}", "$type": "color" },
+      "onCool": { "$value": "{color.text.onCool}", "$type": "color" }
+    },
+    "border": {
+      "default": { "$value": "{color.rule.default}", "$type": "color" },
+      "strong": { "$value": "{color.rule.strong}", "$type": "color" }
+    },
+    "focus": { "$value": "{color.accent.base}", "$type": "color" },
+    "alias": {
+      "bg": { "$value": "{color.surface.bg}", "$type": "color" },
+      "surface": { "$value": "{color.surface.panel}", "$type": "color" },
+      "fg": { "$value": "{color.fg.primary}", "$type": "color" },
+      "muted": { "$value": "{color.fg.secondary}", "$type": "color" },
+      "border": { "$value": "{color.border.default}", "$type": "color" },
+      "accent": { "$value": "{color.accent.base}", "$type": "color" },
+      "ring": { "$value": "{color.focus}", "$type": "color" }
+    }
+  },
+  "font": {
+    "family": {
+      "ui": { "$value": "Manrope, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif", "$type": "fontFamily" },
+      "display": { "$value": "Manrope, Noto Sans SC, sans-serif", "$type": "fontFamily" },
+      "mono": { "$value": "Atkinson Hyperlegible Mono, Noto Sans SC, ui-monospace, monospace", "$type": "fontFamily" }
+    },
+    "size": {
+      "xs": { "$value": "12px", "$type": "dimension" },
+      "sm": { "$value": "14px", "$type": "dimension" },
+      "base": { "$value": "16px", "$type": "dimension" },
+      "lg": { "$value": "18px", "$type": "dimension" },
+      "xl": { "$value": "21px", "$type": "dimension" },
+      "2xl": { "$value": "24px", "$type": "dimension" },
+      "3xl": { "$value": "28px", "$type": "dimension" },
+      "4xl": { "$value": "32px", "$type": "dimension" },
+      "reading": { "$value": "{font.size.4xl}", "$type": "dimension", "$description": "Large instrument reading only, tabular mono" }
+    },
+    "weight": {
+      "regular": { "$value": "400", "$type": "fontWeight" },
+      "medium": { "$value": "500", "$type": "fontWeight" },
+      "semibold": { "$value": "600", "$type": "fontWeight", "$description": "Never 700 on headings" }
+    },
+    "leading": {
+      "body": { "$value": "1.55", "$type": "number" },
+      "normal": { "$value": "1.4", "$type": "number" },
+      "tight": { "$value": "1.08", "$type": "number" }
+    },
+    "tracking": {
+      "display": { "$value": "-0.01em", "$type": "dimension" },
+      "body": { "$value": "0", "$type": "dimension" },
+      "label": { "$value": "0", "$type": "dimension", "$description": "Sentence case labels; never tracked capitals" },
+      "measured": { "$value": "0.01em", "$type": "dimension" }
+    }
+  },
+  "space": {
+    "0": { "$value": "0px", "$type": "dimension" },
+    "1": { "$value": "4px", "$type": "dimension" },
+    "2": { "$value": "8px", "$type": "dimension" },
+    "3": { "$value": "12px", "$type": "dimension" },
+    "4": { "$value": "16px", "$type": "dimension" },
+    "5": { "$value": "20px", "$type": "dimension" },
+    "6": { "$value": "24px", "$type": "dimension" },
+    "8": { "$value": "32px", "$type": "dimension" },
+    "10": { "$value": "40px", "$type": "dimension" },
+    "12": { "$value": "48px", "$type": "dimension" },
+    "16": { "$value": "64px", "$type": "dimension" }
+  },
+  "radius": {
+    "none": { "$value": "0px", "$type": "dimension" },
+    "chip": { "$value": "2px", "$type": "dimension" },
+    "control": { "$value": "2px", "$type": "dimension" },
+    "card": { "$value": "4px", "$type": "dimension" },
+    "shell": { "$value": "6px", "$type": "dimension" },
+    "pill": { "$value": "9999px", "$type": "dimension" }
+  },
+  "border": {
+    "hair": { "$value": "1px", "$type": "dimension" }
+  },
+  "motion": {
+    "easing": {
+      "standard": { "$value": "cubic-bezier(0.2, 0, 0, 1)", "$type": "cubicBezier", "$description": "The only easing in the product" }
+    },
+    "duration": {
+      "micro": { "$value": "80ms", "$type": "duration" },
+      "short": { "$value": "150ms", "$type": "duration" },
+      "reduced": { "$value": "0.01ms", "$type": "duration" }
+    }
+  },
+  "control": {
+    "heightMin": { "$value": "32px", "$type": "dimension" },
+    "height": { "$value": "36px", "$type": "dimension" },
+    "heightMax": { "$value": "40px", "$type": "dimension" },
+    "hitTarget": { "$value": "44px", "$type": "dimension" }
+  },
+  "layout": {
+    "containerMax": { "$value": "1280px", "$type": "dimension" },
+    "gutterDesktop": { "$value": "32px", "$type": "dimension" },
+    "gutterTablet": { "$value": "24px", "$type": "dimension" },
+    "gutterPhone": { "$value": "16px", "$type": "dimension" },
+    "panelGap": { "$value": "1px", "$type": "dimension", "$description": "Hairline seam between adjacent panels" },
+    "sidebarCollapseBelow": { "$value": "60rem", "$type": "dimension" }
+  },
+  "elevation": {
+    "none": { "$value": "none", "$type": "boxShadow", "$description": "No shadows, no glow, no bloom, no frosted glass" }
+  },
+  "z": {
+    "base": { "$value": "0", "$type": "number" },
+    "sticky": { "$value": "100", "$type": "number" },
+    "modal": { "$value": "200", "$type": "number" },
+    "toast": { "$value": "300", "$type": "number" }
+  }
+}

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Configurator from './components/Configurator';
 import CaseStudy from './components/CaseStudy';
-import Northline from './northline/Northline';
 import Guide from './components/Guide';
 import Home from './components/Home';
 import Report from './components/Report';
@@ -137,6 +136,10 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
   };
 
   useEffect(() => {
+    document.documentElement.dataset.route = route;
+  }, [route]);
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (route !== 'home') return;
     const target = window.sessionStorage.getItem('corollary:scroll-after-route');
@@ -177,7 +180,6 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   return (
     <>
-      <Northline route={route} />
       <a className="skip-link" href="#main-content">
         {t(lang, 'Skip to content', '跳到主要内容')}
       </a>

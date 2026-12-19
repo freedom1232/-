@@ -40,10 +40,6 @@ const whenToUse: Bi[] = [
     en: 'When you want to understand what changed on a content account without building a stack of spreadsheet formulas first.',
     zh: '想快速理解一个内容账号最近发生了什么，而不想先做一堆表格公式。',
   },
-  {
-    en: 'For an interviewer or recruiter to see a complete product flow: from data input and analysis choices to evidence, limits and a report.',
-    zh: '面试官或招聘方查看一个完整的产品原型：从数据输入、分析口径到证据和报告。',
-  },
 ];
 
 const scope: Bi[] = [
@@ -105,7 +101,7 @@ export default function WhatItDoes() {
 
   return (
     <section className="what-it-does" id="what-it-does" aria-labelledby="what-it-does-title">
-      <div className="what-it-does-card glass-panel">
+      <div className="what-it-does-card">
         <p className="micro">{t(lang, 'Start here · product notes', '先看这里 · 产品说明')}</p>
         <h2 id="what-it-does-title">{t(lang, 'What can this page help you do?', '这个网页能帮你做什么？')}</h2>
         <p className="what-lede">
@@ -136,8 +132,8 @@ export default function WhatItDoes() {
         <p className="what-note">
           {t(
             lang,
-            'For an interviewer or recruiter: this is a working prototype of one complete flow — choosing an analysis view, checking evidence and its limits, deciding which conclusions enter the report, then editing and exporting it.',
-            '如果你是在看作品的面试官或招聘方：这是一个可以上手操作的产品原型，展示完整流程——选择分析口径、核对证据和边界、由使用者决定哪些结论写入报告，再编辑和导出。',
+            'This is a working prototype of one complete flow — choosing an analysis view, checking evidence and its limits, deciding which conclusions enter the report, then editing and exporting it.',
+            '这是一个可以上手操作的产品原型，展示完整流程——选择分析口径、核对证据和边界、由使用者决定哪些结论写入报告，再编辑和导出。',
           )}
         </p>
         <button type="button" className="what-next" onClick={scrollToPrimer}>

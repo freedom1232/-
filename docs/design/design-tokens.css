@@ -1,0 +1,182 @@
+/* Corollary tokens — Swiss International Typographic Style · fourstripes palette · app scope.
+   Single source of truth: design-tokens.json. Do not hard-code colours or
+   font families in components; reference these variables only.
+   Meaning contract: lime / forest green = a human decision / primary action / growth;
+   ink = an instrument reading; dark red = a decline. No shadows, no gradients,
+   no glow, no frosted glass, no emoji. */
+
+:root {
+  color-scheme: light;
+
+  /* color.neutral — warm-white ramp (fourstripes #F6F5F4) */
+  --color-neutral-0: #edeae7;
+  --color-neutral-1: #f6f5f4;
+  --color-neutral-2: #faf8f6;
+  --color-neutral-3: #fcfbfa;
+  --color-neutral-4: #e7e3df;
+  --color-neutral-5: #dbd7d2;
+  --color-neutral-6: #c6c1bb;
+
+  /* color.text — ink on warm white */
+  --color-text-primary: #171717;
+  --color-text-secondary: #4a4a4a;
+  --color-text-tertiary: #8f8b85;
+  --color-text-on-accent: #171717;
+  --color-text-on-cool: #171717;
+  --color-text-on-bad: #fcfbfa;
+
+  /* color.rule — ink hairlines for the grid */
+  --color-rule-default: rgba(23, 23, 23, 0.1);
+  --color-rule-strong: rgba(23, 23, 23, 0.16);
+
+  /* color.accent — lime, primary action / highlight block */
+  --color-accent-base: #e0f48a;
+  --color-accent-hover: #d5ef70;
+  --color-accent-active: #c8e85a;
+  --color-accent-soft: #f0f7d0;
+  --color-accent-on: var(--color-text-on-accent);
+
+  /* color.cool — instrument reading (ink) / current selection (light lime) */
+  --color-cool-base: #171717;
+  --color-cool-soft: #f0f7d0;
+  --color-cool-on: var(--color-text-on-cool);
+
+  /* color.semantic — positive = forest green, negative = dark red */
+  --color-semantic-ok: #335952;
+  --color-semantic-ok-soft: #f0f7d0;
+  --color-semantic-bad: #c0452f;
+  --color-semantic-bad-soft: #f4e1da;
+  --color-semantic-warn: #8f8b85;
+  --color-semantic-warn-soft: #edeae7;
+  --color-semantic-on-bad: var(--color-text-on-bad);
+
+  /* color.chart — ink main + forest-green highlight + dark red for negative */
+  --color-chart-trend: #171717;
+  --color-chart-driver: #335952;
+  --color-chart-anomaly: #c0452f;
+  --color-chart-structure: #4a4a4a;
+  --color-chart-efficiency: #8f8b85;
+  --color-chart-grid: var(--color-rule-default);
+  --color-chart-band: var(--color-neutral-2);
+  --color-chart-muted: var(--color-text-tertiary);
+  --color-chart-text: var(--color-text-primary);
+
+  /* color.state — loading / empty / error / full */
+  --color-state-skeleton-base: var(--color-neutral-4);
+  --color-state-skeleton-sheen: var(--color-neutral-3);
+  --color-state-empty-ink: var(--color-text-tertiary);
+  --color-state-error-surface: var(--color-neutral-2);
+  --color-state-error-ink: var(--color-semantic-bad);
+  --color-state-success-ink: var(--color-semantic-ok);
+
+  /* color.surface / fg / border / focus */
+  --color-surface-bg: var(--color-neutral-1);
+  --color-surface-panel: var(--color-neutral-2);
+  --color-surface-sunken: var(--color-neutral-0);
+  --color-surface-raised: var(--color-neutral-3);
+  --color-surface-selected: var(--color-cool-soft);
+  --color-surface-accent-fill: var(--color-accent-base);
+  --color-fg-primary: var(--color-text-primary);
+  --color-fg-secondary: var(--color-text-secondary);
+  --color-fg-tertiary: var(--color-text-tertiary);
+  --color-fg-on-accent: var(--color-text-on-accent);
+  --color-fg-on-cool: var(--color-text-on-cool);
+  --color-border-default: var(--color-rule-default);
+  --color-border-strong: var(--color-rule-strong);
+  --color-focus: var(--color-accent-base);
+
+  /* color.alias — short names for migration only */
+  --color-bg: var(--color-surface-bg);
+  --color-surface: var(--color-surface-panel);
+  --color-fg: var(--color-fg-primary);
+  --color-muted: var(--color-fg-secondary);
+  --color-border: var(--color-border-default);
+  --color-accent: var(--color-accent-base);
+  --color-ring: var(--color-focus);
+
+  /* font.family — geometric sans for people, mono only for what an instrument wrote */
+  --font-family-ui: 'Manrope', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-family-display: 'Manrope', 'Noto Sans SC', sans-serif;
+  --font-family-mono: 'Atkinson Hyperlegible Mono', 'Noto Sans SC', ui-monospace, monospace;
+
+  /* font.size — fixed scale, no fluid heads */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 21px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 32px;
+  --font-size-reading: var(--font-size-4xl);
+
+  /* font.weight — Manrope static faces 400 / 500 / 600 */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* font.leading / tracking — sentence case, no tracked capitals */
+  --font-leading-body: 1.55;
+  --font-leading-normal: 1.4;
+  --font-leading-tight: 1.08;
+  --font-tracking-display: -0.01em;
+  --font-tracking-body: 0;
+  --font-tracking-label: 0;
+  --font-tracking-measured: 0.01em;
+
+  /* space — 4px grid */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* radius — near-square: control 2 / card 4 / shell 6 */
+  --radius-none: 0px;
+  --radius-chip: 2px;
+  --radius-control: 2px;
+  --radius-card: 4px;
+  --radius-shell: 6px;
+  --radius-pill: 9999px;
+
+  /* border / motion */
+  --border-hair: 1px;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-duration-micro: 80ms;
+  --motion-duration-short: 150ms;
+  --motion-duration-reduced: 0.01ms;
+
+  /* control — 32–40px tall, 44px hit target */
+  --control-height-min: 32px;
+  --control-height: 36px;
+  --control-height-max: 40px;
+  --control-hit-target: 44px;
+
+  /* layout */
+  --layout-container-max: 1280px;
+  --layout-gutter-desktop: 32px;
+  --layout-gutter-tablet: 24px;
+  --layout-gutter-phone: 16px;
+  --layout-panel-gap: 1px;
+  --layout-sidebar-collapse-below: 60rem;
+
+  /* elevation — none. No shadow, glow, bloom or frosted glass. */
+  --elevation-none: none;
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-micro: var(--motion-duration-reduced);
+    --motion-duration-short: var(--motion-duration-reduced);
+  }
+}

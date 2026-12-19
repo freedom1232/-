@@ -159,7 +159,7 @@ export default function CaseStudy() {
       </header>
 
       <main className="guide-main case-main" id="main-content" tabIndex={-1}>
-        <section className="guide-intro glass-panel case-intro">
+        <section className="guide-intro case-intro">
           <p className="micro">{t(lang, 'Product case · design notes', '产品案例 · 设计说明')}</p>
           <h1>{t(lang, 'This prototype is designed for content operators, and for product minds.', '把一张周报，变成有证据的结论。')}</h1>
           <p className="guide-lede">
@@ -171,7 +171,7 @@ export default function CaseStudy() {
           </p>
         </section>
 
-        <section className="case-quick glass-panel" aria-labelledby="case-quick-title">
+        <section className="case-quick" aria-labelledby="case-quick-title">
           <p className="micro">{t(lang, 'Fastest path', '最短体验路径')}</p>
           <h2 id="case-quick-title">{t(lang, 'Choose how you want to start', '不用按顺序看，选一个入口开始')}</h2>
           <div className="case-quick-links">
@@ -182,7 +182,7 @@ export default function CaseStudy() {
           </div>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">01</p>
           <h2>{t(lang, 'Who it is for, and when', '目标用户与场景')}</h2>
           <div className="case-grid">
@@ -216,7 +216,7 @@ export default function CaseStudy() {
           </p>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">02</p>
           <h2>{t(lang, 'The problem, in plain words', '问题定义')}</h2>
           <div className="case-grid">
@@ -241,7 +241,7 @@ export default function CaseStudy() {
           </div>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">03</p>
           <h2>{t(lang, 'The product goal', '产品目标')}</h2>
           <p className="case-lede">
@@ -258,7 +258,7 @@ export default function CaseStudy() {
           </ul>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">04</p>
           <h2>{t(lang, 'The core flow', '核心流程')}</h2>
           <ol className="case-flow">
@@ -271,7 +271,7 @@ export default function CaseStudy() {
           <a className="case-inline-link" href="#/guide">{t(lang, 'See the illustrated guide →', '看完整图文指南 →')}</a>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">05</p>
           <h2>{t(lang, 'Why it is designed this way: key tradeoffs', '为什么这样设计：关键取舍')}</h2>
           <div className="case-grid case-grid--decisions">
@@ -284,7 +284,7 @@ export default function CaseStudy() {
           </div>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">06</p>
           <h2>{t(lang, 'What comes first, next and later', '需求优先级：现在、下一步、以后')}</h2>
           <div className="case-priorities">
@@ -297,7 +297,7 @@ export default function CaseStudy() {
           </div>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">07</p>
           <h2>{t(lang, 'How we would know it helps', '怎么判断它有用')}</h2>
           <ul className="case-list">
@@ -314,7 +314,7 @@ export default function CaseStudy() {
           </p>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">08</p>
           <h2>{t(lang, 'Data and privacy', '数据与隐私')}</h2>
           <ul className="case-list">
@@ -322,7 +322,7 @@ export default function CaseStudy() {
           </ul>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">09</p>
           <h2>{t(lang, 'Frequently asked questions', '常见问题')}</h2>
           <div className="case-faq">
@@ -335,7 +335,7 @@ export default function CaseStudy() {
           </div>
         </section>
 
-        <section className="case-section glass-panel">
+        <section className="case-section">
           <p className="micro">10</p>
           <h2>{t(lang, 'Known limits and what comes next', '已知限制与下一步')}</h2>
           <ul className="case-list">
@@ -346,7 +346,7 @@ export default function CaseStudy() {
           </ul>
         </section>
 
-        <section className="guide-end glass-panel case-end">
+        <section className="guide-end case-end">
           <h2>{t(lang, 'See it working for yourself.', '看它实际跑一遍。')}</h2>
           <p>{t(lang, 'Start with the sample; no upload is needed.', '先用内置样本试一次，不需要上传。')}</p>
           <a className="gl-primary" href="#/configure">{t(lang, 'Set up the analysis', '去配置分析')} <span aria-hidden="true">→</span></a>

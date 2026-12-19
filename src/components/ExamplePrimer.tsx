@@ -93,7 +93,7 @@ export default function ExamplePrimer() {
 
   return (
     <section className="primer" id="example-primer" aria-labelledby="example-primer-title">
-      <div className="primer-card glass-panel">
+      <div className="primer-card">
         <p className="micro">{t(lang, 'Example notes', '例子说明')}</p>
         <h2 id="example-primer-title">{t(lang, 'Read first: what is this example?', '先读：这个例子是什么')}</h2>
         <p className="primer-lede">

@@ -1,5 +1,16 @@
+/* Case study — console graphite instrument bench · dark. Tokens only. */
+
 .case-main {
   padding-bottom: 24px;
+}
+
+.case-intro,
+.case-quick,
+.case-section,
+.case-end {
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-panel);
 }
 
 .case-intro {
@@ -8,22 +19,22 @@
 
 .case-intro h1 {
   max-width: 920px;
-  font-size: clamp(2rem, 4.3vw, 3.5rem);
+  font-size: var(--font-size-4xl);
+  line-height: 1.1;
 }
 
 .case-quick {
   margin-top: 22px;
   padding: 28px 32px 30px;
-  border-radius: 28px;
 }
 
 .case-quick h2 {
   margin: 9px 0 18px;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: clamp(1.2rem, 2vw, 1.5rem);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-label);
   line-height: 1.4;
 }
 
@@ -39,41 +50,39 @@
   gap: 12px;
   min-height: 100px;
   padding: 16px;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.32);
-  color: var(--paper);
-  font-size: 13px;
-  font-weight: 600;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.5;
-  transition: border-color 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+  transition: border-color var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .case-quick-links a:hover {
-  border-color: var(--gold);
-  transform: translateY(-2px);
+  border-color: var(--color-accent-base);
 }
 
 .case-quick-links span {
-  color: var(--gold);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
+  color: var(--color-accent-base);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  letter-spacing: var(--font-tracking-measured);
 }
 
 .case-section {
   margin-top: 22px;
   padding: 32px 36px 34px;
-  border-radius: 28px;
 }
 
 .case-section h2 {
   margin: 9px 0 0;
-  color: var(--paper);
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -81,9 +90,9 @@
 .case-lede {
   max-width: 880px;
   margin: 16px 0 0;
-  color: var(--paper);
-  font-size: 17px;
-  line-height: 1.85;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-base);
+  line-height: 1.8;
   text-wrap: pretty;
 }
 
@@ -101,37 +110,37 @@
 .case-panel {
   min-width: 0;
   padding: 17px 19px 18px;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.3);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
 }
 
 .case-panel--accent {
-  border-color: rgba(157, 109, 31, 0.22);
-  background: rgba(157, 109, 31, 0.07);
+  border-color: var(--color-accent-base);
+  background: var(--color-accent-soft);
 }
 
 .case-panel h3 {
   margin: 0;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   line-height: 1.5;
 }
 
 .case-panel p {
   margin: 7px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.75;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
   text-wrap: pretty;
 }
 
 .case-small {
   margin: 14px 0 0;
-  color: var(--muted-2);
-  font-size: 11.5px;
+  color: var(--color-fg-tertiary);
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -140,13 +149,13 @@
   gap: 8px;
   margin: 16px 0 0;
   padding-left: 1.2rem;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.8;
 }
 
 .case-list li::marker {
-  color: var(--gold);
+  color: var(--color-accent-base);
 }
 
 .case-flow {
@@ -165,37 +174,37 @@
   gap: 12px;
   align-items: baseline;
   padding: 12px 0;
-  border-top: 1px solid var(--hairline);
+  border-top: var(--border-hair) solid var(--color-border-default);
   counter-increment: case-flow;
 }
 
 .case-flow li::before {
-  color: var(--gold);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  color: var(--color-accent-base);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
   content: counter(case-flow, decimal-leading-zero);
 }
 
 .case-flow strong {
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.6;
 }
 
 .case-flow span {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
 .case-inline-link {
   display: inline-block;
   margin-top: 16px;
-  color: var(--signal);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  color: var(--color-semantic-ok);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  letter-spacing: var(--font-tracking-measured);
   line-height: 1.6;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -210,41 +219,41 @@
 
 .case-priorities > div {
   padding: 17px 19px 18px;
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.3);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
 }
 
 .case-priorities > div:first-child {
-  border-color: rgba(86, 107, 22, 0.18);
-  background: rgba(86, 107, 22, 0.06);
+  border-color: var(--color-semantic-ok);
+  background: var(--color-semantic-ok-soft);
 }
 
 .case-priorities h3 {
   margin: 0;
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.5;
 }
 
 .case-priorities p {
   margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.75;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
 }
 
 .case-callout {
   margin: 17px 0 0;
   padding: 14px 17px;
-  border: 1px solid rgba(157, 109, 31, 0.18);
-  border-radius: 16px;
-  background: rgba(157, 109, 31, 0.06);
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.75;
+  border: var(--border-hair) solid var(--color-accent-base);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
 }
 
 .case-faq {
@@ -253,13 +262,13 @@
 
 .case-faq details {
   padding: 13px 0;
-  border-top: 1px solid var(--hairline);
+  border-top: var(--border-hair) solid var(--color-border-default);
 }
 
 .case-faq summary {
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1.6;
   cursor: pointer;
 }
@@ -267,13 +276,13 @@
 .case-faq details p {
   max-width: 860px;
   margin: 9px 0 0 1.1rem;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.8;
 }
 
 .case-faq summary:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -326,6 +335,6 @@
   .case-smaller,
   .case-panel p,
   .case-list {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
   }
 }

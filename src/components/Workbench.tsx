@@ -157,7 +157,7 @@ function InsightEntry({
             {adopted && <Check size={12} weight="bold" />}
           </span>
           {adopted
-            ? t(lang, 'Added ✓', '已加入 ✓')
+            ? t(lang, 'Added', '已加入')
             : t(lang, 'Add to report', '加入报告')}
         </button>
       </header>

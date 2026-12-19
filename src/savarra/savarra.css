@@ -1,0 +1,559 @@
+/* Hallmark · v2.0.0 · audit 2026-12-19 · shape: scroll story · genre: editorial · theme: SAVARRA (by request, locked system; savarra/index.html is the source)
+   nav: top overlay wordmark + pills · footer: CTA mast with inline links · hero: full-bleed plate + video, wordmark, badge, 4-stage captions · surface: absolute · posture: committed
+   critique: warm sand/umber editorial scroll story; one continuous hero → prologue handover; captions carry the product loop
+   waive 67 tracked-caps labels (SAVARRA identity) · waive 55a display caps leading · waive 56 dual sticky hero + fx layer by design · waive 48 rgba derivations of the scoped .sv-home palette · waive 6a vh fallback kept beside svh
+   ==========================================================================
+   Corollary × SAVARRA — homepage visual system
+   Ported from savarra/index.html (CSS + slat scenes), scoped to .sv-home so the
+   tool pages keep their own styles until the inner-page pass.
+   ========================================================================== */
+
+html:has(.sv-home) { background: #120c07; overflow-x: clip; }
+html:has(.sv-home) body { background: #120c07; overflow-x: clip; }
+
+.sv-home {
+  --dark: #120c07;
+  --deep: #29190c;
+  --stage: #edd9cf;
+  --cream: #f0e2d4;
+  --ember: #c9926a;
+  --clay: #6d4638;
+  --ink: #1c120a;
+  --sand: #c09272;
+  --labelbrown: #3a2618;
+  --slatin: #29190c;
+  --card: #f8f1e8;
+  --serif: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+  --label: "Krona One", "Noto Sans SC", Arial, sans-serif;
+  --wide: "Syncopate", "Noto Sans SC", Arial, sans-serif;
+  --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --u: min(calc(100vw / 1440), calc(100vh / 900));
+  --durS: .4s;
+  --durL: 1.2s;
+  position: relative;
+  background: var(--dark);
+  color: var(--cream);
+  font-family: var(--label);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+@media (max-width: 991px) {
+  .sv-home { --u: calc(100vw / 390); }
+}
+@media (max-width: 991px) and (orientation: landscape) {
+  .sv-home { --u: calc(100vh / 390); }
+}
+
+.sv-home *,
+.sv-home *::before,
+.sv-home *::after { box-sizing: border-box; }
+.sv-home a { color: inherit; text-decoration: none; }
+.sv-home button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+.sv-home canvas { display: block; }
+.sv-home img { max-width: none; }
+.sv-home ::selection { background: var(--ember); color: var(--dark); }
+.sv-home p { text-wrap: pretty; }
+.sv-home h1, .sv-home h2, .sv-home h3 { text-wrap: balance; }
+
+/* keyboard focus: always visible on both the dark and the paper stages */
+.sv-home :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 2px; }
+.sv-home .sv-finding :is(a, button, [tabindex]):focus-visible,
+.sv-home .why :is(a, button, [tabindex]):focus-visible { outline-color: var(--ink); }
+
+/* touch: expand small controls to a ~44px hit box without moving their visuals */
+.sv-home :is(.burger, .lang-sw button, .ghost-pill, .pill, .tour-link, .sv-tour-rail button, .sv-cta-links a, .sv-cta-links button) { position: relative; }
+.sv-home :is(.burger, .sound, .lang-sw button, .ghost-pill, .pill, .tour-link, .sv-tour-rail button, .sv-cta-links a, .sv-cta-links button)::after {
+  content: ""; position: absolute; inset: -10px -4px;
+}
+.sv-home .burger::after { inset: -14px -10px; }
+.sv-home .sound::after { inset: -10px -6px; }
+
+/* lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ============ SECTION 1 : HERO ============ */
+.sv-home .hero-scroll-area { position: relative; height: 400vh; height: 400svh; background: var(--sand); z-index: 0; }
+.sv-home .hero-w { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; z-index: 1; background: var(--sand); will-change: transform; }
+.sv-home img.hero-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; display: block; transform: scale(1.03); }
+.sv-home canvas.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; object-fit: cover; transform: scale(1.03); will-change: filter; }
+.sv-home .hero-s { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.sv-home .hero-s:before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(18,12,7,.62) 0%, rgba(18,12,7,.38) 26%, transparent 52%); z-index: 0;
+}
+
+/* transition fx: vignette gathers on the media while the hero zooms out */
+.sv-home .hero-vig {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: opacity;
+  background: radial-gradient(ellipse at 50% 48%, rgba(18,12,7,0) 36%, rgba(18,12,7,.5) 74%, rgba(8,5,2,.94) 100%);
+}
+
+/* pinned fx layer above the hero (never scales with the hero zoom) */
+.sv-home .hero-fx { position: sticky; top: 0; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; z-index: 5; pointer-events: none; overflow: hidden; }
+
+/* light band that sweeps across the viewport as the hero hands over to the slat scenes */
+.sv-home .hero-wipe {
+  position: absolute; top: -25%; bottom: -25%; left: 0; width: 50vw; opacity: 0; will-change: transform, opacity;
+  background: linear-gradient(90deg, rgba(240,226,212,0) 0%, rgba(201,146,106,0) 12%, rgba(201,146,106,.55) 36%, rgba(255,246,232,.95) 50%, rgba(201,146,106,.55) 64%, rgba(240,226,212,0) 88%);
+  filter: blur(8px);
+}
+.sv-home .hero-wipe::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 43%; width: 14%;
+  background: linear-gradient(90deg, rgba(255,250,240,0) 0%, rgba(255,250,240,.9) 50%, rgba(255,250,240,0) 100%);
+  filter: blur(3px);
+}
+
+/* stage captions: 01 ingest → 02 AI insight → 03 human review → 04 traceable report */
+.sv-home .hero-stages {
+  position: absolute; right: calc(52 * var(--u)); top: 44%; width: calc(340 * var(--u)); height: calc(200 * var(--u));
+  text-align: right; color: var(--cream); will-change: opacity;
+  text-shadow: 0 calc(1 * var(--u)) calc(14 * var(--u)) rgba(10, 6, 3, .55);
+  isolation: isolate;
+}
+/* soft scrims so the captions stay readable over video (dark) and over the slat stage (sand) */
+.sv-home .hero-stages::before, .sv-home .hero-stages::after {
+  content: ""; position: absolute; pointer-events: none; z-index: -1; transition: opacity .4s ease;
+  inset: calc(-150 * var(--u)) calc(-90 * var(--u)) calc(-150 * var(--u)) calc(-180 * var(--u));
+}
+.sv-home .hero-stages::before {
+  opacity: 1; background: radial-gradient(ellipse 50% 48% at 74% 50%, rgba(12, 8, 4, .62) 0%, rgba(12, 8, 4, .3) 46%, rgba(12, 8, 4, 0) 74%);
+}
+.sv-home .hero-stages::after {
+  opacity: 0; background: radial-gradient(ellipse 50% 48% at 74% 50%, rgba(237, 217, 207, .97) 0%, rgba(237, 217, 207, .82) 48%, rgba(237, 217, 207, 0) 82%);
+}
+.sv-home .hero-stage { position: absolute; right: 0; top: 0; width: 100%; opacity: 0; visibility: hidden; }
+.sv-home .hero-stage.on { opacity: 1; visibility: visible; }
+.sv-home .hero-stage .stage-eyebrow {
+  margin: 0 0 calc(12 * var(--u)); font-family: var(--label); font-size: max(10px, calc(11 * var(--u)));
+  letter-spacing: .14em; text-transform: uppercase; color: rgba(240, 226, 212, .86);
+  transition: color .4s ease;
+}
+.sv-home .hero-stage .stage-eyebrow b { font-weight: 400; color: var(--ember); transition: color .4s ease; }
+html[lang="zh-CN"] .sv-home .hero-stage .stage-eyebrow { font-family: var(--sans); font-weight: 500; letter-spacing: .18em; }
+.sv-home .hero-stage .stage-title {
+  margin: 0; font-family: var(--serif); font-weight: 600; font-size: max(28px, calc(42 * var(--u))); line-height: 1.04;
+  letter-spacing: -.005em; text-transform: uppercase; color: var(--cream); transition: color .4s ease;
+}
+html[lang="zh-CN"] .sv-home .hero-stage .stage-title {
+  font-family: "Noto Serif SC", var(--serif); font-size: max(24px, calc(34 * var(--u))); line-height: 1.3; letter-spacing: .02em; text-transform: none;
+}
+.sv-home .hero-stage .stage-sub {
+  margin: calc(12 * var(--u)) 0 0; font-family: var(--sans); font-size: max(11px, calc(12.5 * var(--u)));
+  line-height: 1.6; letter-spacing: .05em; color: rgba(240, 226, 212, .82); transition: color .4s ease;
+}
+.sv-home .stage-bars { position: absolute; right: 0; bottom: 0; display: flex; justify-content: flex-end; gap: calc(6 * var(--u)); width: 100%; }
+.sv-home .stage-bars i { display: block; width: calc(40 * var(--u)); height: 2px; background: rgba(240, 226, 212, .3); overflow: hidden; transition: background .4s ease; }
+.sv-home .stage-bars em { display: block; height: 100%; background: var(--ember); transform-origin: left center; transform: scaleX(0); transition: background .4s ease; }
+/* once the hero zooms out and the sand slat stage takes over, flip the captions to ink */
+.sv-home .hero-stages.on-sand { text-shadow: 0 calc(1 * var(--u)) calc(12 * var(--u)) rgba(248, 241, 232, .6); }
+.sv-home .hero-stages.on-sand::before { opacity: 0; }
+.sv-home .hero-stages.on-sand::after { opacity: 1; }
+.sv-home .hero-stages.on-sand .stage-eyebrow { color: var(--labelbrown); }
+.sv-home .hero-stages.on-sand .stage-eyebrow b { color: #8a4a26; }
+.sv-home .hero-stages.on-sand .stage-title { color: var(--ink); }
+.sv-home .hero-stages.on-sand .stage-sub { color: rgba(58, 38, 24, .92); }
+.sv-home .hero-stages.on-sand .stage-bars i { background: rgba(41, 25, 12, .24); }
+.sv-home .hero-stages.on-sand .stage-bars em { background: var(--ink); }
+
+/* nav */
+.sv-home .nav {
+  position: absolute; top: calc(30 * var(--u)); left: 0; right: 0; height: calc(40 * var(--u));
+  padding: 0 calc(36 * var(--u)) 0 calc(28 * var(--u)); display: flex; align-items: center; justify-content: space-between; z-index: 6;
+}
+.sv-home .nav-l, .sv-home .nav-r { display: flex; align-items: center; }
+.sv-home .nav-l { gap: calc(42 * var(--u)); }
+.sv-home .nav-r { gap: calc(12 * var(--u)); }
+.sv-home .nav-extra { display: flex; align-items: center; gap: calc(10 * var(--u)); }
+.sv-home .ghost-pill {
+  display: inline-flex; align-items: center; justify-content: center; height: calc(35 * var(--u)); white-space: nowrap;
+  padding: 0 calc(17 * var(--u)); border-radius: 999px; background: transparent; color: var(--cream);
+  border: calc(1 * var(--u)) solid rgba(240, 226, 212, .78);
+  font-family: var(--label); font-size: max(11px, calc(11.5 * var(--u))); letter-spacing: .06em; text-transform: uppercase;
+  transition: background .25s ease, color .25s ease, border-color .25s ease; will-change: transform;
+}
+.sv-home .ghost-pill:hover, .sv-home .ghost-pill:focus-visible { background: var(--cream); border-color: var(--cream); color: var(--dark); }
+@media (max-width: 1260px) {
+  .sv-home .nav-l { gap: calc(24 * var(--u)); }
+  .sv-home .nav-r { gap: calc(8 * var(--u)); }
+  .sv-home .nav-extra { gap: calc(6 * var(--u)); }
+  .sv-home .ghost-pill { padding: 0 calc(11 * var(--u)); font-size: 11px; }
+  .sv-home .pill { padding: 0 calc(15 * var(--u)); }
+  .sv-home .nav-logo { font-size: max(14px, calc(21 * var(--u))); }
+}
+.sv-home .nav a, .sv-home .nav button, .sv-home .nav .menu {
+  font-family: var(--label); font-size: max(11px, calc(13 * var(--u))); letter-spacing: .06em; text-transform: uppercase; color: var(--cream);
+}
+.sv-home .burger { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.sv-home .burger-i { width: calc(30 * var(--u)); height: calc(7 * var(--u)); border-top: calc(2 * var(--u)) solid var(--cream); border-bottom: calc(2 * var(--u)) solid var(--cream); }
+.sv-home .nav-logo {
+  font-family: var(--wide); font-weight: 700; font-size: max(15px, calc(28 * var(--u))); letter-spacing: .01em; color: var(--cream); line-height: 1;
+}
+.sv-home .pill {
+  display: inline-flex; align-items: center; justify-content: center; height: calc(35 * var(--u)); white-space: nowrap;
+  padding: 0 calc(22 * var(--u)); border-radius: 999px; background: var(--ember); color: var(--dark);
+  font-family: var(--label); font-size: max(11px, calc(12.5 * var(--u))); letter-spacing: .06em; text-transform: uppercase;
+}
+.sv-home .pill:hover { background: var(--cream); color: var(--dark); }
+.sv-home .pill-short { display: none; }
+
+/* language switch in the nav */
+.sv-home .lang-sw { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); font-family: var(--label); font-size: max(11px, calc(12.5 * var(--u))); letter-spacing: .06em; color: var(--cream); }
+.sv-home .lang-sw button {
+  font-family: inherit; font-size: inherit; letter-spacing: inherit; color: var(--cream); opacity: .5;
+  padding: 8px 4px; min-height: 44px; min-width: 30px; text-transform: uppercase; transition: opacity .2s ease;
+}
+.sv-home .lang-sw button:hover { opacity: .85; }
+.sv-home .lang-sw button.on { opacity: 1; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.sv-home .lang-sw i { width: 1px; height: calc(11 * var(--u)); background: currentColor; opacity: .45; }
+
+/* hero label */
+.sv-home .hero-label {
+  position: absolute; left: calc(52 * var(--u)); top: calc(132 * var(--u)); z-index: 5;
+  font-family: var(--label); font-size: max(11px, calc(22 * var(--u))); letter-spacing: .09em; text-transform: uppercase; color: var(--cream);
+}
+.sv-home .hero-label .word { display: inline-block; will-change: transform, opacity; }
+html[lang="zh-CN"] .sv-home .hero-label { font-family: var(--sans); font-weight: 500; letter-spacing: .16em; font-size: max(12px, calc(19 * var(--u))); }
+
+/* wordmark */
+.sv-home .wordmark-w {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: max(calc(176 * var(--u)), 8px);
+  width: calc(980 * var(--u)); height: calc(182 * var(--u)); z-index: 4;
+  filter: drop-shadow(0 calc(3 * var(--u)) calc(14 * var(--u)) rgba(10,6,3,.55));
+}
+.sv-home .wordmark-w canvas { width: 100%; height: 100%; }
+
+/* badge */
+.sv-home .badge {
+  position: absolute; left: calc(50% - 58 * var(--u)); bottom: max(calc(372 * var(--u)), calc(18px + 182 * var(--u)));
+  width: calc(146 * var(--u)); height: calc(146 * var(--u)); border-radius: 50%; z-index: 5;
+  border: calc(1.5 * var(--u)) solid rgba(240,226,212,.9); display: grid; place-items: center; text-align: center;
+  font-family: var(--label); font-size: max(11px, calc(12 * var(--u))); line-height: 1.35; letter-spacing: .06em; text-transform: uppercase; color: var(--cream);
+  background: rgba(18, 12, 7, .18);
+}
+.sv-home .badge:hover { background: var(--cream); color: var(--dark); border-color: var(--cream); }
+
+/* info row */
+.sv-home .info-row {
+  position: absolute; left: calc(425 * var(--u)); right: calc(10 * var(--u)); bottom: calc(52 * var(--u)); z-index: 5;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; color: var(--cream);
+}
+.sv-home .info-col { position: relative; padding: 0 calc(10 * var(--u)); min-width: 0; }
+.sv-home .info-col + .info-col:before {
+  content: ""; position: absolute; left: 0; top: calc(-6 * var(--u)); height: calc(100% + 12 * var(--u));
+  width: calc(1.5 * var(--u)); background: var(--cream); opacity: .8;
+}
+.sv-home .info-t { font-size: max(11px, calc(13.5 * var(--u))); letter-spacing: .06em; text-transform: uppercase; }
+.sv-home .info-s { font-size: max(11px, calc(9.5 * var(--u))); letter-spacing: .08em; text-transform: uppercase; opacity: .9; margin-top: calc(6 * var(--u)); }
+html[lang="zh-CN"] .sv-home .info-t { font-family: var(--sans); font-weight: 500; letter-spacing: .12em; font-size: max(12px, calc(15 * var(--u))); }
+html[lang="zh-CN"] .sv-home .info-s { font-family: var(--sans); letter-spacing: .12em; font-size: max(11px, calc(11 * var(--u))); }
+
+/* sound icon */
+.sv-home .sound {
+  position: fixed; left: calc(18 * var(--u)); bottom: calc(22 * var(--u)); z-index: 40; display: flex; align-items: flex-end;
+  gap: calc(3 * var(--u)); height: calc(24 * var(--u)); width: calc(34 * var(--u));
+}
+.sv-home .sound i { display: block; width: calc(2 * var(--u)); height: 100%; background: var(--cream); transform-origin: bottom; animation: sv-eq 1s ease-in-out infinite alternate; }
+.sv-home .sound i:nth-child(1) { animation-delay: -.3s; }
+.sv-home .sound i:nth-child(2) { animation-delay: -.6s; }
+.sv-home .sound i:nth-child(3) { animation-delay: -.15s; }
+.sv-home .sound i:nth-child(4) { animation-delay: -.45s; }
+.sv-home .sound i:nth-child(5) { animation-delay: -.75s; }
+.sv-home .sound.off i { animation-play-state: paused; transform: scaleY(.35); }
+.sv-home .sound.ink i { background: var(--ink); }
+@keyframes sv-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* intro scenes */
+.sv-home .intro-bg, .sv-home .intro-over { position: absolute; left: 0; width: 100%; height: 200vh; top: 200vh; overflow: hidden; }
+.sv-home .intro-bg { z-index: 0; pointer-events: none; }
+.sv-home .intro-over { z-index: 2; pointer-events: none; }
+.sv-home .intro-bg canvas, .sv-home .intro-over canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ============ SECTION 2 : PROLOGUE ============ */
+.sv-home .prologue { position: relative; height: 118vh; background: var(--dark); z-index: 3; overflow: hidden; }
+.sv-home .prologue canvas.slat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.sv-home .quote {
+  position: absolute; right: calc(52 * var(--u)); top: calc(110 * var(--u)); width: calc(600 * var(--u));
+  font-family: var(--serif); font-weight: 600; font-size: max(24px, calc(47 * var(--u))); line-height: 1.03; letter-spacing: -.005em;
+  text-transform: uppercase; color: var(--cream); text-align: right; z-index: 2; margin: 0;
+}
+html[lang="zh-CN"] .sv-home .quote { font-size: max(22px, calc(38 * var(--u))); line-height: 1.42; letter-spacing: .03em; text-transform: none; width: calc(560 * var(--u)); font-weight: 600; }
+.sv-home .quote .ch { display: inline-block; will-change: opacity; }
+.sv-home .prologue-label {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(30 * var(--u)); z-index: 2;
+  font-family: var(--label); font-size: max(11px, calc(11.5 * var(--u))); letter-spacing: .14em; text-transform: uppercase; color: var(--cream);
+}
+.sv-home .prologue-label .dots, .sv-home .why-label .dots, .sv-home .sv-scene-label .dots { letter-spacing: .5em; margin: 0 calc(14 * var(--u)); }
+
+/* band strip */
+.sv-home .band-strip { position: relative; height: 26vh; background: var(--dark); z-index: 3; overflow: hidden; }
+.sv-home .band-strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ============ SECTION 3 : FINDING PREVIEW (示例卡片) ============ */
+.sv-home .sv-finding {
+  position: relative; z-index: 3; background: var(--stage); overflow: hidden;
+  padding: calc(104 * var(--u)) 0 calc(110 * var(--u));
+}
+.sv-home .sv-finding > canvas.slat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.sv-home .sv-scene-label {
+  position: relative; z-index: 2; text-align: center; margin: 0 0 calc(40 * var(--u));
+  font-family: var(--label); font-size: max(11px, calc(11.5 * var(--u))); letter-spacing: .14em; text-transform: uppercase; color: var(--labelbrown);
+}
+html[lang="zh-CN"] .sv-home .sv-scene-label { font-family: var(--sans); font-weight: 500; letter-spacing: .22em; }
+.sv-home .sv-finding-inner { position: relative; z-index: 2; width: min(940px, calc(100% - 40px)); margin: 0 auto; }
+
+/* existing finding preview component, re-dressed in cream paper + ink */
+.sv-home .finding-preview { padding: 0; min-height: 0; display: block; }
+.sv-home .finding-preview .finding-card {
+  width: 100%; margin: 0; padding: calc(40 * var(--u)) calc(46 * var(--u)) calc(36 * var(--u));
+  border: 1px solid rgba(41, 25, 12, .28); border-radius: 2px; background: var(--card); color: var(--ink);
+  box-shadow: 0 calc(14 * var(--u)) calc(44 * var(--u)) rgba(60, 35, 15, .26); backdrop-filter: none;
+  font-family: var(--sans);
+}
+.sv-home .finding-preview .finding-card::before { content: none; }
+.sv-home .finding-card :is(.finding-eyebrow, .finding-source, .finding-breakdown-scale, .finding-period) {
+  color: var(--clay); font-family: var(--label); font-size: max(10px, calc(11 * var(--u))); letter-spacing: .1em; text-transform: uppercase; font-weight: 400;
+}
+.sv-home .finding-card .finding-period { color: var(--labelbrown); border-color: rgba(41, 25, 12, .34); border-radius: 999px; background: none; }
+.sv-home .finding-card h2 {
+  color: var(--ink); font-family: var(--serif); font-weight: 600; font-size: clamp(28px, calc(38 * var(--u)), 46px); line-height: 1.1; letter-spacing: -.01em;
+}
+html[lang="zh-CN"] .sv-home .finding-card h2 { font-family: "Noto Serif SC", var(--serif); font-weight: 600; line-height: 1.32; letter-spacing: .01em; }
+.sv-home .finding-card :is(.finding-answer, .finding-next, .finding-formula-line) { color: #4a3323; font-size: 15px; line-height: 1.7; }
+.sv-home .finding-card :is(.finding-answer strong, .finding-next strong, .finding-breakdown-head, .finding-bar-label, .finding-bar-value, .finding-workbench-link) { color: var(--ink); }
+.sv-home .finding-card :is(.finding-breakdown, .finding-formula-panel) { background: rgba(41, 25, 12, .045); border-color: rgba(41, 25, 12, .16); border-radius: 2px; }
+.sv-home .finding-card .finding-bar-track { background: rgba(41, 25, 12, .12); }
+.sv-home .finding-card .finding-bar { background: var(--ink); }
+.sv-home .finding-card .finding-bar-row:first-child .finding-bar { background: var(--ember); }
+.sv-home .finding-card .finding-bar-zero { background: rgba(41, 25, 12, .38); }
+.sv-home .finding-card .finding-check {
+  border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink);
+  min-height: 42px; padding: 10px 22px; font-family: var(--label); font-size: max(11px, 12px); letter-spacing: .06em; text-transform: uppercase;
+}
+.sv-home .finding-card .finding-check:hover { background: var(--ink); color: var(--card); }
+.sv-home .finding-card .finding-workbench-link { border-color: rgba(41, 25, 12, .4); color: var(--ink); border-radius: 999px; }
+.sv-home .finding-card .finding-workbench-link:hover { background: var(--ink); color: var(--card); border-color: var(--ink); }
+
+/* ============ SECTION 4 : WHY / SIX-SCREEN TOUR ============ */
+.sv-home .why { position: relative; height: 640vh; background: var(--stage); z-index: 4; }
+.sv-home .why-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.sv-home .why-sticky canvas.slat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.sv-home .why-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(1440 * var(--u)); height: calc(790 * var(--u)); z-index: 2; }
+.sv-home .why-label {
+  position: absolute; left: calc(112 * var(--u)); top: calc(126 * var(--u)); z-index: 5;
+  font-family: var(--label); font-size: max(11px, calc(11.5 * var(--u))); letter-spacing: .14em; text-transform: uppercase; color: var(--labelbrown);
+}
+html[lang="zh-CN"] .sv-home .why-label { font-family: var(--sans); font-weight: 500; letter-spacing: .22em; }
+.sv-home .why-title { position: absolute; left: calc(110 * var(--u)); top: calc(168 * var(--u)); transform-origin: 20% 60%; z-index: 5; }
+.sv-home .why-title h2 {
+  font-family: var(--serif); font-weight: 600; font-size: max(30px, calc(74 * var(--u))); line-height: .86; letter-spacing: -.012em;
+  text-transform: uppercase; color: var(--ink); margin: 0;
+}
+.sv-home .why-title h2 span { display: block; }
+.sv-home .why-title h2 span:last-child { padding-left: calc(54 * var(--u)); }
+html[lang="zh-CN"] .sv-home .why-title h2 { font-family: "Noto Serif SC", var(--serif); font-size: max(30px, calc(58 * var(--u))); line-height: 1.18; letter-spacing: .02em; text-transform: none; }
+html[lang="zh-CN"] .sv-home .why-title h2 span:last-child { padding-left: calc(44 * var(--u)); }
+
+/* the chapter cards */
+.sv-home .sv-tour-stage { position: absolute; left: calc(486 * var(--u)); top: calc(76 * var(--u)); width: calc(872 * var(--u)); height: calc(646 * var(--u)); z-index: 3; }
+.sv-home .sv-tour-card {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(38 * var(--u)) calc(42 * var(--u)) calc(30 * var(--u));
+  background: var(--card); color: var(--ink);
+  border: 1px solid rgba(41, 25, 12, .22);
+  box-shadow: 0 calc(16 * var(--u)) calc(42 * var(--u)) rgba(60, 35, 15, .26);
+  will-change: transform, opacity; font-family: var(--sans);
+}
+.sv-home .sv-tour-card .tour-eyebrow {
+  margin: 0 0 calc(10 * var(--u)); color: var(--clay); font-family: var(--label); font-size: max(10px, calc(10.5 * var(--u)));
+  letter-spacing: .12em; text-transform: uppercase;
+}
+html[lang="zh-CN"] .sv-home .sv-tour-card .tour-eyebrow { font-family: var(--sans); font-weight: 500; letter-spacing: .16em; }
+.sv-home .sv-tour-card .tour-title {
+  margin: 0; color: var(--ink); font-family: var(--serif); font-weight: 600; font-size: max(24px, calc(34 * var(--u))); line-height: 1.04; letter-spacing: -.008em;
+}
+html[lang="zh-CN"] .sv-home .sv-tour-card .tour-title { font-family: "Noto Serif SC", var(--serif); font-size: max(22px, calc(29 * var(--u))); line-height: 1.32; letter-spacing: .01em; }
+.sv-home .sv-tour-card .tour-subtitle {
+  margin: calc(8 * var(--u)) 0 0; color: var(--clay); font-family: var(--serif); font-weight: 600; font-style: italic;
+  font-size: max(15px, calc(18 * var(--u))); line-height: 1.25;
+}
+html[lang="zh-CN"] .sv-home .sv-tour-card .tour-subtitle { font-family: "Noto Serif SC", var(--serif); font-style: normal; font-weight: 500; font-size: max(13px, calc(15 * var(--u))); line-height: 1.5; }
+.sv-home .sv-tour-card .tour-body { margin: calc(10 * var(--u)) 0 0; color: #4a3323; font-size: max(12.5px, calc(13.5 * var(--u))); line-height: 1.62; }
+.sv-home .sv-tour-card .tour-figure {
+  margin: calc(14 * var(--u)) 0 0; padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u));
+  background: rgba(41, 25, 12, .045); border: 1px solid rgba(41, 25, 12, .14);
+}
+.sv-home .sv-tour-card .tour-figure .dd-svg { display: block; width: 100%; height: auto; color: var(--ink); }
+.sv-home .sv-tour-card .tour-figure .dd-svg text { font-family: var(--sans); }
+.sv-home .sv-tour-card .tour-figure .dd-figure-caption { margin: calc(6 * var(--u)) 0 0; color: var(--clay); font-family: var(--sans); font-size: max(10.5px, calc(11 * var(--u))); line-height: 1.55; }
+
+/* re-dress the reused DescentExample visuals on paper */
+.sv-home .sv-tour-card .dd-svg [fill^='#'] { fill: var(--ink); }
+.sv-home .sv-tour-card .dd-svg [fill='#9cbfd8'], .sv-home .sv-tour-card .dd-svg [fill='#a6b89d'], .sv-home .sv-tour-card .dd-svg [fill='#1f456b'] { fill: var(--ember); }
+.sv-home .sv-tour-card .dd-svg [stroke^='#'] { stroke: var(--clay); }
+.sv-home .sv-tour-card .dd-svg [stroke='#8b651b'] { stroke: var(--clay); }
+.sv-home .sv-tour-card .dd-svg text[fill='#bf4528'], .sv-home .sv-tour-card .dd-svg text[fill='#566b16'], .sv-home .sv-tour-card .dd-svg text[fill='#8b651b'] { fill: #a8542c; }
+.sv-home .sv-tour-card .dd-svg circle[fill='#bf4528'] { fill: #a8542c; }
+.sv-home .sv-tour-card .dd-svg circle[stroke='#bf4528'] { stroke: #a8542c; }
+.sv-home .sv-tour-card .dd-svg polyline[stroke='#1f456b'] { stroke: var(--ink); }
+.sv-home .sv-tour-card .dd-table-wrap { overflow-x: auto; }
+.sv-home .sv-tour-card .dd-table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: max(10.5px, calc(11.5 * var(--u))); }
+.sv-home .sv-tour-card .dd-table th { padding: 6px 8px; text-align: left; color: var(--clay); font-family: var(--label); font-weight: 400; font-size: max(9.5px, 10px); letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid rgba(41, 25, 12, .35); white-space: nowrap; }
+.sv-home .sv-tour-card .dd-table td { padding: 6px 8px; border-bottom: 1px solid rgba(41, 25, 12, .12); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sv-home .sv-tour-card .dd-receipt-card { color: var(--ink); background: none; border: 0; padding: 0; box-shadow: none; font-family: var(--sans); }
+.sv-home .sv-tour-card .dd-receipt-card h3 { margin: calc(8 * var(--u)) 0 6px; color: var(--ink); font-family: "Noto Serif SC", var(--serif); font-weight: 600; font-size: max(15px, calc(17 * var(--u))); line-height: 1.4; }
+.sv-home .sv-tour-card .dd-receipt-meta { margin: 0; color: var(--clay); font-family: var(--label); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.sv-home .sv-tour-card .dd-receipt-summary { margin: 6px 0; color: #4a3323; font-size: max(11.5px, calc(12.5 * var(--u))); line-height: 1.6; }
+.sv-home .sv-tour-card .dd-receipt-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 0; }
+.sv-home .sv-tour-card .dd-receipt-dl dt { color: var(--clay); font-family: var(--label); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.sv-home .sv-tour-card .dd-receipt-dl dd { margin: 4px 0 0; color: var(--ink); font-size: max(11px, calc(12 * var(--u))); line-height: 1.55; }
+.sv-home .sv-tour-card .dd-receipt-next { margin: 10px 0 0; color: #4a3323; font-size: max(11px, calc(12 * var(--u))); line-height: 1.55; }
+.sv-home .sv-tour-card .dd-receipt-next span { display: inline-block; margin-right: 8px; color: var(--clay); font-family: var(--label); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.sv-home .sv-tour-card .tour-use { margin: auto 0 0; padding-top: calc(12 * var(--u)); border-top: 1px solid rgba(41, 25, 12, .18); color: #4a3323; font-size: max(11.5px, calc(12.5 * var(--u))); line-height: 1.6; }
+.sv-home .sv-tour-card .tour-use span { display: inline-block; margin-right: 10px; color: var(--clay); font-family: var(--label); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+html[lang="zh-CN"] .sv-home .sv-tour-card .tour-use span { font-family: var(--sans); letter-spacing: .16em; font-weight: 500; }
+.sv-home .sv-tour-card .tour-actions { margin-top: calc(12 * var(--u)); display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.sv-home .sv-tour-card .tour-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px;
+  background: var(--ink); color: var(--cream); font-family: var(--label); font-size: max(10.5px, 11px); letter-spacing: .08em; text-transform: uppercase;
+}
+.sv-home .sv-tour-card .tour-link:hover { background: var(--ember); color: var(--ink); }
+.sv-home .sv-tour-card .tour-link--ghost { background: transparent; color: var(--ink); border: 1px solid rgba(41, 25, 12, .45); }
+.sv-home .sv-tour-card .tour-link--ghost:hover { background: var(--ink); color: var(--card); }
+.sv-home .tour-actions-note { color: var(--clay); font-size: max(10.5px, calc(11 * var(--u))); line-height: 1.55; }
+
+/* chapter rail */
+.sv-home .sv-tour-rail {
+  position: absolute; left: calc(486 * var(--u)); bottom: calc(26 * var(--u)); z-index: 6; display: flex; gap: calc(20 * var(--u)); align-items: center;
+}
+.sv-home .sv-tour-rail button {
+  display: inline-flex; align-items: baseline; gap: 6px; color: rgba(58, 38, 24, .55); font-family: var(--label);
+  font-size: max(10px, calc(10 * var(--u))); letter-spacing: .1em; text-transform: uppercase; padding: 6px 0; border-bottom: 1px solid transparent;
+}
+.sv-home .sv-tour-rail button:hover { color: var(--ink); }
+.sv-home .sv-tour-rail button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.sv-home .sv-tour-rail button b { font-weight: 400; color: var(--clay); }
+html[lang="zh-CN"] .sv-home .sv-tour-rail button { font-family: var(--sans); }
+.sv-home .sv-tour-count {
+  position: absolute; right: calc(118 * var(--u)); bottom: calc(20 * var(--u)); z-index: 6; margin: 0;
+  font-family: var(--serif); font-weight: 600; font-size: max(20px, calc(28 * var(--u))); color: var(--ink); line-height: 1;
+}
+.sv-home .sv-tour-count small { font-family: var(--label); font-size: max(10px, calc(10 * var(--u))); color: var(--clay); letter-spacing: .08em; margin-left: 6px; }
+
+/* ============ SECTION 5 : CTA / FOOTER ============ */
+.sv-home .sv-cta { position: relative; z-index: 4; background: var(--dark); color: var(--cream); overflow: hidden; padding: calc(112 * var(--u)) 0 calc(34 * var(--u)); }
+.sv-home .sv-cta canvas.slat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .9; }
+.sv-home .sv-cta-inner { position: relative; z-index: 2; width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+.sv-home .sv-cta-label { margin: 0 0 calc(22 * var(--u)); font-family: var(--label); font-size: max(11px, calc(11.5 * var(--u))); letter-spacing: .14em; text-transform: uppercase; color: var(--ember); }
+.sv-home .sv-cta-title { margin: 0; max-width: 15em; font-family: var(--serif); font-weight: 600; font-size: clamp(38px, calc(78 * var(--u)), 96px); line-height: .96; letter-spacing: -.01em; text-transform: uppercase; color: var(--cream); }
+html[lang="zh-CN"] .sv-home .sv-cta-title { font-family: "Noto Serif SC", var(--serif); font-size: clamp(32px, calc(60 * var(--u)), 76px); line-height: 1.25; letter-spacing: .02em; text-transform: none; max-width: 17em; }
+.sv-home .sv-cta-lede { margin: calc(24 * var(--u)) 0 0; max-width: 34em; color: rgba(240, 226, 212, .78); font-family: var(--sans); font-size: max(14px, calc(15 * var(--u))); line-height: 1.75; }
+.sv-home .sv-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(36 * var(--u)); }
+.sv-home .sv-cta-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 28px; border-radius: 999px;
+  background: var(--ember); color: var(--dark); font-family: var(--label); font-size: max(12px, calc(13 * var(--u))); letter-spacing: .07em; text-transform: uppercase;
+}
+.sv-home .sv-cta-btn:hover { background: var(--cream); }
+.sv-home .sv-cta-btn--ghost { background: transparent; color: var(--cream); border: 1px solid rgba(240, 226, 212, .55); }
+.sv-home .sv-cta-btn--ghost:hover { background: var(--cream); color: var(--dark); border-color: var(--cream); }
+.sv-home .sv-cta-links { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: calc(24 * var(--u)); }
+.sv-home .sv-cta-links a, .sv-home .sv-cta-links button { font-family: var(--sans); font-size: max(12px, calc(13 * var(--u))); color: rgba(240, 226, 212, .82); border-bottom: 1px solid rgba(240, 226, 212, .3); padding: 4px 0; }
+.sv-home .sv-cta-links a:hover, .sv-home .sv-cta-links button:hover { color: var(--cream); border-bottom-color: var(--cream); }
+.sv-home .sv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: calc(84 * var(--u)); padding-top: calc(20 * var(--u)); border-top: 1px solid rgba(240, 226, 212, .22); color: rgba(240, 226, 212, .62); font-family: var(--label); font-size: max(10px, calc(10.5 * var(--u))); letter-spacing: .1em; text-transform: uppercase; }
+html[lang="zh-CN"] .sv-home .sv-foot { font-family: var(--sans); letter-spacing: .12em; }
+
+/* ============ RESPONSIVE < 992 ============ */
+@media (max-width: 991px) {
+  .sv-home .hero-scroll-area { height: 200vh; height: 200svh; }
+  .sv-home .hero-w { height: 100vh; height: 100svh; }
+  .sv-home canvas.hero-video { display: none; }
+  .sv-home img.hero-plate { display: block; z-index: 0; }
+  .sv-home .nav { top: calc(26 * var(--u)); padding: 0 calc(18 * var(--u)); gap: 8px; }
+  .sv-home .nav-l { gap: 0; flex: 0 0 auto; }
+  .sv-home .nav-l .about { display: none; }
+  .sv-home .nav-logo { font-size: max(12px, calc(15 * var(--u))); white-space: nowrap; }
+  .sv-home .burger .menu { font-size: max(10px, calc(11 * var(--u))); }
+  .sv-home .nav-r { gap: calc(12 * var(--u)); flex: 0 0 auto; }
+  .sv-home .nav-extra, .sv-home .nav-l .about { display: none; }
+  .sv-home .pill { height: calc(30 * var(--u)); padding: 0 calc(12 * var(--u)); font-size: max(10px, calc(9.5 * var(--u))); }
+  .sv-home .pill-long { display: none; }
+  .sv-home .pill-short { display: inline; }
+  .sv-home .lang-sw { font-size: max(10px, calc(10 * var(--u))); gap: 4px; }
+  .sv-home .hero-label { top: calc(74 * var(--u)); left: calc(18 * var(--u)); font-size: max(11px, calc(12.5 * var(--u))); }
+  html[lang="zh-CN"] .sv-home .hero-label { font-size: max(11px, calc(11 * var(--u))); }
+  .sv-home .wordmark-w { width: calc(358 * var(--u)); height: calc(70 * var(--u)); bottom: calc(34px + 92 * var(--u)); transform: translateX(-50%); }
+  .sv-home .badge { width: calc(100 * var(--u)); height: calc(100 * var(--u)); left: calc(50% - 50 * var(--u)); top: calc(128 * var(--u)); bottom: auto; font-size: max(10px, calc(10 * var(--u))); }
+  .sv-home .info-row { left: calc(14 * var(--u)); right: calc(14 * var(--u)); bottom: calc(30px); gap: 0; }
+  .sv-home .info-t { font-size: max(10px, calc(8.5 * var(--u))); letter-spacing: .02em; }
+  .sv-home .info-s { font-size: max(9px, calc(7 * var(--u))); letter-spacing: .02em; }
+  html[lang="zh-CN"] .sv-home .info-t { font-size: max(11px, calc(9.5 * var(--u))); letter-spacing: .04em; }
+  html[lang="zh-CN"] .sv-home .info-s { font-size: max(9px, calc(8 * var(--u))); letter-spacing: .04em; }
+  .sv-home .intro-bg { display: none; }
+  .sv-home .intro-over { top: 100vh; height: 100vh; }
+  /* compact stage captions: tucked top-right between the hero label and the badge */
+  .sv-home .hero-stages { right: calc(18 * var(--u)); top: calc(58 * var(--u)); width: calc(230 * var(--u)); height: calc(92 * var(--u)); }
+  .sv-home .hero-stage .stage-eyebrow { margin-bottom: calc(5 * var(--u)); font-size: max(9px, calc(8.5 * var(--u))); letter-spacing: .12em; }
+  .sv-home .hero-stage .stage-title { font-size: max(19px, calc(20 * var(--u))); }
+  html[lang="zh-CN"] .sv-home .hero-stage .stage-title { font-size: max(17px, calc(18 * var(--u))); }
+  .sv-home .hero-stage .stage-sub { margin-top: calc(4 * var(--u)); font-size: max(9px, calc(8 * var(--u))); line-height: 1.45; letter-spacing: .02em; }
+  .sv-home .stage-bars i { width: calc(26 * var(--u)); height: 1.5px; }
+  .sv-home .sound { left: auto; right: calc(14 * var(--u)); bottom: calc(140 * var(--u)); }
+  .sv-home .prologue { height: auto; min-height: 100vh; padding: calc(78 * var(--u)) 0 calc(300 * var(--u)); }
+  .sv-home .quote, html[lang="zh-CN"] .sv-home .quote { position: relative; right: auto; top: auto; width: auto; margin: 0 calc(22 * var(--u)); text-align: left; font-size: max(22px, calc(28 * var(--u))); line-height: 1.1; }
+  html[lang="zh-CN"] .sv-home .quote { font-size: max(20px, calc(24 * var(--u))); line-height: 1.5; }
+  .sv-home .prologue-label { bottom: calc(40 * var(--u)); }
+  .sv-home .band-strip { height: 16vh; }
+  .sv-home .sv-finding { padding: calc(72 * var(--u)) 0 calc(80 * var(--u)); }
+  .sv-home .sv-finding-inner { width: calc(100% - 28 * var(--u)); }
+  .sv-home .sv-scene-label { margin-bottom: calc(26 * var(--u)); }
+  .sv-home .finding-preview .finding-card { padding: 24px 18px 22px; }
+  .sv-home .finding-card h2 { font-size: 26px; }
+  /* why: plain stacked cards on phones / small screens */
+  .sv-home .why, .sv-home.is-reduce .why { height: auto; }
+  .sv-home .why-sticky { position: relative; height: auto; overflow: visible; padding: calc(76 * var(--u)) 0 calc(70 * var(--u)); }
+  /* the slat scene is a full-viewport composition; on phones it would sit behind the title and cards, so drop it */
+  .sv-home .why-sticky canvas.slat { display: none; }
+  .sv-home .why-frame, .sv-home.is-reduce .why-frame { position: relative; left: auto; top: auto; transform: none; width: auto; height: auto; padding: 0 calc(18 * var(--u)); }
+  .sv-home .why-label { position: relative; left: auto; top: auto; margin-bottom: calc(18 * var(--u)); }
+  .sv-home .why-title, .sv-home.is-reduce .why-title { position: relative; left: auto; top: auto; transform: none !important; margin-bottom: calc(26 * var(--u)); }
+  .sv-home .why-title h2 { font-size: max(36px, calc(52 * var(--u))); line-height: .92; }
+  html[lang="zh-CN"] .sv-home .why-title h2 { font-size: max(30px, calc(40 * var(--u))); }
+  .sv-home .why-title h2 span:last-child { padding-left: calc(34 * var(--u)); }
+  .sv-home .sv-tour-stage, .sv-home.is-reduce .sv-tour-stage { position: relative; left: auto; top: auto; width: auto; height: auto; }
+  .sv-home .sv-tour-card {
+    position: relative; inset: auto; opacity: 1 !important; visibility: visible !important; transform: none !important;
+    margin: 0 0 calc(22 * var(--u)); padding: calc(24 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u)); min-height: 0;
+  }
+  .sv-home .sv-tour-card[style] { opacity: 1 !important; visibility: visible !important; }
+  .sv-home .sv-tour-card .tour-title { font-size: max(24px, calc(28 * var(--u))); }
+  .sv-home .sv-tour-card .tour-use { margin-top: calc(14 * var(--u)); }
+  .sv-home .sv-tour-rail, .sv-home .sv-tour-count { display: none; }
+  .sv-home .sv-cta { padding: calc(72 * var(--u)) 0 calc(28 * var(--u)); }
+  .sv-home .sv-cta-title { font-size: max(34px, calc(46 * var(--u))); }
+  html[lang="zh-CN"] .sv-home .sv-cta-title { font-size: max(28px, calc(36 * var(--u))); }
+  .sv-home .sv-cta-actions { gap: 10px; }
+  .sv-home .sv-cta-btn { min-height: 46px; padding: 0 20px; font-size: 11px; }
+  .sv-home .sv-foot { margin-top: calc(52 * var(--u)); }
+}
+@media (max-width: 520px) {
+  .sv-home .burger .menu { display: none; }
+  .sv-home .burger { gap: 0; }
+  .sv-home .burger-i { width: 22px; height: 6px; border-width: 1.5px; }
+}
+
+/* reduced motion: stacked static cards, no pinning */
+.sv-home.is-reduce .hero-stages, .sv-home.is-reduce .hero-wipe, .sv-home.is-reduce .hero-vig { display: none; }
+.sv-home.is-reduce .why { height: auto; }
+.sv-home.is-reduce .why-sticky { position: relative; height: auto; overflow: visible; padding: calc(90 * var(--u)) 0 calc(80 * var(--u)); }
+.sv-home.is-reduce .why-frame { position: relative; left: auto; top: auto; transform: none; width: auto; height: auto; padding: 0 calc(40 * var(--u)); max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
+.sv-home.is-reduce .why-label { position: relative; left: auto; top: auto; grid-column: 1; }
+.sv-home.is-reduce .why-title { position: relative; left: auto; top: auto; grid-column: 1; grid-row: 2; transform: none !important; }
+.sv-home.is-reduce .sv-tour-stage { position: relative; left: auto; top: auto; width: auto; height: auto; grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 18px; }
+.sv-home.is-reduce .sv-tour-card { position: relative; inset: auto; opacity: 1 !important; visibility: visible !important; transform: none !important; min-height: 320px; }
+.sv-home.is-reduce .sv-tour-rail, .sv-home.is-reduce .sv-tour-count { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sv-home .sound i { animation: none; transform: scaleY(.6); }
+  .sv-home .word, .sv-home .ch { animation: none !important; transition: none !important; }
+  .sv-home .hero-stages, .sv-home .hero-wipe, .sv-home .hero-vig { display: none; }
+}

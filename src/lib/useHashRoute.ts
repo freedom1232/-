@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type Route = 'home' | 'configure' | 'workbench' | 'report' | 'guide' | 'case-study';
 
@@ -19,9 +19,15 @@ function parseHash(): Route {
 
 export function useHashRoute(): Route {
   const [route, setRoute] = useState<Route>(parseHash);
+  const current = useRef<Route>(route);
 
   useEffect(() => {
-    const onChange = () => setRoute(parseHash());
+    const onChange = () => {
+      const next = parseHash();
+      if (next === current.current) return;
+      current.current = next;
+      setRoute(next);
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);

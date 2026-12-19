@@ -333,8 +333,8 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
             {copyStatus === 'copied'
               ? t(
                   lang,
-                  `✓ Copied — paste it into your weekly report · ${selected.length} findings · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
-                  `✓ 已复制，可直接粘贴到周报 · ${selected.length} 条 · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
+                  `Copied — paste it into your weekly report · ${selected.length} findings · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
+                  `已复制，可直接粘贴到周报 · ${selected.length} 条 · ${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
                 )
               : t(lang, 'Copy failed. Use “Export .md” or select the report text manually.', '复制失败。请点「导出 .md」或手动选中报告文字。')}
           </p>

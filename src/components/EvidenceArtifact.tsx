@@ -76,14 +76,42 @@ const CAMERA_VIEWS: CameraView[] = [
   { x: 0, y: 0.14, z: 6.6, tilt: 0.1 },
 ];
 
-const ACTIVE_POINT = new Color('#7d5a18');
-const QUIET_POINT = new Color('#bdc8d0');
-const ACTIVE_TICK = new Color('#7c5917');
-const QUIET_TICK = new Color('#bfc8ce');
-const GOLD = new Color('#8b651b');
-const INK = new Color('#061d31');
-const EMBER = new Color('#bf4528');
-const QUIET_NODE = new Color('#c4ccd2');
+// Resolve a design-token CSS custom property to a three.js colour at runtime.
+// three.js cannot read `var(--…)` strings, so we read the resolved value from a
+// probe element. The palette mirrors the graphite instrument bench: amber marks
+// a human selection, cool blue marks the instrument, red marks an anomaly.
+function tokenColor(cssVar: string, fallback = '#ffffff'): Color {
+  return new Color(tokenValue(cssVar, fallback));
+}
+
+function tokenValue(cssVar: string, fallback = '#ffffff'): string {
+  let value = fallback;
+  try {
+    const probe = document.createElement('span');
+    probe.style.color = cssVar;
+    probe.style.display = 'none';
+    document.body.appendChild(probe);
+    value = getComputedStyle(probe).color;
+    document.body.removeChild(probe);
+  } catch {
+    // Fall back to a neutral white when the CSSOM is unavailable.
+  }
+  return value;
+}
+
+function palette() {
+  return {
+    activePoint: tokenColor('var(--color-accent-base)'),
+    quietPoint: tokenColor('var(--color-neutral-4)'),
+    activeTick: tokenColor('var(--color-accent-base)'),
+    quietTick: tokenColor('var(--color-neutral-4)'),
+    gold: tokenColor('var(--color-accent-base)'),
+    ink: tokenColor('var(--color-cool-base)'),
+    ember: tokenColor('var(--color-semantic-bad)'),
+    quietNode: tokenColor('var(--color-neutral-4)'),
+    neutral: tokenColor('var(--color-neutral-3)'),
+  };
+}
 
 function mulberry32(seed: number) {
   let state = seed;
@@ -141,6 +169,8 @@ function createRuntime(
     return null;
   }
 
+  const pal = palette();
+
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -154,11 +184,11 @@ function createRuntime(
   camera.position.set(CAMERA_VIEWS[0].x, CAMERA_VIEWS[0].y, CAMERA_VIEWS[0].z);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new AmbientLight(0xfff7ea, 1.35));
-  const keyLight = new DirectionalLight(0xfff4de, 2.2);
+  scene.add(new AmbientLight(0xffffff, 1.35));
+  const keyLight = new DirectionalLight(0xffffff, 2.2);
   keyLight.position.set(3.5, 5, 5);
   scene.add(keyLight);
-  const rimLight = new DirectionalLight(0x9dbfe0, 0.9);
+  const rimLight = new DirectionalLight(pal.ink, 0.9);
   rimLight.position.set(-4, -1.5, 2.5);
   scene.add(rimLight);
 
@@ -174,7 +204,7 @@ function createRuntime(
 
   const coreGeometry = new IcosahedronGeometry(0.6, 1);
   const coreMaterial = new MeshPhysicalMaterial({
-    color: 0xf7f1e4,
+    color: pal.neutral,
     transparent: true,
     opacity: 0.22,
     roughness: 0.12,
@@ -190,19 +220,19 @@ function createRuntime(
 
   const coreEdges = new LineSegments(
     new EdgesGeometry(coreGeometry),
-    new LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.72 }),
+    new LineBasicMaterial({ color: pal.gold, transparent: true, opacity: 0.72 }),
   );
   coreGroup.add(coreEdges);
 
   const gem = new Mesh(
     new IcosahedronGeometry(0.23, 0),
-    new MeshStandardMaterial({ color: INK, metalness: 0.3, roughness: 0.2 }),
+    new MeshStandardMaterial({ color: pal.ink, metalness: 0.3, roughness: 0.2 }),
   );
   coreGroup.add(gem);
 
   const coreRing = new LineSegments(
     new EdgesGeometry(new IcosahedronGeometry(0.84, 1)),
-    new LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.24 }),
+    new LineBasicMaterial({ color: pal.gold, transparent: true, opacity: 0.24 }),
   );
   spin.add(coreRing);
 
@@ -244,14 +274,14 @@ function createRuntime(
   spin.add(weekRingGroup);
   const weekRing = new LineLoop(
     makeCircle(1.3),
-    new LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.26 }),
+    new LineBasicMaterial({ color: pal.gold, transparent: true, opacity: 0.26 }),
   );
   weekRingGroup.add(weekRing);
 
   const tickGeometry = new BoxGeometry(0.04, 0.17, 0.04);
   const ticks = Array.from({ length: weekCount }, (_, index) => {
     const angle = ((index + 0.5) / weekCount) * Math.PI * 2 + Math.PI / 2;
-    const material = new MeshBasicMaterial({ color: QUIET_TICK, transparent: true, opacity: 0.55 });
+    const material = new MeshBasicMaterial({ color: pal.quietTick, transparent: true, opacity: 0.55 });
     const tick = new Mesh(tickGeometry, material);
     tick.position.set(Math.cos(angle) * 1.3, 0, Math.sin(angle) * 1.3);
     tick.rotation.z = 0;
@@ -259,23 +289,23 @@ function createRuntime(
     return {
       mesh: tick,
       material,
-      targetColor: QUIET_TICK.clone(),
+      targetColor: pal.quietTick.clone(),
       targetScale: 0.5,
     };
   });
 
   const shells = [1.02, 1.14, 1.26].map((radius, index) => {
-    const material = new LineBasicMaterial({ color: index === 2 ? EMBER : INK, transparent: true, opacity: 0 });
+    const material = new LineBasicMaterial({ color: index === 2 ? pal.ember : pal.ink, transparent: true, opacity: 0 });
     const shell = new LineSegments(
       new EdgesGeometry(new IcosahedronGeometry(radius, 0)),
       material,
     );
     spin.add(shell);
-    return { mesh: shell, material, targetOpacity: 0, targetColor: index === 2 ? EMBER.clone() : INK.clone() };
+    return { mesh: shell, material, targetOpacity: 0, targetColor: index === 2 ? pal.ember.clone() : pal.ink.clone() };
   });
 
   const skillNodes = configSkillOrder.map((skillId, index) => {
-    const color = new Color(skillColors[skillId].hex);
+    const color = tokenColor(skillColors[skillId].css);
     const angle = (index / configSkillOrder.length) * Math.PI * 2 + Math.PI / 2;
     const material = new MeshStandardMaterial({
       color,
@@ -303,20 +333,18 @@ function createRuntime(
   paperCanvas.height = 342;
   const paperContext = paperCanvas.getContext('2d');
   if (paperContext) {
-    paperContext.fillStyle = '#fffdf6';
+    paperContext.fillStyle = tokenValue('var(--color-surface-panel)');
     paperContext.fillRect(0, 0, 256, 342);
-    paperContext.fillStyle = 'rgba(139, 101, 27, 0.72)';
+    paperContext.fillStyle = tokenValue('var(--color-accent-base)');
     paperContext.fillRect(28, 38, 44, 3);
-    paperContext.fillStyle = 'rgba(6, 29, 49, 0.68)';
+    paperContext.fillStyle = tokenValue('var(--color-cool-base)');
     paperContext.fillRect(28, 62, 154, 7);
     paperContext.fillRect(28, 77, 110, 7);
-    paperContext.fillStyle = 'rgba(6, 29, 49, 0.2)';
+    paperContext.fillStyle = tokenValue('var(--color-fg-tertiary)');
     for (let line = 0; line < 7; line += 1) {
       paperContext.fillRect(28, 108 + line * 21, line % 3 === 2 ? 124 : 190, 2);
     }
-    paperContext.fillStyle = 'rgba(6, 29, 49, 0.14)';
     paperContext.fillRect(28, 268, 190, 1);
-    paperContext.fillStyle = 'rgba(6, 29, 49, 0.22)';
     paperContext.fillRect(28, 282, 96, 2);
   }
   const paperTexture = new CanvasTexture(paperCanvas);
@@ -334,7 +362,7 @@ function createRuntime(
       side: DoubleSide,
       depthWrite: false,
     });
-    const edgeMaterial = new LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0 });
+    const edgeMaterial = new LineBasicMaterial({ color: pal.gold, transparent: true, opacity: 0 });
     const mesh = new Mesh(paperGeometry.plane, material);
     const edge = new LineSegments(paperGeometry.edge, edgeMaterial);
     mesh.position.set(index * 0.07, index * 0.075, index * 0.06);
@@ -374,7 +402,7 @@ function createRuntime(
     const weekSet = new Set(state.weeks);
     for (let i = 0; i < pointWeeks.length; i += 1) {
       const active = weekSet.has(pointWeeks[i]);
-      const color = active ? ACTIVE_POINT : QUIET_POINT;
+      const color = active ? pal.activePoint : pal.quietPoint;
       pointTarget[i * 3] = color.r;
       pointTarget[i * 3 + 1] = color.g;
       pointTarget[i * 3 + 2] = color.b;
@@ -388,14 +416,14 @@ function createRuntime(
     const windowFocus = state.step === 0 ? 1 : 0.78;
     ticks.forEach((tick, index) => {
       const active = weeks.has(index);
-      tick.targetColor.copy(active ? ACTIVE_TICK : QUIET_TICK);
+      tick.targetColor.copy(active ? pal.activeTick : pal.quietTick);
       tick.targetScale = (active ? 1 : 0.5) * windowFocus;
     });
 
     const skillFocus = state.step === 1 ? 1.12 : state.step === 0 ? 0.84 : 0.68;
     skillNodes.forEach((node, index) => {
       const active = state.selectedSkills.includes(configSkillOrder[index]);
-      node.targetColor.copy(active ? node.baseColor : QUIET_NODE);
+      node.targetColor.copy(active ? node.baseColor : pal.quietNode);
       node.targetScale = active ? skillFocus : 0.38;
       node.targetOpacity = active ? 1 : 0.28;
     });
@@ -406,7 +434,7 @@ function createRuntime(
     shells.forEach((shell, index) => {
       shell.targetOpacity = baseShellOpacity[index] * evidenceFocus;
       shell.targetColor.copy(
-        state.evidenceMode === 'caveat' && index === 2 ? EMBER : INK,
+        state.evidenceMode === 'caveat' && index === 2 ? pal.ember : pal.ink,
       );
     });
 

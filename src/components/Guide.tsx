@@ -84,7 +84,7 @@ export default function Guide() {
       </header>
 
       <main className="guide-main" id="main-content" tabIndex={-1}>
-        <section className="guide-intro glass-panel">
+        <section className="guide-intro">
           <p className="micro">{t(lang, 'How to use this prototype', '这个原型怎么用')}</p>
           <h1>{t(lang, 'No data background? Follow these seven steps.', '不会用？按这 7 步走。')}</h1>
           <p className="guide-lede">
@@ -121,7 +121,7 @@ export default function Guide() {
             {flowGuide.map((step) => {
               const shot = shots[step.id];
               return (
-                <li className="guide-step glass-panel" id={`guide-${step.id}`} key={step.id}>
+                <li className="guide-step" id={`guide-${step.id}`} key={step.id}>
                   <div className="guide-step-head">
                     <span className="guide-step-number" aria-hidden="true">{step.number}</span>
                     <div>
@@ -165,7 +165,7 @@ export default function Guide() {
           </ol>
         </section>
 
-        <section className="guide-glossary glass-panel" aria-labelledby="guide-glossary-title">
+        <section className="guide-glossary" aria-labelledby="guide-glossary-title">
           <p className="micro">{t(lang, 'Plain-language glossary', '人话词典')}</p>
           <h2 id="guide-glossary-title">{t(lang, 'A few terms, in plain words', '几个词，用大白话说')}</h2>
           <dl>
@@ -178,7 +178,7 @@ export default function Guide() {
           </dl>
         </section>
 
-        <section className="guide-end glass-panel" aria-label={t(lang, 'Ready to start', '可以开始了')}>
+        <section className="guide-end" aria-label={t(lang, 'Ready to start', '可以开始了')}>
           <h2>{t(lang, 'Ready? Start with the first choice.', '可以开始了？先选对比时间。')}</h2>
           <p>
             {t(
