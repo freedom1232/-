@@ -116,7 +116,8 @@
   padding: 9px 12px 9px 16px;
   border: var(--border-hair) solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: var(--color-surface-raised);
+  background: var(--color-surface-overlay);
+  box-shadow: var(--glass-shadow);
   color: var(--color-fg-primary);
   font-size: var(--font-size-sm);
   transform: translateX(-50%);

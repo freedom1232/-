@@ -66,15 +66,17 @@
     },
     "surface": {
       "bg": { "$value": "{color.neutral.1}", "$type": "color", "$description": "Opaque warm-white canvas" },
-      "panel": { "$value": "rgba(255, 255, 255, 0.55)", "$type": "color", "$description": "macOS light glass panel" },
+      "panel": { "$value": "rgba(255, 255, 255, 0.74)", "$type": "color", "$description": "macOS light glass panel" },
       "sunken": { "$value": "rgba(23, 23, 23, 0.04)", "$type": "color", "$description": "Recessed / code / changed rows" },
-      "raised": { "$value": "rgba(255, 255, 255, 0.72)", "$type": "color", "$description": "Raised glass control" },
+      "raised": { "$value": "rgba(255, 255, 255, 0.88)", "$type": "color", "$description": "Raised glass control" },
+      "overlay": { "$value": "rgba(255, 255, 255, 0.94)", "$type": "color", "$description": "Floating overlay surface: dialogs, toasts, menus, tooltips" },
+      "scrim": { "$value": "rgba(23, 23, 23, 0.18)", "$type": "color", "$description": "Dim backing behind modal overlays" },
       "selected": { "$value": "{color.cool.soft}", "$type": "color" },
       "accentFill": { "$value": "{color.accent.base}", "$type": "color" }
     },
     "glass": {
-      "bg": { "$value": "rgba(255, 255, 255, 0.55)", "$type": "color", "$description": "Frosted panel fill" },
-      "bgStrong": { "$value": "rgba(255, 255, 255, 0.72)", "$type": "color", "$description": "Scrolled nav / raised glass fill" },
+      "bg": { "$value": "rgba(255, 255, 255, 0.74)", "$type": "color", "$description": "Frosted panel fill" },
+      "bgStrong": { "$value": "rgba(255, 255, 255, 0.88)", "$type": "color", "$description": "Scrolled nav / raised glass fill" },
       "blur": { "$value": "16px", "$type": "dimension" },
       "blurSoft": { "$value": "10px", "$type": "dimension" },
       "borderTop": { "$value": "rgba(255, 255, 255, 0.70)", "$type": "color", "$description": "Refraction edge: bright top" },
@@ -186,6 +188,7 @@
       "reveal": { "$value": "700ms", "$type": "duration", "$description": "Scroll flex-focus reveal" },
       "marquee": { "$value": "28s", "$type": "duration", "$description": "Seamless marquee loop" },
       "edgeFlow": { "$value": "8s", "$type": "duration", "$description": "Flowing light edge on dark anchors" },
+      "compute": { "$value": "2400ms", "$type": "duration", "$description": "Configure-to-workbench loading overlay" },
       "reduced": { "$value": "0.01ms", "$type": "duration" }
     }
   },

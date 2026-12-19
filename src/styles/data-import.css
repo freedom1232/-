@@ -1,4 +1,4 @@
-/* Data import dialog — console graphite instrument bench · dark. Tokens only. */
+/* Data import dialog — macOS light glass modal over a light scrim. Tokens only. */
 
 .di-scrim {
   position: fixed;
@@ -8,7 +8,7 @@
   place-items: center;
   overflow: auto;
   padding: 24px;
-  background: color-mix(in srgb, var(--color-surface-sunken) 60%, transparent);
+  background: var(--color-scrim);
   animation: di-scrim-in var(--motion-duration-short) var(--motion-easing-standard) both;
 }
 
@@ -22,8 +22,11 @@
   padding: 30px 32px 24px;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-shell);
-  background: var(--color-surface-panel);
+  background: var(--color-surface-overlay);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
   color: var(--color-fg-primary);
+  box-shadow: var(--glass-shadow);
   animation: di-panel-in var(--motion-duration-short) var(--motion-easing-standard) both;
 }
 

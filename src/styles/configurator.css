@@ -1217,12 +1217,166 @@ html[lang='zh-CN'] .cf-kpi-value.is-text {
   }
 }
 
+/* Loading overlay between Configure and Workbench — glass card over a light
+   scrim, a thin progress line and the same four analysis steps the workbench
+   lists. No glow, no gradient. */
+.cf-loading {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-scrim);
+  animation: cf-loading-in var(--motion-duration-short) var(--motion-easing-standard) both;
+}
+
+.cf-loading-card {
+  width: min(460px, 100%);
+  padding: 26px 28px 22px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-shell);
+  background: var(--color-surface-overlay);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-fg-primary);
+}
+
+.cf-loading-card .micro {
+  margin-bottom: 14px;
+}
+
+.cf-loading-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.15;
+}
+
+html[lang='zh-CN'] .cf-loading-title {
+  font-size: var(--font-size-xl);
+  letter-spacing: var(--font-tracking-label);
+  line-height: 1.25;
+}
+
+.cf-loading-detail {
+  margin: 8px 0 0;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.cf-loading-track {
+  height: 2px;
+  margin: 20px 0 18px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.cf-loading-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-fg-primary);
+  animation: cf-loading-progress var(--motion-duration-compute) linear forwards;
+}
+
+.cf-loading-steps {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-sm);
+  line-height: 1.3;
+  transition: color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.cf-loading-step.is-done {
+  color: var(--color-fg-secondary);
+}
+
+.cf-loading-step.is-current {
+  color: var(--color-fg-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.cf-loading-mark {
+  display: grid;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border: var(--border-hair) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-fg-on-accent);
+}
+
+.cf-loading-step.is-current .cf-loading-mark {
+  border-color: var(--color-fg-primary);
+  background: var(--color-accent-base);
+}
+
+.cf-loading-step.is-done .cf-loading-mark {
+  border-color: var(--color-fg-primary);
+  background: var(--color-fg-primary);
+}
+
+.cf-loading-note {
+  margin: 18px 0 0;
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+@keyframes cf-loading-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cf-loading-progress {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cf-step-body,
   .cf-circle-reveal,
   .cf-finish,
-  .cf-kpi-value {
+  .cf-kpi-value,
+  .cf-loading {
     animation: none;
+  }
+
+  .cf-loading-fill,
+  .cf-loading-step {
+    animation: none;
+    transition: none;
   }
 
   .cf-option,

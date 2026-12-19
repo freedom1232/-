@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, UploadSimple } from '@phosphor-icons/react';
 import Brand from './Brand';
 import DataImportDialog from './DataImportDialog';
@@ -24,9 +24,14 @@ import {
 import { sampleDataset, type Dataset } from '../lib/dataset';
 import { t, tx, useLanguage } from '../lib/i18n';
 import { configStepGuides } from '../lib/guide';
-import type { InsightType } from '../lib/sample';
+import { agentPlan, type InsightType } from '../lib/sample';
 import { usePrefersReducedMotion } from '../lib/useReducedMotion';
 import '../styles/configurator.css';
+
+// Loading overlay between the last configure step and the workbench. It runs
+// the same four analysis steps the workbench lists on its left rail.
+const LOADING_MS = 2400;
+const REDUCED_LOADING_MS = 1000;
 
 type ConfiguratorProps = {
   initialRequest: AnalysisRequest;
@@ -61,6 +66,17 @@ export default function Configurator({
     () => new Set(initialRequest.skills),
   );
   const [submitError, setSubmitError] = useState(false);
+  const [computing, setComputing] = useState(false);
+  const [loadingStep, setLoadingStep] = useState(0);
+  const computingRef = useRef(false);
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   const currentStep = configSteps[step];
   const windowOptions = useMemo(
@@ -159,6 +175,31 @@ export default function Configurator({
     });
   };
 
+  const loadingDetail = (index: number) => {
+    if (index === 0) {
+      return t(
+        lang,
+        `${dataset.rows.length} rows · ${dataset.fieldCount} fields`,
+        `${dataset.rows.length} 行 · ${dataset.fieldCount} 个字段`,
+      );
+    }
+    if (index === 1) {
+      return t(
+        lang,
+        `${dataset.dimensions} dimensions · ${dataset.measures} measures`,
+        `${dataset.dimensions} 个维度 · ${dataset.measures} 个度量`,
+      );
+    }
+    if (index === 2) {
+      return t(
+        lang,
+        `${selectedSkills.size} lenses · latest ${windowOption.recentWeeks.length} vs prior ${windowOption.previousWeeks.length} weeks`,
+        `${selectedSkills.size} 个视角 · 最近 ${windowOption.recentWeeks.length} 周对比前 ${windowOption.previousWeeks.length} 周`,
+      );
+    }
+    return tx(agentPlan[3]!.detail, lang);
+  };
+
   const goNext = async () => {
     if (selectedSkills.size === 0) return;
     if (step < configSteps.length - 1) {
@@ -166,8 +207,29 @@ export default function Configurator({
       setSubmitError(false);
       return;
     }
+    if (computingRef.current) return;
     setSubmitError(false);
+    computingRef.current = true;
+    setLoadingStep(0);
+    setComputing(true);
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, ms);
+      });
     try {
+      if (reducedMotion) {
+        await wait(REDUCED_LOADING_MS);
+        if (!aliveRef.current) return;
+      } else {
+        const perStep = LOADING_MS / agentPlan.length;
+        for (let index = 1; index < agentPlan.length; index += 1) {
+          await wait(perStep);
+          if (!aliveRef.current) return;
+          setLoadingStep(index);
+        }
+        await wait(perStep);
+        if (!aliveRef.current) return;
+      }
       await onFinish({
         windowId: windowOption.id,
         skills: [...selectedSkills],
@@ -175,7 +237,11 @@ export default function Configurator({
         reportMode: reportId,
       }, dataset);
     } catch {
-      setSubmitError(true);
+      computingRef.current = false;
+      if (aliveRef.current) {
+        setComputing(false);
+        setSubmitError(true);
+      }
     }
   };
 
@@ -463,7 +529,11 @@ export default function Configurator({
                 type="button"
                 className="cf-next"
                 onClick={() => void goNext()}
-                disabled={selectedSkills.size === 0 || (uploadLost && dataset.source === 'sample')}
+                disabled={
+                  selectedSkills.size === 0 ||
+                  computing ||
+                  (uploadLost && dataset.source === 'sample')
+                }
               >
                 <span>{step === configSteps.length - 1 ? t(lang, 'Re-analyse', '重新分析') : t(lang, 'Next', '下一步')}</span>
                 <span className="cf-next-circle" aria-hidden="true">
@@ -577,6 +647,57 @@ export default function Configurator({
       </main>
       {importOpen && (
         <DataImportDialog onClose={() => setImportOpen(false)} onApply={applyDataset} />
+      )}
+      {computing && (
+        <div className="cf-loading" role="status" aria-live="polite" aria-busy="true">
+          <div className="cf-loading-card">
+            <p className="micro">{t(lang, 'Preparing the workbench', '正在准备进入工作台')}</p>
+            {reducedMotion ? (
+              <>
+                <p className="cf-loading-title">
+                  {t(lang, 'Computing this request. The workbench opens next.', '正在计算本次选择，马上进入工作台。')}
+                </p>
+                <p className="cf-loading-note">
+                  {t(
+                    lang,
+                    'Reduced motion is on, so this notice stays still until the workbench opens.',
+                    '已开启“减少动态效果”，这里以静态提示显示，马上进入工作台。',
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="cf-loading-title">{tx(agentPlan[loadingStep]!.label, lang)}</p>
+                <p className="cf-loading-detail">{loadingDetail(loadingStep)}</p>
+                <div className="cf-loading-track" aria-hidden="true">
+                  <span className="cf-loading-fill" />
+                </div>
+                <ol className="cf-loading-steps">
+                  {agentPlan.map((item, index) => (
+                    <li
+                      key={item.label.en}
+                      className={`cf-loading-step${
+                        index < loadingStep ? ' is-done' : index === loadingStep ? ' is-current' : ''
+                      }`}
+                    >
+                      <span className="cf-loading-mark" aria-hidden="true">
+                        {index < loadingStep ? <Check size={11} weight="bold" /> : null}
+                      </span>
+                      <span>{tx(item.label, lang)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="cf-loading-note">
+                  {t(
+                    lang,
+                    'Computed locally in this browser. No file leaves this tab.',
+                    '只在这个浏览器里本地计算，文件不会离开这个标签页。',
+                  )}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

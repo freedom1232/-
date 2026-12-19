@@ -84,9 +84,11 @@
   /* color.surface / fg / border / focus — panels are macOS light glass,
      floating over the opaque warm-white canvas (--color-surface-bg). */
   --color-surface-bg: var(--color-neutral-1);
-  --color-surface-panel: rgba(255, 255, 255, 0.55);
+  --color-surface-panel: rgba(255, 255, 255, 0.74);
   --color-surface-sunken: rgba(23, 23, 23, 0.04);
-  --color-surface-raised: rgba(255, 255, 255, 0.72);
+  --color-surface-raised: rgba(255, 255, 255, 0.88);
+  --color-surface-overlay: rgba(255, 255, 255, 0.94);
+  --color-scrim: rgba(23, 23, 23, 0.18);
   --color-surface-selected: var(--color-cool-soft);
   --color-surface-accent-fill: var(--color-accent-base);
   --color-fg-primary: var(--color-text-primary);
@@ -200,8 +202,8 @@
   --z-toast: 300;
 
   /* glass — macOS light frosted panels. One system, shared by nav/cards/modals. */
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
   --glass-blur: 16px;
   --glass-blur-soft: 10px;
   --glass-border-top: rgba(255, 255, 255, 0.7);
@@ -226,6 +228,7 @@
   --motion-duration-reveal: 700ms;
   --motion-duration-marquee: 28s;
   --motion-duration-edge-flow: 8s;
+  --motion-duration-compute: 2400ms;
   --motion-ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
@@ -384,7 +387,7 @@ h4 {
   transform: translateY(-160%);
   padding: 10px 14px;
   border-radius: var(--radius-control);
-  background: var(--color-surface-panel);
+  background: var(--color-surface-overlay);
   border: var(--border-hair) solid var(--color-border-strong);
   color: var(--color-fg-primary);
   font-size: var(--font-size-sm);

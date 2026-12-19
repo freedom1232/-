@@ -350,7 +350,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.screenshot({ path: path.join(outDir, 'configure-qa-finish.png') });
 
   await page.getByRole('button', { name: '重新分析', exact: true }).click();
-  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 3000 });
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 8000 });
   if (!(await page.locator('.wb-main').isVisible())) {
     failures.push('configurator finish did not open the workbench');
   }
@@ -881,7 +881,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.locator('.cf-option', { hasText: '工作简报' }).click();
   await page.waitForTimeout(250);
   await page.getByRole('button', { name: '重新分析', exact: true }).click();
-  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 5000 });
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.locator('.adopt-button').last().click();
   await page.waitForTimeout(500);
@@ -947,7 +947,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   await page.locator('.cf-step-tab').nth(3).click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: '重新分析', exact: true }).click();
-  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 5000 });
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 8000 });
   await page.waitForTimeout(300);
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 5000 });

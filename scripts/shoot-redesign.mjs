@@ -10,7 +10,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const errors = [];
 
-async function shoot(name, route, { fullPage = false, setup } = {}) {
+async function shoot(name, route, { fullPage = false, setup, settleMs = 300 } = {}) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
@@ -25,7 +25,7 @@ async function shoot(name, route, { fullPage = false, setup } = {}) {
   await page.waitForTimeout(1000);
   if (setup) await setup(page);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(settleMs);
   if (fullPage) {
     // A full-page capture shows the whole document; reveal every focus block so
     // below-fold content is not left pending.
@@ -79,6 +79,16 @@ await shoot('04-configure.png', '/configure', {
   },
 });
 
+// 4b. Configure with the CSV import dialog open — overlay legibility check.
+await shoot('04b-configure-import.png', '/configure', {
+  setup: async (page) => {
+    await page.waitForFunction(() => Boolean(document.querySelector('.cf')), null, { timeout: 6000 });
+    await page.locator('.cf-source-button').click();
+    await page.waitForSelector('.di-panel', { timeout: 6000 });
+    await page.waitForTimeout(450);
+  },
+});
+
 // 5. Guide — the illustrated seven-step guide.
 await shoot('05-guide.png', '/guide', {
   fullPage: true,
@@ -92,6 +102,23 @@ await shoot('06-case-study.png', '/case-study', {
   fullPage: true,
   setup: async (page) => {
     await page.waitForFunction(() => Boolean(document.querySelector('.case-section')), null, { timeout: 6000 });
+  },
+});
+
+// 7. Loading overlay between Configure and Workbench — one mid-run frame.
+await shoot('07-loading.png', '/configure', {
+  settleMs: 0,
+  setup: async (page) => {
+    await page.waitForFunction(() => Boolean(document.querySelector('.cf')), null, { timeout: 6000 });
+    await page.locator('.cf-step-tab').nth(3).click();
+    await page.waitForTimeout(400);
+    await page.locator('.cf-next').click();
+    await page.waitForSelector('.cf-loading', { timeout: 4000 });
+    await page.waitForFunction(
+      () => document.querySelector('.cf-loading-steps .is-current')?.textContent?.includes('回答问题'),
+      null,
+      { timeout: 4000 },
+    );
   },
 });
 
