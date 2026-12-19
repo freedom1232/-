@@ -8,6 +8,7 @@ const fileUrl = pathToFileURL(path.join(root, 'dist', 'index.html')).href;
 const outDir = path.join(root, 'shots', 'redesign');
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const errors = [];
 
 async function shoot(name, route, { fullPage = false, setup } = {}) {
   const context = await browser.newContext({
@@ -16,14 +17,18 @@ async function shoot(name, route, { fullPage = false, setup } = {}) {
     locale: 'zh-CN',
   });
   const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(`[${name}] pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`[${name}] console: ${message.text()}`);
+  });
   await page.goto(`${fileUrl}#${route}`, { waitUntil: 'load' });
   await page.waitForTimeout(1000);
   if (setup) await setup(page);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   if (fullPage) {
-    // A full-page capture shows the whole document; reveal every flex-focus
-    // block so below-fold content is not left blurred/hidden.
+    // A full-page capture shows the whole document; reveal every focus block so
+    // below-fold content is not left pending.
     await page.evaluate(() => {
       document.querySelectorAll('.reveal').forEach((el) => {
         el.classList.remove('is-pending');
@@ -32,12 +37,16 @@ async function shoot(name, route, { fullPage = false, setup } = {}) {
     });
     await page.waitForTimeout(250);
   }
+  const metrics = await page.evaluate(() => ({
+    overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    height: document.documentElement.scrollHeight,
+  }));
   await page.screenshot({ path: path.join(outDir, name), fullPage });
   await context.close();
-  console.log('wrote', path.join(outDir, name));
+  console.log('wrote', path.join(outDir, name), JSON.stringify(metrics));
 }
 
-// 1. Home — the full instrument-bench console (claim, reading block, three entries, flow).
+// 1. Home — the claim, the reading block, the three entries and the flow.
 await shoot('01-home.png', '/', { fullPage: true });
 
 // 2. Workbench — the canonical "start with sample" flow (zero selected, audit hint on first insight).
@@ -61,5 +70,32 @@ await shoot('03-report.png', '/report', {
   },
 });
 
+// 4. Configure — the four-step setup sheet with its live preview.
+await shoot('04-configure.png', '/configure', {
+  fullPage: true,
+  setup: async (page) => {
+    await page.waitForFunction(() => Boolean(document.querySelector('.cf')), null, { timeout: 6000 });
+    await page.waitForTimeout(500);
+  },
+});
+
+// 5. Guide — the illustrated seven-step guide.
+await shoot('05-guide.png', '/guide', {
+  fullPage: true,
+  setup: async (page) => {
+    await page.waitForFunction(() => Boolean(document.querySelector('.guide-main')), null, { timeout: 6000 });
+  },
+});
+
+// 6. Case study — the worked product example.
+await shoot('06-case-study.png', '/case-study', {
+  fullPage: true,
+  setup: async (page) => {
+    await page.waitForFunction(() => Boolean(document.querySelector('.case-section')), null, { timeout: 6000 });
+  },
+});
+
 await browser.close();
+console.log('console errors', errors.length ? errors : 'none');
 console.log('done');
+if (errors.length) process.exitCode = 1;

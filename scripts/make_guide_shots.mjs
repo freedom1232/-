@@ -45,10 +45,10 @@ async function annotate(page, items) {
         'width:26px',
         'height:26px',
         'border-radius:50%',
-        'background:#061d31',
-        'color:#fff',
-        'font:700 12px/1 system-ui,sans-serif',
-        'box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 14px rgba(6,29,49,.3)',
+        'background:var(--color-anchor-bg)',
+        'color:var(--color-anchor-fg)',
+        'font:700 12px/1 var(--font-family-ui)',
+        'box-shadow:0 0 0 3px rgba(246,245,244,.9),0 4px 14px rgba(23,23,23,.28)',
       ].join(';');
       layer.appendChild(badge);
     }

@@ -376,7 +376,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (configured.insights !== 3) failures.push(`configured skills should produce 3 findings, found ${configured.insights}`);
   if (configured.evidenceItems !== 3) failures.push(`headline evidence should show 3 evidence rows, found ${configured.evidenceItems}`);
   if (configured.reportCount !== '3') failures.push('selected skills were not adopted for the configured report');
-  if (!configured.kpis.includes('98.7万')) failures.push('configured window did not recompute the KPI values');
+  if (!configured.kpis.includes('110.6万')) failures.push('configured window did not recompute the KPI values');
   if (configured.configureLink !== '#/configure') failures.push('workbench reconfigure link is missing');
   if (!configured.lede || configured.lede === configured.titles.join('')) {
     failures.push('generated workbench lede is still a title list');
@@ -779,7 +779,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (!workbench.lede || workbench.lede === workbench.titles.join(' ')) {
     failures.push('English generated lede is still a title list');
   }
-  if (!workbench.lede?.includes('read-through fell 2.2 points')) {
+  if (!workbench.lede?.includes('read-through fell 2.3 points')) {
     failures.push('English generated lede is missing the trend synthesis');
   }
   if (!workbench.lede?.includes('Video was the biggest drag on leads')) {
@@ -810,8 +810,8 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   const englishEfficiency = englishAction('Efficiency');
   if (
     !englishTrend.includes('Video on Recommendation') ||
-    !englishTrend.includes('5.8 pp') ||
-    !englishTrend.includes('31.9% → 26.1%')
+    !englishTrend.includes('6 pp') ||
+    !englishTrend.includes('31.9% → 25.9%')
   ) {
     failures.push('English trend action did not name the segment read-through mover');
   }

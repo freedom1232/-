@@ -24,16 +24,16 @@
   },
   "periods": {
     "recent": {
-      "impressions": 6072436,
-      "reads": 1987826,
+      "impressions": 6801131,
+      "reads": 2226363,
       "engagements": 147974,
       "followers": 9925,
       "leads": 25386,
       "spend": 65686.8,
-      "read_rate": 0.32735231791656594,
-      "engagement_rate": 0.0744401169921311,
-      "cost_per_lead": 2.587520680690144,
-      "followers_per_1k_reads": 4.992891731972517
+      "read_rate": 0.32735187720983466,
+      "engagement_rate": 0.06646445346064411,
+      "cost_per_lead": 2.5875206806901443,
+      "followers_per_1k_reads": 4.4579432913680295
     },
     "previous": {
       "impressions": 6078133,
@@ -49,14 +49,14 @@
     }
   },
   "delta": {
-    "impressions": -0.0009372943961575286,
-    "reads": -0.09425163964827643,
+    "impressions": 0.1189506712011732,
+    "reads": 0.014437197620789988,
     "engagements": -0.1034649896092723,
     "leads": -0.11457570367270065,
     "spend": 0.057212653177763695,
-    "read_rate_pp": -3.372533536940198,
-    "engagement_rate_pp": -0.07649928235229503,
-    "cost_per_lead": 0.1940181194067463,
+    "read_rate_pp": -3.372577607613325,
+    "engagement_rate_pp": -0.8740656355009937,
+    "cost_per_lead": 0.19401811940674651,
     "followers": -0.09070087036188734
   },
   "weekly": [
@@ -134,26 +134,26 @@
     },
     {
       "date": "2026-11-16",
-      "impressions": 1545449,
-      "reads": 516079,
+      "impressions": 1730902,
+      "reads": 578007,
       "engagements": 38439,
       "leads": 6499,
       "spend": 16718.33,
-      "read_rate": 0.333935
+      "read_rate": 0.333934
     },
     {
       "date": "2026-11-23",
-      "impressions": 1534286,
-      "reads": 484477,
+      "impressions": 1718403,
+      "reads": 542613,
       "engagements": 36023,
       "leads": 6254,
       "spend": 16599.62,
-      "read_rate": 0.315767
+      "read_rate": 0.315766
     },
     {
       "date": "2026-11-30",
-      "impressions": 1490822,
-      "reads": 488940,
+      "impressions": 1669721,
+      "reads": 547613,
       "engagements": 36390,
       "leads": 6383,
       "spend": 16154.44,
@@ -161,8 +161,8 @@
     },
     {
       "date": "2026-12-07",
-      "impressions": 1501879,
-      "reads": 498330,
+      "impressions": 1682105,
+      "reads": 558130,
       "engagements": 37122,
       "leads": 6250,
       "spend": 16214.41,
@@ -261,9 +261,9 @@
   ],
   "anomaly": {
     "date": "2026-11-23",
-    "rate": 0.145969,
+    "rate": 0.145966,
     "median": 0.319022,
-    "gap_pp": -17.3053,
+    "gap_pp": -17.305599999999995,
     "weekly": [
       {
         "date": "2026-09-21",
@@ -315,27 +315,27 @@
       },
       {
         "date": "2026-11-16",
-        "read_rate": 0.265765,
-        "reads": 48529,
-        "impressions": 182601
+        "read_rate": 0.265762,
+        "reads": 54352,
+        "impressions": 204514
       },
       {
         "date": "2026-11-23",
-        "read_rate": 0.145969,
-        "reads": 27063,
-        "impressions": 185403
+        "read_rate": 0.145966,
+        "reads": 30310,
+        "impressions": 207651
       },
       {
         "date": "2026-11-30",
-        "read_rate": 0.255139,
-        "reads": 41713,
-        "impressions": 163491
+        "read_rate": 0.255142,
+        "reads": 46719,
+        "impressions": 183110
       },
       {
         "date": "2026-12-07",
         "read_rate": 0.263772,
-        "reads": 47843,
-        "impressions": 181380
+        "reads": 53584,
+        "impressions": 203145
       }
     ],
     "series_label": "视频 × 推荐"

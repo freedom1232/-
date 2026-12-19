@@ -37,7 +37,7 @@ function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
         32.7%<span className="reading-unit"> {t(lang, 'read-through', '阅读率')}</span>
       </p>
       <p className="reading-evidence">
-        {t(lang, 'reads 2.19M → 1.99M · impressions 6.08M → 6.07M', '阅读 219 万 → 199 万 · 曝光 608 万 → 607 万')}
+        {t(lang, 'reads 2.19M → 2.23M · impressions 6.08M → 6.80M', '阅读 219 万 → 223 万 · 曝光 608 万 → 680 万')}
       </p>
       <div className="reading-meta">
         <span className="reading-source">

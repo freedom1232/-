@@ -116,19 +116,19 @@ export const insights: Insight[] = [
     index: '01',
     typeLabel: { en: 'Trend', zh: '趋势' },
     title: {
-      en: 'Impressions held, but read-through fell.',
-      zh: '曝光持平，阅读率在下滑。',
+      en: 'Impressions rose 11.9%, but read-through fell.',
+      zh: '曝光量涨了 11.9%，阅读率却在下滑。',
     },
     summary: {
-      en: 'Impressions were roughly flat (−0.1%), and read-through fell from 36.1% to 32.7%. This table cannot distinguish entrance appeal, traffic mix or measurement differences.',
-      zh: '曝光量基本持平（−0.1%），阅读率从 36.1% 降到 32.7%。现有数据不能区分入口吸引力、流量构成或统计口径的影响。',
+      en: 'Impressions rose 11.9% while reads grew only 1.4%, and read-through fell from 36.1% to 32.7%. This table cannot distinguish entrance appeal, traffic mix or measurement differences.',
+      zh: '曝光量增长 11.9%，阅读量只增长 1.4%，阅读率从 36.1% 降到 32.7%。现有数据不能区分入口吸引力、流量构成或统计口径的影响。',
     },
     evidence: [
       { label: { en: 'Read-through', zh: '阅读率' }, value: { en: '36.1% → 32.7%', zh: '36.1% → 32.7%' } },
-      { label: { en: 'Reads', zh: '阅读量' }, value: { en: '2.19M → 1.99M', zh: '219 万 → 199 万' } },
+      { label: { en: 'Reads', zh: '阅读量' }, value: { en: '2.19M → 2.23M', zh: '219 万 → 223 万' } },
       {
         label: { en: 'Impressions', zh: '曝光量' },
-        value: { en: '6.08M → 6.07M', zh: '608 万 → 607 万' },
+        value: { en: '6.08M → 6.80M', zh: '608 万 → 680 万' },
       },
     ],
     action: {
@@ -269,8 +269,8 @@ export const report = {
     zh: '阅读率在退潮，搜索在增长。',
   } satisfies Bi,
   standfirst: {
-    en: 'Impressions were roughly flat while read-through fell from 36.1% to 32.7%. Video accounts for 67% of the net lead decline, search leads grew, and one week stands out as unusual.',
-    zh: '曝光量基本持平，阅读率从 36.1% 降到 32.7%。视频咨询占全部咨询净降幅的 67%，搜索咨询录得增长，其中一周出现异常。',
+    en: 'Impressions rose 11.9% while reads grew 1.4% and read-through fell from 36.1% to 32.7%. Video accounts for 67% of the net lead decline, search leads grew, and one week stands out as unusual.',
+    zh: '曝光量增长 11.9%，阅读量只增长 1.4%，阅读率从 36.1% 降到 32.7%。视频咨询占全部咨询净降幅的 67%，搜索咨询录得增长，其中一周出现异常。',
   } satisfies Bi,
   kicker: { en: 'Content growth · 4-week review', zh: '内容增长 · 四周复盘' } satisfies Bi,
   status: { en: 'Auto-generated draft · editable', zh: '自动生成的草稿 · 可编辑' } satisfies Bi,
