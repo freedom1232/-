@@ -3,6 +3,36 @@
 本文件记录 Corollary / 明析 每个发布版本的变更。版本号遵循 `MAJOR.MINOR.PATCH`：
 演示版以 `0.x` 迭代，每个 `0.x.0` 只有一个主题，补丁只修缺陷不扩范围。
 
+## [0.3.0] — Agent 版 · 页面内工具层（2026-12-20）
+
+主题：在页面内加一层只读的分析工具与助手抽屉。默认流程（不配置 Key）仍完全离线、确定性、零外部请求。
+
+### 新增
+
+- 页面内助手「问一句 / Ask」：工作台与报告页头部 44px 按钮打开右侧抽屉（不新增路由）；回答下方「依据 · N 条」可展开，逐条列出工具名、参数与摘要
+- 只读工具层 6 个工具：`get_dataset_summary` / `get_period_totals` / `breakdown_by` / `find_anomaly` / `list_findings` / `explain_metric`；数字直接取自现有 `Analysis`，schema 为 JSON Schema 子集（MCP 兼容，可直接作 OpenAI function calling 的 parameters）
+- 规则模式：无 Key、离线或调用失败时用确定性意图路由作答（同问题同答案），覆盖概况/异常/拆分/发现/指标五类意图，并给出示例问题（中英）
+- 模型模式（可选）：OpenAI 兼容 `POST {baseUrl}/chat/completions` + function calling；预设 智谱 GLM-4-Flash、Google Gemini、Groq、OpenRouter、Ollama（本地）、自定义；Base URL 与模型可编辑；最多 4 轮工具调用、25s 超时
+- 设置：服务商 / Base URL / 模型 / API Key；Key 只存本机 `localStorage`（`corollary:agent-settings`），可保存与清除；徽标显示「模型 · 模型名」或「规则模式 · 未配置 Key」
+
+### 边界
+
+- 只读：不写数据、不改采纳、不改报告、不触发保存
+- 回答只用工具返回的数据；调用失败（无 Key / HTTP / 网络 / 超时 / 响应异常）一律回落规则模式并标注原因
+- 会话只在内存，刷新即清；发给模型的历史只带最近 6 条文本
+- 浏览器直连受服务商 CORS 约束；默认流程零外部请求
+
+### 工程
+
+- 新增 `src/lib/tools.ts`、`src/lib/rule-agent.ts`、`src/lib/agent.ts`、`src/components/AgentDrawer.tsx`、`src/styles/agent.css`
+- `analysis.ts` 仅导出 `MetricKey` / `Dimension` 并新增 `buildBreakdown`（复用现有 `groupTotals`，不改算法、不改现有输出）
+- 抽屉 `role=dialog aria-modal`、打开焦点入内、Esc / 遮罩关闭、焦点归还触发按钮、背景 `.app-shell` `inert`；`prefers-reduced-motion` 关闭滑入与淡入；≤60rem 全宽
+- `qa.mjs` 新增第 13 段（抽屉语义、规则问答与依据展开、设置保存/清除、报告页入口、遮罩关闭）；`shoot-redesign.mjs` 新增 `08-agent-drawer.png`、`09-agent-settings.png`；无新增 npm 依赖
+
+### 未做（留 0.3.1）
+
+- MCP stdio server、流式输出、长期记忆、自动改写报告、后端代理
+
 ## [0.2.0] — 打磨版（2026-12-20）
 
 主题：不扩产品形态，只补可靠性与口径。默认档（标准）在样例数据上的输出与 0.1.0 完全一致。

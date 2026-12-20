@@ -122,6 +122,37 @@ await shoot('07-loading.png', '/configure', {
   },
 });
 
+// 8. Assistant drawer — a rule-mode answer with its receipt list open.
+await shoot('08-agent-drawer.png', '/workbench', {
+  setup: async (page) => {
+    await page.waitForSelector('.wb-main', { timeout: 6000 });
+    await page.waitForTimeout(500);
+    await page.locator('[data-agent-open]').click();
+    await page.waitForSelector('.agent-drawer', { timeout: 6000 });
+    await page.waitForTimeout(350);
+    await page.locator('[data-agent-input]').fill('哪一周最异常？');
+    await page.locator('[data-agent-send]').click();
+    await page.waitForSelector('[data-agent-message][data-agent-role="assistant"]', { timeout: 6000 });
+    await page.locator('.agent-receipts summary').last().click();
+    await page.waitForTimeout(300);
+  },
+  settleMs: 200,
+});
+
+// 9. Assistant settings — provider presets, editable endpoint and the local-only key notice.
+await shoot('09-agent-settings.png', '/workbench', {
+  setup: async (page) => {
+    await page.waitForSelector('.wb-main', { timeout: 6000 });
+    await page.locator('[data-agent-open]').click();
+    await page.waitForSelector('.agent-drawer', { timeout: 6000 });
+    await page.locator('[data-agent-settings-toggle]').click();
+    await page.waitForSelector('[data-agent-settings]', { timeout: 6000 });
+    await page.locator('[data-agent-api-key]').fill('sk-demo-not-a-real-key');
+    await page.waitForTimeout(250);
+  },
+  settleMs: 200,
+});
+
 await browser.close();
 console.log('console errors', errors.length ? errors : 'none');
 console.log('done');

@@ -1810,6 +1810,185 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 13. In-page assistant: drawer semantics, rule-mode answers with receipts, settings round-trip.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(700);
+  const trigger = page.locator('[data-agent-open]');
+  if ((await trigger.count()) !== 1) failures.push('assistant: workbench has no single [data-agent-open] trigger');
+  const triggerBox = await trigger.boundingBox();
+  if (!triggerBox || triggerBox.height < 44) failures.push('assistant: trigger is smaller than 44px high');
+  await trigger.click();
+  await page.waitForSelector('.agent-drawer');
+  await page.waitForTimeout(300);
+  const opened = await page.evaluate(() => {
+    const drawer = document.querySelector('.agent-drawer');
+    return {
+      role: drawer?.getAttribute('role') ?? null,
+      modal: drawer?.getAttribute('aria-modal') ?? null,
+      labelled: drawer?.getAttribute('aria-labelledby') ?? null,
+      focusInside: Boolean(document.activeElement?.closest('.agent-drawer')),
+      shellInert: document.querySelector('.app-shell')?.hasAttribute('inert') ?? false,
+      mode: document.querySelector('[data-agent-mode]')?.getAttribute('data-agent-mode') ?? null,
+      chips: Array.from(document.querySelectorAll('.agent-chip')).map((node) => node.textContent),
+    };
+  });
+  console.log('assistant open', JSON.stringify(opened));
+  if (opened.role !== 'dialog' || opened.modal !== 'true') failures.push('assistant: drawer is not a modal dialog');
+  if (!opened.labelled) failures.push('assistant: drawer has no aria-labelledby');
+  if (!opened.focusInside) failures.push('assistant: focus did not move into the drawer');
+  if (!opened.shellInert) failures.push('assistant: the page behind the drawer is still focusable');
+  if (opened.mode !== 'rule') failures.push(`assistant: default mode is ${opened.mode} instead of rule`);
+  if (opened.chips.length < 3) failures.push('assistant: empty state is missing suggested questions');
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const closed = await page.evaluate(() => ({
+    drawer: Boolean(document.querySelector('.agent-drawer')),
+    focusOnTrigger: document.activeElement?.hasAttribute('data-agent-open') ?? false,
+    shellInert: document.querySelector('.app-shell')?.hasAttribute('inert') ?? false,
+  }));
+  console.log('assistant closed', JSON.stringify(closed));
+  if (closed.drawer) failures.push('assistant: Escape did not close the drawer');
+  if (!closed.focusOnTrigger) failures.push('assistant: closing did not return focus to the trigger');
+  if (closed.shellInert) failures.push('assistant: the page stayed inert after closing');
+
+  await trigger.click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-input]').fill('哪一周最异常？');
+  await page.locator('[data-agent-send]').click();
+  await page.waitForSelector('[data-agent-message][data-agent-role="assistant"]');
+  await page.waitForTimeout(300);
+  const anomalyAnswer = await page.evaluate(() => {
+    const nodes = document.querySelectorAll('[data-agent-message][data-agent-role="assistant"]');
+    const last = nodes[nodes.length - 1];
+    return {
+      text: last?.querySelector('.agent-answer-text')?.textContent ?? '',
+      fallback: last?.querySelector('[data-agent-fallback]')?.getAttribute('data-agent-fallback') ?? null,
+      receipts: last?.querySelector('[data-agent-receipts]')?.textContent ?? '',
+      inputValue: document.querySelector('[data-agent-input]')?.value ?? null,
+    };
+  });
+  console.log(
+    'assistant anomaly',
+    JSON.stringify({
+      text: anomalyAnswer.text,
+      fallback: anomalyAnswer.fallback,
+      receipts: anomalyAnswer.receipts.slice(0, 140),
+    }),
+  );
+  if (!anomalyAnswer.text.includes('门槛') || !anomalyAnswer.text.includes('5')) {
+    failures.push(`assistant: anomaly answer does not state the 5-point bar (${anomalyAnswer.text})`);
+  }
+  if (!anomalyAnswer.receipts.includes('find_anomaly')) {
+    failures.push('assistant: anomaly answer has no find_anomaly receipt');
+  }
+  if (anomalyAnswer.fallback !== 'no-key') {
+    failures.push(`assistant: rule-mode answer should note no-key, got ${anomalyAnswer.fallback}`);
+  }
+  if (anomalyAnswer.inputValue !== '') failures.push('assistant: the composer was not cleared after sending');
+  await page.locator('[data-agent-receipts] summary').last().click();
+  await page.waitForTimeout(150);
+  const expanded = await page.evaluate(
+    () => document.querySelector('[data-agent-receipts]')?.hasAttribute('open') ?? false,
+  );
+  if (!expanded) failures.push('assistant: the receipt list did not expand');
+
+  await page.locator('[data-agent-input]').fill('渠道结构有什么变化？');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-agent-message][data-agent-role="assistant"]').length >= 2,
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(200);
+  const channelAnswer = await page.evaluate(() => {
+    const nodes = document.querySelectorAll('[data-agent-message][data-agent-role="assistant"]');
+    const last = nodes[nodes.length - 1];
+    return {
+      text: last?.querySelector('.agent-answer-text')?.textContent ?? '',
+      receipts: last?.querySelector('[data-agent-receipts]')?.textContent ?? '',
+    };
+  });
+  console.log(
+    'assistant channel',
+    JSON.stringify({ text: channelAnswer.text, receipts: channelAnswer.receipts.slice(0, 140) }),
+  );
+  if (!channelAnswer.receipts.includes('breakdown_by')) {
+    failures.push('assistant: channel-mix answer has no breakdown_by receipt');
+  }
+
+  // Settings: save a fake key, check storage and badge; clear it and return to rule mode.
+  await page.locator('[data-agent-settings-toggle]').click();
+  await page.waitForSelector('[data-agent-settings]');
+  await page.locator('[data-agent-api-key]').fill('sk-qa-fake-key');
+  await page.locator('[data-agent-save]').click();
+  await page.waitForTimeout(200);
+  const savedSettings = await page.evaluate(() => ({
+    storage: window.localStorage.getItem('corollary:agent-settings'),
+    mode: document.querySelector('[data-agent-mode]')?.getAttribute('data-agent-mode') ?? null,
+    badge: document.querySelector('[data-agent-mode]')?.textContent ?? '',
+  }));
+  console.log('assistant settings saved', JSON.stringify(savedSettings));
+  if (!savedSettings.storage?.includes('sk-qa-fake-key')) {
+    failures.push('assistant: saved settings did not store the key in corollary:agent-settings');
+  }
+  if (savedSettings.mode !== 'model') {
+    failures.push(`assistant: saving a key did not switch the badge to model (${savedSettings.mode})`);
+  }
+
+  await page.locator('[data-agent-clear]').click();
+  await page.waitForTimeout(200);
+  const clearedSettings = await page.evaluate(() => ({
+    mode: document.querySelector('[data-agent-mode]')?.getAttribute('data-agent-mode') ?? null,
+    badge: document.querySelector('[data-agent-mode]')?.textContent ?? '',
+    storage: window.localStorage.getItem('corollary:agent-settings'),
+  }));
+  console.log('assistant settings cleared', JSON.stringify(clearedSettings));
+  if (clearedSettings.mode !== 'rule') {
+    failures.push('assistant: clearing the key did not return the badge to rule mode');
+  }
+  if (clearedSettings.storage?.includes('sk-qa-fake-key')) {
+    failures.push('assistant: clearing the key left it in localStorage');
+  }
+
+  // The drawer also opens from the report page and keeps the conversation.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.report-stage');
+  await page.waitForTimeout(500);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.waitForTimeout(250);
+  const reportOpen = await page.evaluate(() => ({
+    drawer: Boolean(document.querySelector('.agent-drawer')),
+    focusInside: Boolean(document.activeElement?.closest('.agent-drawer')),
+    keptMessages: document.querySelectorAll('[data-agent-message]').length,
+  }));
+  console.log('assistant on report', JSON.stringify(reportOpen));
+  if (!reportOpen.drawer || !reportOpen.focusInside) {
+    failures.push('assistant: report page trigger did not open the drawer');
+  }
+  if (reportOpen.keptMessages < 4) failures.push('assistant: closing and reopening lost the conversation');
+
+  await page.locator('[data-agent-scrim]').click({ position: { x: 20, y: 20 } });
+  await page.waitForTimeout(250);
+  const scrimClosed = await page.evaluate(() => ({
+    drawer: Boolean(document.querySelector('.agent-drawer')),
+    focusOnTrigger: document.activeElement?.hasAttribute('data-agent-open') ?? false,
+  }));
+  if (scrimClosed.drawer) failures.push('assistant: clicking the scrim did not close the drawer');
+  if (!scrimClosed.focusOnTrigger) {
+    failures.push('assistant: closing via the scrim did not return focus to the trigger');
+  }
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

@@ -6,10 +6,10 @@
 
 **线上版本**
 
-- 当前版本 v0.2.0：<https://corollary-mingxi-v02.app.workbuddy.host/?sharecode=NA6RIQYXZ3>
+- 当前版本 v0.3.0（覆盖原 v0.2.0 链接）：<https://corollary-mingxi-v02.app.workbuddy.host/?sharecode=NA6RIQYXZ3>
 - 上一版 v0.1.0（保留对照）：<https://corollary-mingxi.app.workbuddy.host/?sharecode=6RENE2CMAE>
 
-> 产品研究原型，内置合成样本。全部计算在浏览器内完成，不依赖后端、账号或外部大模型 API；上传的 CSV 只留在本机浏览器。
+> 产品研究原型，内置合成样本。全部计算在浏览器内完成，不依赖后端或账号；默认不发任何外部请求。可选接入 OpenAI 兼容模型（Key 只保存在本机浏览器，请求从浏览器直连你选择的端点），无 Key、离线或调用失败时自动回退本地规则模式。上传的 CSV 只留在本机浏览器。
 
 ## 它是什么
 
@@ -19,8 +19,8 @@
 |---|---|
 | `#/` 首页 | 一句话定位 + 三个入口（用样例开始 / 直接看预填报告 / 上传自己的 CSV） |
 | `#/configure` 配置分析 | 四步：对比时间 → 分析问题 → 证据详略 → 报告样式；可调异常判定门槛；右侧实时预览 |
-| `#/workbench` 工作台 | 五类洞察（趋势、拆解变化、异常、结构、效率）逐条核对：发现、证据、不能证明什么、下一步查什么；「核对这个数字」展开口径与公式；决定哪些加入报告 |
-| `#/report` 报告 | 只含已加入的发现；可手改标题与导语并明确标出「已由你改写」；复制周会摘要、导出 `.md`、打印 |
+| `#/workbench` 工作台 | 五类洞察（趋势、拆解变化、异常、结构、效率）逐条核对：发现、证据、不能证明什么、下一步查什么；「核对这个数字」展开口径与公式；决定哪些加入报告；右上角「问一句」打开只读助手抽屉 |
+| `#/report` 报告 | 只含已加入的发现；可手改标题与导语并明确标出「已由你改写」；复制周会摘要、导出 `.md`、打印；右上角同样可打开助手抽屉 |
 | `#/guide` 使用指南 | 七步用法 + 六张带标注的界面截图 + 术语表 |
 | `#/case-study` 产品案例 | 目标用户、取舍、验证计划与边界说明 |
 
@@ -32,6 +32,17 @@
 - **动效**：开场路径、多层视差、滚动柔焦、吸顶磨砂导航、粒子思考球（Three.js 动态导入 + CSS 回退）；`prefers-reduced-motion` 全部降级。
 - **字体本地化**：Manrope（界面）、Atkinson Hyperlegible Mono（读数与元信息）、Noto Sans SC 子集，全部随包离线可用。
 - **图标**：Phosphor Icons 一套，全站无 emoji 图标。
+
+## v0.3.0 Agent 版做了什么
+
+- 页面内助手「问一句 / Ask」：工作台与报告页头部打开右侧抽屉；回答下方「依据 · N 条」可展开，逐条列出用到的工具名、参数与摘要
+- 只读工具层 6 个工具：数据概况、周期总览、按内容类型 / 渠道 / 话题拆分、异常周检查、现有发现、指标口径与公式；数字全部取自页面同一份 `Analysis`，不另写算法
+- 规则模式：无 Key、离线或模型调用失败时用确定性意图路由回答（同问题同答案）；中英双语示例问题
+- 模型模式（可选）：OpenAI 兼容 `/chat/completions` + function calling；预设智谱 GLM-4-Flash、Google Gemini、Groq、OpenRouter、Ollama（本地）与自定义；Base URL 与模型可编辑；最多 4 轮工具调用、25s 超时；任何失败自动回落规则模式并标注原因
+- 只读边界：不写数据、不改采纳、不改报告、不触发保存；会话只在内存，刷新即清
+- 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,260.6 kB（gzip 946.3 kB）
+
+完整决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)。
 
 ## v0.2.0 打磨版做了什么
 
@@ -60,9 +71,9 @@ pnpm preview
 
 ```bash
 ./node_modules/.bin/tsc --noEmit
-node scripts/qa.mjs               # 离线基线、配置流程、上传与导入问题、存储、焦点触达、导出、灵敏度联动、打印、响应式
+node scripts/qa.mjs               # 离线基线、配置流程、上传与导入问题、存储、焦点触达、导出、灵敏度联动、打印、响应式、助手抽屉
 node scripts/qa-p0.mjs            # 首页入口、示例核对、工作台与报告状态
-node scripts/shoot-redesign.mjs   # 六页截图 → shots/redesign/
+node scripts/shoot-redesign.mjs   # 六页 + 抽屉截图 → shots/redesign/
 ```
 
 `qa.mjs` 全程断言 console error 为 0、外部请求为 0（单文件离线可用）。
@@ -72,18 +83,19 @@ node scripts/shoot-redesign.mjs   # 六页截图 → shots/redesign/
 ```
 src/
   components/   页面与功能组件（Home / Configurator / Workbench / Report / Guide / CaseStudy …）
-  lib/          确定性分析引擎（analysis.ts）、数据集解析（dataset.ts）、请求模型（configurator.ts）、持久化、i18n
-  styles/       Token 与各页面样式（global.css 为 :root 入口）
+  lib/          确定性分析引擎（analysis.ts）、只读工具层（tools.ts）、规则问答（rule-agent.ts）、模型接入（agent.ts）、数据集解析（dataset.ts）、请求模型（configurator.ts）、持久化、i18n
+  styles/       Token 与各页面样式（global.css 为 :root 入口，agent.css 为助手抽屉）
   assets/       本地字体与指南图片
 docs/
   design/       design-tokens.{json,css}、aqua-glass-design.md、page-prompts.md
-  decisions/    ADR-001 架构、ADR-002 异常门槛、OPEN-DECISIONS
+  decisions/    ADR-001 架构、ADR-002 异常门槛、ADR-003 Agent 工具层、OPEN-DECISIONS
 scripts/        qa / qa-p0 / 截图 / 字体与指南图生成脚本
 data/           合成样本 CSV 与样例分析
 ```
 
 ## 素材与依赖
 
-- Three.js（粒子球）、GSAP + ScrollTrigger（滚动动效）、React 19 + Vite + TypeScript
+- Three.js（粒子球）、GSAP + ScrollTrigger（滚动动效）、React 19 + Vite + TypeScript、Phosphor Icons
+- 模型接入为原生 `fetch` 直连 OpenAI 兼容端点，无新增 npm 依赖；无 Key 时全部功能离线可用
 - 字体：Manrope、Atkinson Hyperlegible Mono、Noto Sans SC 子集（均本地打包）
 - 指南截图来自本项目自身界面；项目不包含个人信息与账号系统
