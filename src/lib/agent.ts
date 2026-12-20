@@ -352,6 +352,12 @@ export async function askAgent(
   } catch (error) {
     if (error instanceof AgentError && error.code === 'aborted') throw error;
     if (signal?.aborted) throw new AgentError('aborted', 'Request aborted.');
-    return { ...answerWithRules(question, ctx), mode: 'rule', fallbackReason: 'error' };
+    const detail = error instanceof Error && error.message ? error.message : undefined;
+    return {
+      ...answerWithRules(question, ctx),
+      mode: 'rule',
+      fallbackReason: 'error',
+      fallbackDetail: detail,
+    };
   }
 }

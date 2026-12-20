@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AgentDrawer from './components/AgentDrawer';
 import Configurator from './components/Configurator';
 import CaseStudy from './components/CaseStudy';
 import Guide from './components/Guide';
@@ -11,7 +12,10 @@ import {
   defaultRequest,
   resolveWindowId,
   type AnalysisRequest,
+  type AnomalySensitivity,
+  type WindowId,
 } from './lib/configurator';
+import type { ToolContext } from './lib/tools';
 import { sampleDataset, type Dataset } from './lib/dataset';
 import {
   clearSavedSession,
@@ -54,6 +58,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     }
   });
   const [storageFailed, setStorageFailed] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   // The first render keeps the browser's own focus (deep link / reload); every
   // later route change hands focus to the new page's <main>.
   const routeSettled = useRef(false);
@@ -71,6 +76,24 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     () => buildReportCopyWithAdopted(analysis, adopted),
     [adopted, analysis],
   );
+  // The assistant reads the same analysis the page shows; `build` lets a tool
+  // ask for another compare window or anomaly bar without touching page state.
+  const buildAgentAnalysis = useCallback(
+    (overrides: { windowId?: WindowId; sensitivity?: AnomalySensitivity }) =>
+      buildAnalysis({
+        windowId: resolveWindowId(dataset.weeks.length, overrides.windowId ?? request.windowId),
+        skills: request.skills,
+        dataset,
+        anomalySensitivity: overrides.sensitivity ?? request.anomalySensitivity,
+      }),
+    [dataset, request.windowId, request.skills, request.anomalySensitivity],
+  );
+  const agentCtx = useMemo<ToolContext>(
+    () => ({ dataset, request, analysis, lang, build: buildAgentAnalysis }),
+    [dataset, request, analysis, lang, buildAgentAnalysis],
+  );
+  const openAgent = useCallback(() => setAgentOpen(true), []);
+  const closeAgent = useCallback(() => setAgentOpen(false), []);
 
   const startSample = async (preset: boolean) => {
     const sampleAnalysis = buildAnalysis({
@@ -157,6 +180,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   useEffect(() => {
     document.documentElement.dataset.route = route;
+    setAgentOpen(false);
   }, [route]);
 
   useEffect(() => {
@@ -220,54 +244,63 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   return (
     <>
-      <div className="ambient" aria-hidden="true">
-        <span className="ambient-orb ambient-orb--lime" />
-        <span className="ambient-orb ambient-orb--sand" />
-        <span className="ambient-orb ambient-orb--sage" />
+      <div
+        className="app-shell"
+        inert={agentOpen ? true : undefined}
+        aria-hidden={agentOpen ? true : undefined}
+      >
+        <div className="ambient" aria-hidden="true">
+          <span className="ambient-orb ambient-orb--lime" />
+          <span className="ambient-orb ambient-orb--sand" />
+          <span className="ambient-orb ambient-orb--sage" />
+        </div>
+        <a className="skip-link" href="#main-content">
+          {t(lang, 'Skip to content', '跳到主要内容')}
+        </a>
+        {route === 'home' && (
+          <Home
+            onStartSample={() => void startSample(false)}
+            onStartPrefilled={() => void startSample(true)}
+            onStartUpload={startUpload}
+          />
+        )}
+        {route === 'configure' && (
+          <Configurator
+            initialRequest={configuringSample ? defaultRequest : request}
+            initialDataset={configuringSample ? sampleDataset : dataset}
+            onFinish={finishConfigurator}
+            uploadLost={!configuringSample && uploadLost}
+          />
+        )}
+        {route === 'workbench' && (
+          <Workbench
+            adopted={adopted}
+            setAdopted={setAdopted}
+            request={request}
+            analysis={analysis}
+            reportCopy={reportCopy}
+            presetSelection={demoPreset}
+            onSelectionTouched={() => setDemoPreset(false)}
+            onOpenAgent={openAgent}
+            dataset={dataset}
+            storageNotice={storageNotice}
+          />
+        )}
+        {route === 'report' && (
+          <Report
+            adopted={adopted}
+            request={request}
+            analysis={analysis}
+            reportCopy={reportCopy}
+            presetSelection={demoPreset}
+            onOpenAgent={openAgent}
+            storageNotice={storageNotice}
+          />
+        )}
+        {route === 'guide' && <Guide />}
+        {route === 'case-study' && <CaseStudy />}
       </div>
-      <a className="skip-link" href="#main-content">
-        {t(lang, 'Skip to content', '跳到主要内容')}
-      </a>
-      {route === 'home' && (
-        <Home
-          onStartSample={() => void startSample(false)}
-          onStartPrefilled={() => void startSample(true)}
-          onStartUpload={startUpload}
-        />
-      )}
-      {route === 'configure' && (
-        <Configurator
-          initialRequest={configuringSample ? defaultRequest : request}
-          initialDataset={configuringSample ? sampleDataset : dataset}
-          onFinish={finishConfigurator}
-          uploadLost={!configuringSample && uploadLost}
-        />
-      )}
-      {route === 'workbench' && (
-        <Workbench
-          adopted={adopted}
-          setAdopted={setAdopted}
-          request={request}
-          analysis={analysis}
-          reportCopy={reportCopy}
-          presetSelection={demoPreset}
-          onSelectionTouched={() => setDemoPreset(false)}
-          dataset={dataset}
-          storageNotice={storageNotice}
-        />
-      )}
-      {route === 'report' && (
-        <Report
-          adopted={adopted}
-          request={request}
-          analysis={analysis}
-          reportCopy={reportCopy}
-          presetSelection={demoPreset}
-          storageNotice={storageNotice}
-        />
-      )}
-      {route === 'guide' && <Guide />}
-      {route === 'case-study' && <CaseStudy />}
+      <AgentDrawer open={agentOpen} onClose={closeAgent} ctx={agentCtx} lang={lang} />
     </>
   );
 }

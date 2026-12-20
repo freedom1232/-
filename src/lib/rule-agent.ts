@@ -8,6 +8,8 @@ export type AgentAnswer = {
   receipts: ToolReceipt[];
   mode: 'model' | 'rule';
   fallbackReason?: 'no-key' | 'error';
+  /** Short, already-human-readable reason shown next to `fallbackReason: 'error'`. */
+  fallbackDetail?: string;
 };
 
 type PlannedCall = { name: ToolName; args: Record<string, unknown> };

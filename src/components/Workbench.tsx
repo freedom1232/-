@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { ArrowRight, Check } from '@phosphor-icons/react';
+import { ArrowRight, ChatCircleDots, Check } from '@phosphor-icons/react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
 import InsightAudit from './InsightAudit';
@@ -34,6 +34,7 @@ type WorkbenchProps = {
   dataset: Dataset;
   presetSelection: boolean;
   onSelectionTouched: () => void;
+  onOpenAgent: () => void;
   storageNotice?: StorageNoticeKind | null;
 };
 
@@ -236,6 +237,7 @@ export default function Workbench({
   dataset,
   presetSelection,
   onSelectionTouched,
+  onOpenAgent,
   storageNotice = null,
 }: WorkbenchProps) {
   const { lang } = useLanguage();
@@ -315,6 +317,17 @@ export default function Workbench({
               ? t(lang, 'Prototype · fixed sample', '原型 · 固定样本')
               : t(lang, 'Prototype · uploaded CSV', '原型 · 上传文件')}
           </span>
+          <button
+            type="button"
+            className="agent-open"
+            data-agent-open
+            aria-haspopup="dialog"
+            aria-label={t(lang, 'Ask the assistant', '问一句')}
+            onClick={onOpenAgent}
+          >
+            <ChatCircleDots size={16} aria-hidden="true" />
+            <span className="agent-open-label">{t(lang, 'Ask', '问一句')}</span>
+          </button>
           <a className="wb-top-config" href="#/configure">
             {t(lang, 'Configure', '配置')}
           </a>

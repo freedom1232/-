@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChatCircleDots } from '@phosphor-icons/react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
 import LanguageToggle from './LanguageToggle';
@@ -28,6 +29,7 @@ type ReportProps = {
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
   presetSelection: boolean;
+  onOpenAgent: () => void;
   storageNotice?: StorageNoticeKind | null;
 };
 
@@ -79,6 +81,7 @@ export default function Report({
   analysis,
   reportCopy,
   presetSelection,
+  onOpenAgent,
   storageNotice = null,
 }: ReportProps) {
   const { lang } = useLanguage();
@@ -342,6 +345,17 @@ export default function Report({
           <a className="report-back" href="#/workbench">
             {t(lang, '← Workbench', '← 工作台')}
           </a>
+          <button
+            type="button"
+            className="agent-open"
+            data-agent-open
+            aria-haspopup="dialog"
+            aria-label={t(lang, 'Ask the assistant', '问一句')}
+            onClick={onOpenAgent}
+          >
+            <ChatCircleDots size={16} aria-hidden="true" />
+            <span className="agent-open-label">{t(lang, 'Ask', '问一句')}</span>
+          </button>
           <a className="report-guide-link" href="#/guide">
             {t(lang, 'How to use', '怎么用')}
           </a>
