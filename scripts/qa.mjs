@@ -355,6 +355,20 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     failures.push('configurator finish did not open the workbench');
   }
   if (!page.url().endsWith('#/workbench')) failures.push('configurator finish landed on the wrong route');
+  // The KPI figures animate up to their final strings; wait for every count-up to
+  // land before the values are read (the copy assertions below are unchanged).
+  try {
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('.kpi-value')).every(
+          (node) => node.querySelector('[data-countup-done="true"]') !== null,
+        ),
+      null,
+      { timeout: 6000 },
+    );
+  } catch {
+    failures.push('workbench: KPI count-up did not finish before the values were read');
+  }
   const configured = await page.evaluate(() => ({
     windowId: document.querySelector('.wb')?.getAttribute('data-window'),
     evidenceMode: document.querySelector('.wb')?.getAttribute('data-evidence-mode'),
@@ -1150,6 +1164,8 @@ for (const [label, width, height] of [
       return { background: computed.backgroundColor, color: computed.color, display: computed.display };
     };
     const facts = document.querySelector('.paper-facts');
+    const titleNode = document.querySelector('.paper-title');
+    const titlePiece = document.querySelector('.paper-title .split-char');
     return {
       facts: style('.paper-facts'),
       dd: style('.paper-facts dd'),
@@ -1161,6 +1177,9 @@ for (const [label, width, height] of [
       topbar: style('.report-topbar'),
       toolbar: style('.report-toolbar'),
       paperBg: style('.report-paper'),
+      titleText: titleNode?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      titleOpacity: titlePiece ? getComputedStyle(titlePiece).opacity : null,
+      titleTransform: titlePiece ? getComputedStyle(titlePiece).transform : null,
     };
   });
   console.log('print styles', JSON.stringify(printStyles));
@@ -1188,6 +1207,16 @@ for (const [label, width, height] of [
   if (printStyles.toolbar?.display !== 'none') failures.push('print styles: report toolbar is still printed');
   if (printStyles.paperBg?.background !== 'rgb(255, 255, 255)') {
     failures.push(`print styles: paper background is not white (${printStyles.paperBg?.background})`);
+  }
+  // React Bits SplitText: the cover title must print whole, with no residual
+  // transform / opacity from the character rise.
+  if (printStyles.titleText !== '阅读率在退潮，搜索在增长。') {
+    failures.push(`print styles: report title text is incomplete (${printStyles.titleText})`);
+  }
+  if (printStyles.titleOpacity !== '1' || printStyles.titleTransform !== 'none') {
+    failures.push(
+      `print styles: report title still carries motion styles (opacity ${printStyles.titleOpacity}, transform ${printStyles.titleTransform})`,
+    );
   }
   try {
     await page.pdf({ path: path.join(outDir, 'print-report.pdf'), format: 'A4', printBackground: false });
@@ -1985,6 +2014,307 @@ for (const [label, width, height] of [
   if (scrimClosed.drawer) failures.push('assistant: clicking the scrim did not close the drawer');
   if (!scrimClosed.focusOnTrigger) {
     failures.push('assistant: closing via the scrim did not return focus to the trigger');
+  }
+  await context.close();
+}
+
+// 14. React Bits components (BlurText, ScrollReveal, CountUp, SpotlightCard, Magnet,
+//     GlassSurface, AnimatedList, SplitText, RotatingText): text stays whole, the
+//     entries keep their button semantics, and every surface settles to a static
+//     final state under reduced motion.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  try {
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.home-claim')?.getAttribute('data-bit-state') === 'done' &&
+        document.querySelectorAll('[data-countup-done="true"]').length >= 1,
+      null,
+      { timeout: 8000 },
+    );
+  } catch {
+    failures.push('bits: home claim / reading count-up did not settle in time');
+  }
+  const bitsHome = await page.evaluate(() => {
+    const claim = document.querySelector('.home-claim');
+    const support = document.querySelector('.home-claim-support');
+    const reading = document.querySelector('.reading');
+    const glass = document.querySelector('[data-bit-glass]');
+    const magnet = document.querySelector('.entry-magnet');
+    return {
+      claim: claim?.textContent?.trim() ?? '',
+      claimTag: claim?.tagName ?? null,
+      claimPieces: document.querySelectorAll('.home-claim .bit-blur__piece').length,
+      claimState: claim?.getAttribute('data-bit-state') ?? null,
+      support: support?.textContent?.trim() ?? '',
+      supportState: support?.getAttribute('data-bit-scroll-reveal') ? support.getAttribute('data-bit-state') : null,
+      readingTag: reading?.tagName ?? null,
+      readingText: document.querySelector('.reading-value')?.textContent?.trim() ?? '',
+      readingDone: document.querySelectorAll('.reading-value [data-countup-done="true"]').length,
+      glassMounted: Boolean(glass),
+      glassBackdrop: glass ? getComputedStyle(glass).backdropFilter : null,
+      spotlights: document.querySelectorAll('.home-entries .spotlight-card').length,
+      spotlightLightPointer: getComputedStyle(
+        document.querySelector('.home-entries .spotlight-card__light') ?? document.body,
+      ).pointerEvents,
+      entries: document.querySelectorAll('.home-entries .entry').length,
+      primaryTag: document.querySelector('.entry--primary')?.tagName ?? null,
+      primaryText: document.querySelector('.entry--primary')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      magnet: Boolean(magnet),
+      magnetHoldsPrimary: Boolean(magnet?.querySelector('.entry--primary')),
+      magnetTabIndex: magnet?.getAttribute('tabindex') ?? null,
+    };
+  });
+  console.log('bits home', JSON.stringify(bitsHome));
+  if (bitsHome.claim !== '给内容运营做周报的分析工具') {
+    failures.push(`bits: home claim text changed (${bitsHome.claim})`);
+  }
+  if (bitsHome.claimTag !== 'H1' || bitsHome.claimPieces < 2) {
+    failures.push('bits: home claim is not the split BlurText heading');
+  }
+  if (bitsHome.claimState !== 'done') failures.push('bits: BlurText never settled to its final state');
+  if (bitsHome.support !== '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。') {
+    failures.push(`bits: home support text changed (${bitsHome.support})`);
+  }
+  if (bitsHome.readingTag !== 'ARTICLE') failures.push('bits: reading block is no longer an article');
+  if (bitsHome.readingText !== '32.7% 阅读率' || bitsHome.readingDone !== 1) {
+    failures.push(`bits: reading count-up did not land on 32.7% (${bitsHome.readingText})`);
+  }
+  if (!bitsHome.glassMounted || !bitsHome.glassBackdrop?.includes('url(')) {
+    failures.push(`bits: reading card is not mounted on GlassSurface (${bitsHome.glassBackdrop})`);
+  }
+  if (bitsHome.spotlights !== 3) failures.push(`bits: expected three spotlight entries, found ${bitsHome.spotlights}`);
+  if (bitsHome.spotlightLightPointer !== 'none') {
+    failures.push('bits: spotlight layer intercepts pointer events');
+  }
+  if (bitsHome.entries !== 3 || bitsHome.primaryTag !== 'BUTTON' || !bitsHome.primaryText.includes('用样例数据开始')) {
+    failures.push('bits: entries lost their button semantics or labels');
+  }
+  if (!bitsHome.magnet || !bitsHome.magnetHoldsPrimary || bitsHome.magnetTabIndex !== null) {
+    failures.push('bits: magnet wrapper changed focus order or lost the primary entry');
+  }
+
+  await page.locator('.entry--primary').hover();
+  await page.waitForTimeout(520);
+  const bitsHover = await page.evaluate(() => {
+    const card = document.querySelector('.entry-shell');
+    return {
+      spotlight: card?.getAttribute('data-spotlight') ?? null,
+      lightOpacity: Number(card?.querySelector('.spotlight-card__light')?.style.opacity ?? '0'),
+      spotX: card?.style.getPropertyValue('--bit-spot-x') ?? '',
+    };
+  });
+  console.log('bits hover', JSON.stringify(bitsHover));
+  if (bitsHover.spotlight !== 'on' || !(bitsHover.lightOpacity > 0.05) || !bitsHover.spotX) {
+    failures.push('bits: spotlight did not follow the pointer on the entry card');
+  }
+
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  try {
+    await page.waitForFunction(
+      () => document.querySelectorAll('.kpi-value [data-countup-done="true"]').length === 4,
+      null,
+      { timeout: 7000 },
+    );
+  } catch {
+    failures.push('bits: workbench KPI count-ups did not finish');
+  }
+  await page.locator('.insight').first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900);
+  const bitsWorkbench = await page.evaluate(() => {
+    const items = Array.from(document.querySelectorAll('.insight-list .bit-list__item'));
+    const first = document.querySelector('.insight');
+    return {
+      kpis: Array.from(document.querySelectorAll('.kpi-value')).map((node) => node.textContent?.trim() ?? ''),
+      items: items.length,
+      states: items.map((node) => node.getAttribute('data-state')),
+      insights: document.querySelectorAll('.insight').length,
+      firstOpacity: first ? getComputedStyle(first.parentElement ?? first).opacity : null,
+    };
+  });
+  console.log('bits workbench', JSON.stringify(bitsWorkbench));
+  if (!bitsWorkbench.kpis.includes('680.1万') || !bitsWorkbench.kpis.includes('¥2.59')) {
+    failures.push(`bits: workbench KPI figures changed (${bitsWorkbench.kpis.join(', ')})`);
+  }
+  if (bitsWorkbench.items !== 5 || bitsWorkbench.insights !== 5) {
+    failures.push('bits: animated findings list lost an insight');
+  }
+  if (bitsWorkbench.states[0] !== 'in' || bitsWorkbench.firstOpacity !== '1') {
+    failures.push('bits: first finding did not reveal after scrolling into view');
+  }
+  const countBefore = await page.locator('.wb-report-count').innerText();
+  await page.locator('.audit-button').first().click();
+  await page.waitForTimeout(260);
+  const auditState = await page.evaluate(() => {
+    const panel = document.querySelector('.insight-audit');
+    return {
+      open: panel?.classList.contains('is-open') ?? false,
+      expanded: document.querySelector('.audit-button')?.getAttribute('aria-expanded') ?? null,
+      rows: panel?.querySelectorAll('.audit-grid > div').length ?? 0,
+    };
+  });
+  if (!auditState.open || auditState.expanded !== 'true' || auditState.rows < 1) {
+    failures.push(`bits: audit panel no longer opens inside the animated list (${JSON.stringify(auditState)})`);
+  }
+  await page.locator('.adopt-button').first().click();
+  await page.waitForTimeout(200);
+  const countAfter = await page.locator('.wb-report-count').innerText();
+  if (Number(countAfter) !== Number(countBefore) - 1) {
+    failures.push(`bits: adopt toggle inside the animated list did not update the count (${countBefore} -> ${countAfter})`);
+  }
+  // The report title is derived from the adopted set, so compare the report
+  // cover against the workbench peek instead of a hard-coded sentence.
+  const expectedTitle = (await page.locator('.report-peek-title').innerText()).replace(/\s+/g, ' ').trim();
+
+  await page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await page.waitForSelector('.paper-title', { timeout: 8000 });
+  await page.waitForTimeout(1600);
+  const bitsReport = await page.evaluate(() => {
+    const title = document.querySelector('.paper-title');
+    const chars = Array.from(document.querySelectorAll('.paper-title .split-char'));
+    const last = chars[chars.length - 1];
+    return {
+      tag: title?.tagName ?? null,
+      text: title?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      chars: chars.length,
+      lastOpacity: last ? getComputedStyle(last).opacity : null,
+      lastTransform: last ? getComputedStyle(last).transform : null,
+      height: title ? Math.round(title.getBoundingClientRect().height) : 0,
+    };
+  });
+  console.log('bits report', JSON.stringify(bitsReport));
+  if (bitsReport.tag !== 'H1' || !expectedTitle || bitsReport.text !== expectedTitle) {
+    failures.push(`bits: report title text changed (${bitsReport.text} vs ${expectedTitle})`);
+  }
+  if (bitsReport.chars < 6) failures.push('bits: report title was not split by SplitText');
+  if (bitsReport.lastOpacity !== '1' || bitsReport.lastTransform !== 'none') {
+    failures.push('bits: report title characters did not settle');
+  }
+  if (bitsReport.height < 20) failures.push('bits: report title has no layout height');
+
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.waitForTimeout(200);
+  const editing = await page.evaluate(() => ({
+    input: Boolean(document.querySelector('.paper-title-input')),
+    title: Boolean(document.querySelector('.paper-title')),
+  }));
+  await page.getByRole('button', { name: '完成', exact: true }).click();
+  await page.waitForTimeout(600);
+  const afterEdit = await page.evaluate(() => ({
+    title: document.querySelector('.paper-title')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    chars: document.querySelectorAll('.paper-title .split-char').length,
+  }));
+  if (!editing.input || editing.title) failures.push('bits: editing the title did not swap SplitText for the textarea');
+  if (afterEdit.title !== expectedTitle || afterEdit.chars < 6) {
+    failures.push(`bits: SplitText did not rebuild after editing (${afterEdit.title})`);
+  }
+
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main', { timeout: 6000 });
+  await page.waitForTimeout(500);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-empty', { timeout: 4000 });
+  const rotateFirst = await page.evaluate(() => ({
+    text: document.querySelector('.agent-empty [data-bit-rotate]')?.textContent?.trim() ?? '',
+    state: document.querySelector('.agent-empty [data-bit-rotate]')?.getAttribute('data-bit-rotate-state') ?? null,
+    chips: document.querySelectorAll('.agent-empty .agent-chip').length,
+  }));
+  try {
+    await page.waitForFunction(
+      (previous) => (document.querySelector('.agent-empty [data-bit-rotate]')?.textContent?.trim() ?? '') !== previous,
+      rotateFirst.text,
+      { timeout: 5000 },
+    );
+  } catch {
+    failures.push('bits: rotating prompt did not advance');
+  }
+  const rotateNext = await page.evaluate(
+    () => document.querySelector('.agent-empty [data-bit-rotate]')?.textContent?.trim() ?? '',
+  );
+  console.log('bits drawer', JSON.stringify({ rotateFirst, rotateNext }));
+  if (rotateFirst.text !== '哪一周最异常？') {
+    failures.push(`bits: rotating prompt did not start on the first suggestion (${rotateFirst.text})`);
+  }
+  if (rotateFirst.chips !== 4) failures.push(`bits: assistant chips changed (${rotateFirst.chips})`);
+  if (rotateNext === rotateFirst.text) failures.push('bits: rotating prompt stayed on the first question');
+  await context.close();
+}
+
+// 14b. Reduced motion: every bits surface renders its static final state.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  const reducedHome = await page.evaluate(() => {
+    const claim = document.querySelector('.home-claim');
+    const support = document.querySelector('.home-claim-support');
+    const claimPiece = claim?.querySelector('.bit-blur__piece') ?? claim;
+    const supportPiece = support?.querySelector('[data-bit-reveal-piece]') ?? support;
+    return {
+      claim: claim?.textContent?.trim() ?? '',
+      claimOpacity: claimPiece ? getComputedStyle(claimPiece).opacity : null,
+      support: support?.textContent?.trim() ?? '',
+      supportTransform: supportPiece ? getComputedStyle(supportPiece).transform : null,
+      glass: Boolean(document.querySelector('[data-bit-glass]')),
+      readingClass: document.querySelector('.reading')?.getAttribute('class') ?? '',
+      readingText: document.querySelector('.reading-value')?.textContent?.trim() ?? '',
+      readingDone: document.querySelectorAll('.reading-value [data-countup-done="true"]').length,
+    };
+  });
+  console.log('bits reduced home', JSON.stringify(reducedHome));
+  if (
+    reducedHome.claim !== '给内容运营做周报的分析工具' ||
+    reducedHome.support !== '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。'
+  ) {
+    failures.push('bits: reduced-motion home copy is incomplete');
+  }
+  if (reducedHome.claimOpacity !== '1' || reducedHome.supportTransform !== 'none') {
+    failures.push('bits: reduced-motion home still animates');
+  }
+  if (reducedHome.glass) failures.push('bits: GlassSurface mounted under reduced motion instead of the plain glass card');
+  if (reducedHome.readingText !== '32.7% 阅读率' || reducedHome.readingDone !== 1) {
+    failures.push('bits: reduced-motion reading block is not on its final value');
+  }
+
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  const reducedWorkbench = await page.evaluate(() => {
+    const items = Array.from(document.querySelectorAll('.insight-list .bit-list__item'));
+    return {
+      states: items.map((node) => node.getAttribute('data-state')),
+      opacity: items.map((node) => getComputedStyle(node).opacity),
+      transform: items.map((node) => getComputedStyle(node).transform),
+      done: document.querySelectorAll('.kpi-value [data-countup-done="true"]').length,
+      kpis: Array.from(document.querySelectorAll('.kpi-value')).map((node) => node.textContent?.trim() ?? ''),
+    };
+  });
+  console.log('bits reduced workbench', JSON.stringify(reducedWorkbench));
+  if (
+    reducedWorkbench.states.some((state) => state !== 'in') ||
+    reducedWorkbench.opacity.some((value) => value !== '1') ||
+    reducedWorkbench.transform.some((value) => value !== 'none')
+  ) {
+    failures.push('bits: reduced-motion findings list is not static');
+  }
+  if (reducedWorkbench.done !== 4 || reducedWorkbench.kpis.includes('0')) {
+    failures.push('bits: reduced-motion KPI values are not final');
+  }
+
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-empty', { timeout: 4000 });
+  const reducedRotate = await page.evaluate(() => ({
+    text: document.querySelector('.agent-empty [data-bit-rotate]')?.textContent?.trim() ?? '',
+    state: document.querySelector('.agent-empty [data-bit-rotate]')?.getAttribute('data-bit-rotate-state') ?? null,
+  }));
+  await page.waitForTimeout(3100);
+  const reducedRotateLater = await page.evaluate(
+    () => document.querySelector('.agent-empty [data-bit-rotate]')?.textContent?.trim() ?? '',
+  );
+  console.log('bits reduced rotate', JSON.stringify({ reducedRotate, reducedRotateLater }));
+  if (reducedRotate.state !== 'static' || reducedRotateLater !== reducedRotate.text) {
+    failures.push('bits: rotating prompt still moves under reduced motion');
   }
   await context.close();
 }

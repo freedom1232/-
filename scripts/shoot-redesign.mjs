@@ -47,7 +47,19 @@ async function shoot(name, route, { fullPage = false, setup, settleMs = 300 } = 
 }
 
 // 1. Home — the claim, the reading block, the three entries and the flow.
-await shoot('01-home.png', '/', { fullPage: true });
+await shoot('01-home.png', '/', {
+  fullPage: true,
+  settleMs: 600,
+  setup: async (page) => {
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.home-claim')?.getAttribute('data-bit-state') === 'done' &&
+        document.querySelectorAll('[data-countup-done="true"]').length >= 1,
+      null,
+      { timeout: 8000 },
+    );
+  },
+});
 
 // 2. Workbench — the canonical "start with sample" flow (zero selected, audit hint on first insight).
 await shoot('02-workbench.png', '/', {
@@ -59,6 +71,11 @@ await shoot('02-workbench.png', '/', {
       { timeout: 6000 },
     );
     await page.waitForTimeout(600);
+    await page.waitForFunction(
+      () => document.querySelectorAll('.kpi-value [data-countup-done="true"]').length === 4,
+      null,
+      { timeout: 6000 },
+    );
   },
 });
 
@@ -151,6 +168,20 @@ await shoot('09-agent-settings.png', '/workbench', {
     await page.waitForTimeout(250);
   },
   settleMs: 200,
+});
+
+// 10. Home — React Bits surfaces: BlurText settled, spotlight + magnet on the primary entry.
+await shoot('10-home-bits.png', '/', {
+  settleMs: 400,
+  setup: async (page) => {
+    await page.waitForFunction(
+      () => document.querySelector('.home-claim')?.getAttribute('data-bit-state') === 'done',
+      null,
+      { timeout: 8000 },
+    );
+    await page.locator('.entry--primary').hover({ position: { x: 168, y: 36 } });
+    await page.waitForTimeout(700);
+  },
 });
 
 await browser.close();

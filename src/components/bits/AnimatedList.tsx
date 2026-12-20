@@ -68,7 +68,7 @@ export default function AnimatedList<T>({
           if (animateOnce) observer.unobserve(node);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.15 },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
     );
     for (const node of nodes) {
       node.dataset.state = 'below';
