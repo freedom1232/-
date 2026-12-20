@@ -1,0 +1,69 @@
+/* Adapted from DavidHDev/react-bits · RotatingText (MIT + Commons Clause) — see RotatingText.tsx.
+   No palette here: the highlight pill reads --color-accent-soft / --color-accent-ink. */
+
+.bit-rotate {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1.4em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.bit-rotate--highlight {
+  padding: 0.1em 0.48em;
+  border-radius: var(--radius-chip);
+  background: var(--bit-rotate-bg, var(--color-accent-soft));
+  color: var(--bit-rotate-fg, var(--color-accent-ink));
+}
+
+.bit-rotate__text {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: bit-rotate-slide 420ms var(--motion-ease-smooth) both;
+}
+
+.bit-rotate__text[data-effect='fade'] {
+  animation-name: bit-rotate-fade;
+}
+
+@keyframes bit-rotate-slide {
+  from {
+    opacity: 0;
+    transform: translateY(72%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bit-rotate-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit-rotate__text {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .bit-rotate__text {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,28 @@
+/* Adapted from DavidHDev/react-bits · ScrollReveal (MIT + Commons Clause) — see ScrollReveal.tsx.
+   Layout comes from the host class (.home-claim-support); only splitting and print safety live here. */
+
+.bit-scroll-reveal {
+  display: block;
+}
+
+.bit-scroll-reveal__piece {
+  display: inline-block;
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit-scroll-reveal__piece {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+@media print {
+  .bit-scroll-reveal__piece {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    color: inherit !important;
+  }
+}

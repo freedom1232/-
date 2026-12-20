@@ -1,0 +1,31 @@
+/* Adapted from DavidHDev/react-bits · SplitText (MIT + Commons Clause) — see SplitText.tsx.
+   Typography stays with the host class (.paper-title); print restores every split fragment. */
+
+.bit-split {
+  display: block;
+  overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit-split,
+  .bit-split .split-char,
+  .bit-split .split-word,
+  .bit-split .split-line {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+}
+
+@media print {
+  .bit-split,
+  .bit-split .split-char,
+  .bit-split .split-word,
+  .bit-split .split-line {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+}

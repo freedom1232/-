@@ -1,0 +1,18 @@
+/* Adapted from DavidHDev/react-bits · Magnet (MIT + Commons Clause) — see Magnet.tsx.
+   The wrapper is a plain block with no focus stop; the inner box carries the transform. */
+
+.magnet {
+  position: relative;
+  display: inline-block;
+}
+
+.magnet__inner {
+  display: block;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magnet__inner {
+    will-change: auto;
+  }
+}

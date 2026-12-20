@@ -1,0 +1,64 @@
+/* Adapted from DavidHDev/react-bits · AnimatedList (MIT + Commons Clause) — see AnimatedList.tsx.
+   Only the entrance engine lives here: no tiles, no frame, no palette — the list keeps the host's look. */
+
+.bit-list {
+  position: relative;
+  min-width: 0;
+}
+
+.bit-list__item {
+  position: relative;
+}
+
+.bit-list[data-bit-animation='slide'] .bit-list__item,
+.bit-list[data-bit-animation='pop'] .bit-list__item,
+.bit-list[data-bit-animation='fade'] .bit-list__item {
+  transition:
+    transform 620ms var(--motion-ease-smooth),
+    opacity 320ms var(--motion-easing-standard);
+}
+
+.bit-list__item[data-state='below'] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.98);
+}
+
+.bit-list__item[data-state='above'] {
+  opacity: 0;
+  transform: translate3d(0, -28px, 0) scale(0.98);
+}
+
+.bit-list[data-bit-animation='pop'] .bit-list__item[data-state='below'] {
+  transform: translate3d(0, 12px, 0) scale(0.8);
+}
+
+.bit-list[data-bit-animation='pop'] .bit-list__item[data-state='above'] {
+  transform: translate3d(0, -12px, 0) scale(0.8);
+}
+
+.bit-list[data-bit-animation='fade'] .bit-list__item[data-state='below'] {
+  transform: translate3d(0, 4px, 0);
+}
+
+.bit-list[data-bit-animation='fade'] .bit-list__item[data-state='above'] {
+  transform: translate3d(0, -4px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit-list__item,
+  .bit-list__item[data-state] {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@media print {
+  .bit-list__item,
+  .bit-list__item[data-state] {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}

@@ -1,0 +1,63 @@
+/* Adapted from DavidHDev/react-bits · SpotlightCard (MIT + Commons Clause) — see SpotlightCard.tsx.
+   No palette lives here: surface / border / shadow / radius come from --spotlight-card-*
+   overrides owned by the caller, and the glow is mixed from the caller's Token colour. */
+
+.spotlight-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--spotlight-card-radius, var(--radius-card));
+  background-color: var(--spotlight-card-surface, transparent);
+  border: var(--spotlight-card-border, 0 solid transparent);
+  box-shadow: var(--spotlight-card-shadow, none);
+}
+
+.spotlight-card__light,
+.spotlight-card__border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    var(--bit-spot-size, 240px) circle at var(--bit-spot-x, 50%) var(--bit-spot-y, 50%),
+    color-mix(in srgb, var(--bit-spot-color, var(--color-accent-base)) calc(var(--bit-spot-intensity, 0.12) * 100%), transparent)
+      0%,
+    transparent 100%
+  );
+}
+
+.spotlight-card__light {
+  z-index: 2;
+}
+
+.spotlight-card__border {
+  z-index: 3;
+  padding: 1px;
+  background: radial-gradient(
+    var(--bit-spot-size, 240px) circle at var(--bit-spot-x, 50%) var(--bit-spot-y, 50%),
+    color-mix(in srgb, var(--bit-spot-ring-color, var(--color-accent-ink)) calc(var(--bit-spot-edge, 0.3) * 100%), transparent)
+      0%,
+    transparent 80%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-card__light,
+  .spotlight-card__border {
+    display: none;
+  }
+}
+
+@media print {
+  .spotlight-card__light,
+  .spotlight-card__border {
+    display: none !important;
+  }
+}

@@ -1,0 +1,77 @@
+/* Adapted from DavidHDev/react-bits · BlurText (MIT + Commons Clause) — see BlurText.tsx */
+
+.bit-blur {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.bit-blur__piece {
+  display: inline-block;
+  white-space: pre;
+}
+
+.bit-blur[data-bit-state='pending'] .bit-blur__piece {
+  opacity: 0;
+}
+
+.bit-blur[data-bit-state='playing'] .bit-blur__piece {
+  animation-name: bit-blur-in;
+  animation-duration: var(--bit-duration, 550ms);
+  animation-timing-function: var(--motion-ease-smooth);
+  animation-fill-mode: both;
+  will-change: transform, filter, opacity;
+}
+
+.bit-blur[data-effect='zoom'][data-bit-state='playing'] .bit-blur__piece {
+  animation-name: bit-blur-zoom;
+}
+
+@keyframes bit-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--bit-blur, 10px));
+    transform: translateY(var(--bit-from, -18px));
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes bit-blur-zoom {
+  from {
+    opacity: 0;
+    filter: blur(var(--bit-blur, 10px));
+    transform: scale(0.86);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bit-blur__piece,
+  .bit-blur[data-bit-state='pending'] .bit-blur__piece,
+  .bit-blur[data-bit-state='playing'] .bit-blur__piece {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .bit-blur__piece,
+  .bit-blur[data-bit-state='pending'] .bit-blur__piece,
+  .bit-blur[data-bit-state='playing'] .bit-blur__piece {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
