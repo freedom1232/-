@@ -12,7 +12,9 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const errors = [];
 
 async function open(route, viewport = { width: 1440, height: 1000 }) {
-  const context = await browser.newContext({ viewport, locale: 'zh-CN', deviceScaleFactor: 1 });
+  // Layout stays at the 1440 CSS grid; the bitmap is rendered at 0.85× so the
+  // six guide images stay under ~60 KB each while staying legible at 2× display.
+  const context = await browser.newContext({ viewport, locale: 'zh-CN', deviceScaleFactor: 0.72 });
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(`[pageerror] ${error.message}`));
   page.on('console', (message) => {
@@ -62,12 +64,12 @@ async function removeAnnotations(page) {
   await page.evaluate(() => document.querySelector('.__guide-annotations')?.remove());
 }
 
-async function save(page, name) {
+async function save(page, name, quality = 62) {
   await page.waitForTimeout(250);
   await page.screenshot({
     path: path.join(outDir, name),
     type: 'jpeg',
-    quality: 86,
+    quality,
     fullPage: false,
   });
   console.log('saved', name);
@@ -136,7 +138,7 @@ async function save(page, name) {
     { number: 4, selector: '.report-peek' },
     { number: 5, selector: '.wb-top-report' },
   ]);
-  await save(page, 'guide-workbench.jpg');
+  await save(page, 'guide-workbench.jpg', 54);
   await context.close();
 }
 

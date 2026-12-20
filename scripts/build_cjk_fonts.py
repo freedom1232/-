@@ -3,8 +3,9 @@
 The app's Chinese copy is fixed for the design draft (user-uploaded content
 will fall back to system fonts). We collect every non-ASCII character that
 appears in the rendered source, ask Google Fonts for a variable-weight subset
-of Noto Sans SC and Noto Serif SC, and emit @font-face rules that point at
-local woff2 files. The production build inlines these assets.
+of Noto Sans SC and emit @font-face rules that point at local woff2 files. The
+production build inlines these assets. Only the sans family is shipped: the
+serif subset is no longer referenced by any stylesheet.
 
 Run this again whenever UI copy changes.
 """
@@ -73,7 +74,6 @@ def main() -> None:
 
     families = [
         ("Noto Sans SC", "100..900", "noto-sans-sc-subset.woff2", "Noto Sans SC", "100 900"),
-        ("Noto Serif SC", "200..900", "noto-serif-sc-subset.woff2", "Noto Serif SC", "200 900"),
     ]
 
     rules: list[str] = []
