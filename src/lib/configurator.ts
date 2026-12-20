@@ -210,20 +210,20 @@ export const anomalySensitivityOptions: AnomalySensitivityOption[] = [
   },
   {
     id: 'strict',
-    thresholdPp: 20,
+    thresholdPp: 10,
     label: { en: 'Strict', zh: '严格' },
     description: {
-      en: 'Only 20 points or more counts — most tables will show no break.',
-      zh: '偏离 20 个百分点及以上才算异常，多数表不会出现。',
+      en: 'A higher bar: 10 points or more from the median counts as a break.',
+      zh: '门槛更高：偏离中位数 10 个百分点及以上才算异常周。',
     },
   },
   {
     id: 'major',
-    thresholdPp: 10,
+    thresholdPp: 20,
     label: { en: 'Major only', zh: '只看重大' },
     description: {
-      en: 'Keep only large breaks: 10 points or more from the median.',
-      zh: '只保留重大偏离：偏离中位数 10 个百分点及以上。',
+      en: 'Only large breaks survive: 20 points or more from the median.',
+      zh: '只保留重大偏离：偏离中位数 20 个百分点及以上才算异常周。',
     },
   },
 ];
