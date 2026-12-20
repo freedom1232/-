@@ -7,6 +7,7 @@ import {
 import { MIN_WEEKS, type DataRow, type Dataset } from './dataset';
 import type { Bi } from './i18n';
 import type { InsightType } from './sample';
+import type { ManualQuestion } from './customQuestions';
 
 const DB_NAME = 'corollary-design-draft';
 const DB_VERSION = 1;
@@ -19,7 +20,8 @@ export type SavedSession = {
   version: typeof SAVED_SESSION_VERSION;
   dataset: Dataset;
   request: AnalysisRequest;
-  adopted: InsightType[];
+  adopted: string[];
+  customQuestions: ManualQuestion[];
 };
 
 const insightIds = new Set<string>(configSkillOrder);
@@ -42,6 +44,18 @@ function isBi(value: unknown): value is Bi {
 
 function isInsightId(value: unknown): value is InsightType {
   return typeof value === 'string' && insightIds.has(value);
+}
+
+function isManualQuestion(value: unknown): value is ManualQuestion {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    value.id.startsWith('custom-') &&
+    value.id.length <= 40 &&
+    typeof value.text === 'string' &&
+    value.text.trim().length > 0 &&
+    value.text.length <= 120
+  );
 }
 
 function isDataRow(value: unknown, weekCount: number): value is DataRow {
@@ -131,14 +145,22 @@ function normalizeSavedSession(value: unknown): SavedSession | null {
   if (!isUploadedDataset(value.dataset)) return null;
   const request = normalizeRequest(value.request);
   if (!request) return null;
+  const customQuestions = Array.isArray(value.customQuestions)
+    ? value.customQuestions.filter(isManualQuestion).slice(0, 8)
+    : [];
+  const customIds = new Set(customQuestions.map((question) => question.id));
   const adopted = Array.isArray(value.adopted)
-    ? value.adopted.filter(isInsightId)
+    ? value.adopted.filter(
+        (id): id is string =>
+          isInsightId(id) || (typeof id === 'string' && customIds.has(id)),
+      )
     : [];
   return {
     version: SAVED_SESSION_VERSION,
     dataset: value.dataset,
     request,
     adopted: Array.from(new Set(adopted)),
+    customQuestions,
   };
 }
 

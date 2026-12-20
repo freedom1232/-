@@ -1,5 +1,5 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
-import { ArrowRight, ChatCircleDots, Check } from '@phosphor-icons/react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { ArrowRight, ChatCircleDots, Check, Plus, X } from '@phosphor-icons/react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
 import InsightAudit from './InsightAudit';
@@ -7,13 +7,21 @@ import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
 import AnimatedList from './bits/AnimatedList';
 import CountUp from './bits/CountUp';
+import { prefersCoarsePointer, prefersReducedMotion } from './bits/env';
 import { InsightChart, Sparkline } from './Charts';
 import {
   agentPlan,
   skillFilters,
-  type Insight,
-  type InsightType,
 } from '../lib/sample';
+import {
+  buildCustomInsight,
+  createQuestion,
+  isCustomInsight,
+  manualQuestionExamples,
+  type CustomInsight,
+  type InsightLike,
+  type ManualQuestion,
+} from '../lib/customQuestions';
 import type { Analysis } from '../lib/analysis';
 import {
   anomalySensitivityLabel,
@@ -28,8 +36,8 @@ import { workbenchGuide } from '../lib/guide';
 import '../styles/workbench.css';
 
 type WorkbenchProps = {
-  adopted: Set<InsightType>;
-  setAdopted: Dispatch<SetStateAction<Set<InsightType>>>;
+  adopted: Set<string>;
+  setAdopted: Dispatch<SetStateAction<Set<string>>>;
   request: AnalysisRequest;
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
@@ -38,6 +46,9 @@ type WorkbenchProps = {
   onSelectionTouched: () => void;
   onOpenAgent: () => void;
   storageNotice?: StorageNoticeKind | null;
+  customQuestions: ManualQuestion[];
+  setCustomQuestions: Dispatch<SetStateAction<ManualQuestion[]>>;
+  customInsights: CustomInsight[];
 };
 
 type Kpi = {
@@ -124,8 +135,9 @@ function InsightEntry({
   dataset,
   showAuditHint,
   onAuditOpened,
+  lead,
 }: {
-  insight: Insight;
+  insight: InsightLike;
   lang: 'en' | 'zh';
   adopted: boolean;
   onToggle: () => void;
@@ -134,15 +146,19 @@ function InsightEntry({
   dataset: Dataset;
   showAuditHint: boolean;
   onAuditOpened: () => void;
+  lead?: boolean;
 }) {
   const [auditOpen, setAuditOpen] = useState(false);
   const [auditFlash, setAuditFlash] = useState(false);
+  const custom = isCustomInsight(insight);
   const evidence =
     evidenceMode === 'headline' ? insight.evidence.slice(0, 1) : insight.evidence;
   const keyValue = tx(insight.evidence[0].value, lang);
   const sensitivityLabel = anomalySensitivityLabel(analysis.anomalySensitivity);
   const reliability =
-    insight.id === 'anomaly'
+    custom
+      ? t(lang, 'Added by hand · calculated locally', '手动添加 · 本地计算')
+      : insight.id === 'anomaly'
       ? analysis.anomaly.significant
         ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
         : t(
@@ -161,7 +177,10 @@ function InsightEntry({
   };
   const caveat = <p className="insight-caveat">{tx(insight.caveat, lang)}</p>;
   return (
-    <article className={`insight insight--${insight.id}${adopted ? ' is-adopted' : ''}`}>
+    <article
+      className={`insight insight--${insight.id}${custom ? ' insight--manual' : ''}${adopted ? ' is-adopted' : ''}${lead ? ' insight--lead' : ''}`}
+      data-lead={lead ? 'true' : undefined}
+    >
       <header className="insight-header">
         <div className="insight-meta">
           <span className="insight-index">{insight.index}</span>
@@ -197,36 +216,48 @@ function InsightEntry({
             : t(lang, 'Add to report', '加入报告')}
         </button>
       </header>
+      {custom && (
+        <p className="insight-question">
+          <span className="insight-question-label">
+            {t(lang, 'Your question', '手动添加的问题')}
+          </span>
+          <span>{insight.manualQuestion}</span>
+        </p>
+      )}
       <h3 className="insight-title">{tx(insight.title, lang)}</h3>
-      <div className="insight-body">
+      <div className={`insight-body${custom ? ' is-manual' : ''}`}>
         <div className={`insight-copy${evidenceMode === 'caveat' ? ' is-caveat-first' : ''}`}>
           <p className="insight-summary">{tx(insight.summary, lang)}</p>
-          <div className="insight-audit-row">
-            <span className="audit-key-value">
-              <span>{t(lang, 'Key number', '关键数字')}</span>
-              {keyValue}
-            </span>
-            <button
-              type="button"
-              className="audit-button"
-              aria-expanded={auditOpen}
-              onClick={toggleAudit}
-            >
-              {auditOpen
-                ? t(lang, 'Hide evidence ↑', '收起依据 ↑')
-                : t(lang, 'Check this number →', '核对这个数字 →')}
-            </button>
-            {showAuditHint && !auditOpen && (
-              <p className="audit-annotation">
-                {t(lang, `How is ${keyValue} calculated?`, `这 ${keyValue} 是怎么算的？`)}
-              </p>
-            )}
-          </div>
-          <div className={`insight-audit${auditOpen ? ' is-open' : ''}`} aria-hidden={!auditOpen}>
-            <div className="insight-audit-inner">
-              <InsightAudit insight={insight} analysis={analysis} dataset={dataset} />
-            </div>
-          </div>
+          {!custom && (
+            <>
+              <div className="insight-audit-row">
+                <span className="audit-key-value">
+                  <span>{t(lang, 'Key number', '关键数字')}</span>
+                  {keyValue}
+                </span>
+                <button
+                  type="button"
+                  className="audit-button"
+                  aria-expanded={auditOpen}
+                  onClick={toggleAudit}
+                >
+                  {auditOpen
+                    ? t(lang, 'Hide evidence ↑', '收起依据 ↑')
+                    : t(lang, 'Check this number →', '核对这个数字 →')}
+                </button>
+                {showAuditHint && !auditOpen && (
+                  <p className="audit-annotation">
+                    {t(lang, `How is ${keyValue} calculated?`, `这 ${keyValue} 是怎么算的？`)}
+                  </p>
+                )}
+              </div>
+              <div className={`insight-audit${auditOpen ? ' is-open' : ''}`} aria-hidden={!auditOpen}>
+                <div className="insight-audit-inner">
+                  <InsightAudit insight={insight} analysis={analysis} dataset={dataset} />
+                </div>
+              </div>
+            </>
+          )}
           {evidenceMode === 'caveat' && caveat}
           <dl className={`evidence-list${auditFlash ? ' is-flashing' : ''}`}>
             {evidence.map((item) => (
@@ -242,9 +273,15 @@ function InsightEntry({
             {tx(insight.action, lang)}
           </p>
         </div>
-        <figure className="insight-figure">
-          <InsightChart id={insight.id} lang={lang} analysis={analysis} />
-        </figure>
+        {!custom && (
+          <figure
+            className="insight-figure"
+            data-reticle={tx(insight.typeLabel, lang)}
+            data-reticle-tone="light"
+          >
+            <InsightChart id={insight.id} lang={lang} analysis={analysis} />
+          </figure>
+        )}
       </div>
     </article>
   );
@@ -261,25 +298,34 @@ export default function Workbench({
   onSelectionTouched,
   onOpenAgent,
   storageNotice = null,
+  customQuestions,
+  setCustomQuestions,
+  customInsights,
 }: WorkbenchProps) {
   const { lang } = useLanguage();
   const kpis = getKpis(analysis, lang);
+  const kpiSignature = kpis
+    .map((kpi) => `${kpi.id}:${kpi.value}:${kpi.delta}:${kpi.series.join(',')}`)
+    .join('|');
   const activeInsights = analysis.insights;
-  const adoptedCount = activeInsights.filter((insight) => adopted.has(insight.id)).length;
-  const skillCount = analysis.skills.length;
+  const allInsights: InsightLike[] = [...activeInsights, ...customInsights];
+  const adoptedCount = allInsights.filter((insight) => adopted.has(insight.id)).length;
+  const skillCount = analysis.skills.length + customInsights.length;
   const findingsHeading =
-    activeInsights.length === 5
+    allInsights.length === 5
       ? t(lang, 'Five things worth a second look.', '五件值得再看一眼的事。')
-      : activeInsights.length === 1
+      : allInsights.length === 1
         ? t(lang, 'One thing worth a second look.', '一件值得再看一眼的事。')
         : t(
             lang,
-            `${activeInsights.length} things worth a second look.`,
-            `值得再看一眼的 ${activeInsights.length} 件事。`,
+            `${allInsights.length} things worth a second look.`,
+            `值得再看一眼的 ${allInsights.length} 件事。`,
           );
   const skillsRun = skillFilters.filter((skill) => request.skills.includes(skill.id));
 
-  const [lastChange, setLastChange] = useState<{ id: InsightType; added: boolean } | null>(null);
+  const [lastChange, setLastChange] = useState<{ id: string; added: boolean } | null>(null);
+  const [manualQuestion, setManualQuestion] = useState('');
+  const [manualError, setManualError] = useState<string | null>(null);
   const [auditHintVisible, setAuditHintVisible] = useState(() => {
     try {
       return window.localStorage.getItem('corollary:audit-hint-seen') !== '1';
@@ -287,6 +333,9 @@ export default function Workbench({
       return true;
     }
   });
+  const wbRef = useRef<HTMLDivElement>(null);
+  const reticleRef = useRef<HTMLSpanElement>(null);
+  const reticleLabelRef = useRef<HTMLSpanElement>(null);
   const dismissAuditHint = () => {
     if (!auditHintVisible) return;
     setAuditHintVisible(false);
@@ -296,7 +345,7 @@ export default function Workbench({
       // Storage may be unavailable in private contexts; the hint just returns next visit.
     }
   };
-  const toggleInsight = (id: InsightType) => {
+  const toggleInsight = (id: string) => {
     const wasAdopted = adopted.has(id);
     setAdopted((previous) => {
       const next = new Set(previous);
@@ -317,10 +366,121 @@ export default function Workbench({
     });
     setLastChange(null);
   };
+  const addManualQuestion = () => {
+    const text = manualQuestion.replace(/\s+/g, ' ').trim();
+    if (!text) {
+      setManualError(t(lang, 'Type a question first.', '先写下一个问题。'));
+      return;
+    }
+    if (text.length > 120) {
+      setManualError(t(lang, 'Keep the question under 120 characters.', '问题请控制在 120 个字符以内。'));
+      return;
+    }
+    if (customQuestions.length >= 5) {
+      setManualError(t(lang, 'Five manual questions is the limit for this draft.', '这份草稿最多添加 5 个手动问题。'));
+      return;
+    }
+    if (customQuestions.some((question) => question.text.toLowerCase() === text.toLowerCase())) {
+      setManualError(t(lang, 'That question is already in the list.', '这个问题已经在回答列表里了。'));
+      return;
+    }
+    const question = createQuestion(text);
+    if (customQuestions.some((item) => item.id === question.id)) {
+      setManualError(t(lang, 'That question is already in the list.', '这个问题已经在回答列表里了。'));
+      return;
+    }
+    const candidate = buildCustomInsight({
+      question,
+      analysis,
+      dataset,
+      order: customQuestions.length,
+    });
+    if (!candidate) {
+      const examples = manualQuestionExamples(lang).join(lang === 'zh' ? ' ' : ' ');
+      setManualError(
+        t(
+          lang,
+          `I could not match that question to the table. Try: ${examples}`,
+          `这个问法还没有匹配到当前数据。可以这样问：${examples}`,
+        ),
+      );
+      return;
+    }
+    setCustomQuestions((previous) => [...previous, question]);
+    setAdopted((previous) => {
+      const next = new Set(previous);
+      next.add(question.id);
+      return next;
+    });
+    setLastChange({ id: question.id, added: true });
+    setManualQuestion('');
+    setManualError(null);
+    onSelectionTouched();
+  };
+  const removeManualQuestion = (id: string) => {
+    setCustomQuestions((previous) => previous.filter((question) => question.id !== id));
+    setAdopted((previous) => {
+      const next = new Set(previous);
+      next.delete(id);
+      return next;
+    });
+    if (lastChange?.id === id) setLastChange(null);
+    setManualError(null);
+  };
+
+  useEffect(() => {
+    const root = wbRef.current;
+    const reticle = reticleRef.current;
+    const label = reticleLabelRef.current;
+    if (!root || !reticle || !label || prefersReducedMotion() || prefersCoarsePointer()) return undefined;
+    let raf = 0;
+    let active: HTMLElement | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    const apply = () => {
+      raf = 0;
+      reticle.style.transform = `translate3d(${lastX}px, ${lastY}px, 0)`;
+    };
+    const hide = () => {
+      active = null;
+      reticle.dataset.visible = 'false';
+    };
+    const onMove = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        hide();
+        return;
+      }
+      const next = target.closest<HTMLElement>('[data-reticle]');
+      if (!next) {
+        hide();
+        return;
+      }
+      if (next !== active) {
+        active = next;
+        label.textContent = next.dataset.reticle ?? '';
+        reticle.dataset.tone = next.dataset.reticleTone ?? 'light';
+        reticle.dataset.visible = 'true';
+      }
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerleave', hide);
+    window.addEventListener('scroll', hide, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerleave', hide);
+      window.removeEventListener('scroll', hide);
+    };
+  }, []);
 
   return (
     <div
       className="wb"
+      ref={wbRef}
       data-window={request.windowId}
       data-evidence-mode={request.evidenceMode}
       data-report-mode={request.reportMode}
@@ -449,14 +609,105 @@ export default function Workbench({
 
           <div className="wb-side-block">
             <p className="micro">{t(lang, 'Questions answered', '回答的问题')}</p>
+            <form
+              className="skill-manual"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addManualQuestion();
+              }}
+            >
+              <label className="skill-manual-label" htmlFor="wb-manual-question">
+                {t(lang, 'Add your own question', '手动添加一个问题')}
+              </label>
+              <div className="skill-manual-row">
+                <input
+                  id="wb-manual-question"
+                  className="skill-manual-input"
+                  type="text"
+                  value={manualQuestion}
+                  maxLength={120}
+                  autoComplete="off"
+                  placeholder={manualQuestionExamples(lang)[0]}
+                  title={manualQuestionExamples(lang).join(lang === 'zh' ? '；' : '; ')}
+                  aria-invalid={manualError ? true : undefined}
+                  aria-describedby={manualError ? 'wb-manual-error' : undefined}
+                  onChange={(event) => {
+                    setManualQuestion(event.target.value);
+                    if (manualError) setManualError(null);
+                  }}
+                />
+                <button type="submit" className="skill-manual-add">
+                  <Plus size={13} weight="bold" aria-hidden="true" />
+                  <span>{t(lang, 'Add', '添加')}</span>
+                </button>
+              </div>
+              {manualError && (
+                <p id="wb-manual-error" className="skill-manual-error" role="alert">
+                  {manualError}
+                </p>
+              )}
+            </form>
+            <p className="skill-manual-hint">
+              {t(lang, 'Click a question to add or remove its finding in the report.', '点击问题文字，可把对应发现加入或移出报告。')}
+            </p>
             <ul className="skill-list">
               {skillsRun.map((skill) => (
                 <li className={`skill-item skill-item--${skill.id}`} key={skill.id}>
-                  <i aria-hidden="true" />
-                  <span>{tx(skill.label, lang)}</span>
-                  <span className="skill-count">01</span>
+                  <button
+                    type="button"
+                    className="skill-toggle"
+                    aria-pressed={adopted.has(skill.id)}
+                    onClick={() => toggleInsight(skill.id)}
+                    title={
+                      adopted.has(skill.id)
+                        ? t(lang, 'Click to remove this question from the report', '点击这个问题，把它移出报告')
+                        : t(lang, 'Click this question to add its finding to the report', '点击这个问题，把对应发现加入报告')
+                    }
+                  >
+                    <i aria-hidden="true" />
+                    <span className="skill-label">{tx(skill.label, lang)}</span>
+                    <span className="skill-state" aria-hidden="true">
+                      {adopted.has(skill.id) ? (
+                        <Check size={11} weight="bold" />
+                      ) : (
+                        <Plus size={11} weight="bold" />
+                      )}
+                    </span>
+                  </button>
                 </li>
               ))}
+              {customQuestions.map((question) => {
+                const on = adopted.has(question.id);
+                return (
+                  <li className="skill-item skill-item--manual" key={question.id}>
+                    <button
+                      type="button"
+                      className="skill-toggle"
+                      aria-pressed={on}
+                      onClick={() => toggleInsight(question.id)}
+                      title={
+                        on
+                          ? t(lang, 'Click to remove this question from the report', '点击这个问题，把它移出报告')
+                          : t(lang, 'Click this question to add its finding to the report', '点击这个问题，把对应发现加入报告')
+                      }
+                    >
+                      <i aria-hidden="true" />
+                      <span className="skill-label skill-label--manual">{question.text}</span>
+                      <span className="skill-state" aria-hidden="true">
+                        {on ? <Check size={11} weight="bold" /> : <Plus size={11} weight="bold" />}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="skill-remove"
+                      aria-label={t(lang, `Remove manual question: ${question.text}`, `删除手动问题：${question.text}`)}
+                      onClick={() => removeManualQuestion(question.id)}
+                    >
+                      <X size={12} weight="bold" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -508,28 +759,41 @@ export default function Workbench({
             className="wb-guide-note"
             title={t(lang, 'How do I use this page?', '这一页怎么用？')}
             items={workbenchGuide}
+            collapsible
           />
 
           <section className="kpi-grid anchor-dark" aria-label={t(lang, 'Key numbers', '关键数字')}>
-            {kpis.map((kpi) => {
-              const parts = splitKpiValue(kpi.value);
-              return (
-                <div className="kpi" key={kpi.id}>
+              {kpis.map((kpi, index) => {
+                const parts = splitKpiValue(kpi.value);
+                return (
+                <div
+                  className="kpi"
+                  key={kpi.id}
+                  data-reticle={tx(kpi.label, lang)}
+                  data-reticle-tone="dark"
+                >
                   <p className="kpi-label">{tx(kpi.label, lang)}</p>
                   <p className="kpi-value">
                     <CountUp
+                      key={`${kpiSignature}-${kpi.id}`}
                       to={parts.to}
                       decimals={parts.decimals}
                       prefix={parts.prefix}
                       suffix={parts.suffix}
-                      duration={0.9}
-                      easing="easeOut"
+                      duration={0.85}
+                      delay={index * 60}
+                      easing="expo"
                       trigger="view"
                     />
                   </p>
                   <div className="kpi-foot">
                     <span className={`kpi-delta kpi-delta--${kpi.tone}`}>{kpi.delta}</span>
-                    <Sparkline values={kpi.series} color={kpi.color} />
+                    <Sparkline
+                      key={`${kpiSignature}-${kpi.id}`}
+                      values={kpi.series}
+                      color={kpi.color}
+                      delay={index * 60}
+                    />
                   </div>
                 </div>
               );
@@ -540,18 +804,18 @@ export default function Workbench({
             <div className="insights-head">
               <h2 id="insights-title">{t(lang, 'Findings', '发现')}</h2>
               <p className="micro">
-                {activeInsights.length} {t(lang, 'questions', '个问题')} · {adoptedCount}{' '}
+                {allInsights.length} {t(lang, 'questions', '个问题')} · {adoptedCount}{' '}
                 {t(lang, 'in report', '条已写入报告')}
               </p>
             </div>
             <AnimatedList
               className="insight-list"
-              items={activeInsights}
+              items={allInsights}
               getKey={(insight) => insight.id}
               animation="slide"
               animateOnce
               stagger={0.07}
-              renderItem={(insight) => (
+              renderItem={(insight, index) => (
                 <InsightEntry
                   insight={insight}
                   lang={lang}
@@ -562,16 +826,12 @@ export default function Workbench({
                   dataset={dataset}
                   showAuditHint={auditHintVisible && insight.id === activeInsights[0]?.id}
                   onAuditOpened={dismissAuditHint}
+                  lead={index === 0}
                 />
               )}
             />
           </section>
 
-          <div className="wb-reanalyze-bottom">
-            <a className="wb-reanalyze" href="#/configure">
-              {t(lang, '← Edit analysis settings', '← 修改分析配置')}
-            </a>
-          </div>
         </main>
 
         <aside className="wb-rail" aria-label={t(lang, 'Report and method', '报告与方法')}>
@@ -629,6 +889,9 @@ export default function Workbench({
           </div>
         </aside>
       </div>
+      <span className="wb-reticle" ref={reticleRef} aria-hidden="true" data-visible="false">
+        <span className="wb-reticle__label" ref={reticleLabelRef} />
+      </span>
     </div>
   );
 }

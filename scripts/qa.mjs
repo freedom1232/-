@@ -2770,6 +2770,309 @@ for (const [label, width, height] of [
   await reducedDeck.context.close();
 }
 
+// 17. The workbench as a decision surface: compact help, a lead finding with
+//     four lighter rows, re-readable KPI sparklines and a data-reading reticle.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(1700);
+
+  const initial = await page.evaluate(() => {
+    const toggle = document.querySelector('.guide-note-toggle');
+    const guideBody = document.querySelector('.guide-note-body');
+    const first = document.querySelector('.insight');
+    const second = document.querySelector('.insight-list .bit-list__item:nth-child(2) .insight');
+    const rect = toggle?.getBoundingClientRect();
+    return {
+      guideExpanded: toggle?.getAttribute('aria-expanded') ?? null,
+      guideHidden: guideBody?.hasAttribute('hidden') ?? null,
+      guideToggleHeight: rect ? Math.round(rect.height) : 0,
+      guideLinkVisible: Boolean(document.querySelector('.guide-note-link')?.getClientRects().length),
+      lead: Boolean(first?.classList.contains('insight--lead')),
+      leadTitleSize: first ? parseFloat(getComputedStyle(first.querySelector('.insight-title')).fontSize) : 0,
+      secondTitleSize: second ? parseFloat(getComputedStyle(second.querySelector('.insight-title')).fontSize) : 0,
+      leadFont: first ? getComputedStyle(first.querySelector('.insight-title')).fontFamily : '',
+      leadBackground: first ? getComputedStyle(first).backgroundColor : '',
+      secondBackground: second ? getComputedStyle(second).backgroundColor : '',
+      insights: document.querySelectorAll('.insight').length,
+      kpiNumbersContained: Array.from(document.querySelectorAll('.kpi-value')).every((node) => {
+        return getComputedStyle(node).whiteSpace === 'nowrap' && node.scrollWidth <= node.clientWidth + 1;
+      }),
+      sparkPaths: document.querySelectorAll('.kpi .sparkline__line[pathLength="1"]').length,
+      sparkAnimations: Array.from(document.querySelectorAll('.kpi .sparkline__line')).map(
+        (node) => getComputedStyle(node).animationName,
+      ),
+    };
+  });
+  console.log('workbench stage initial', JSON.stringify(initial));
+  if (initial.guideExpanded !== 'false' || initial.guideHidden !== true || initial.guideToggleHeight < 44 || !initial.guideLinkVisible) {
+    failures.push('workbench stage: the guide note is not a compact, accessible collapsed help control');
+  }
+  if (
+    !initial.lead ||
+    initial.insights !== 5 ||
+    initial.leadTitleSize < initial.secondTitleSize * 1.4 ||
+    !initial.leadFont.includes('Noto Serif SC') ||
+    initial.leadBackground === initial.secondBackground
+  ) {
+    failures.push('workbench stage: the first finding is not established as the single lead card');
+  }
+  if (!initial.kpiNumbersContained || initial.sparkPaths !== 4 || initial.sparkAnimations.some((name) => name !== 'kpi-spark-draw')) {
+    failures.push('workbench stage: KPI figures wrap or the redrawable sparklines are missing');
+  }
+
+  await page.locator('.guide-note-toggle').click();
+  await page.waitForTimeout(320);
+  const guideOpen = await page.evaluate(() => {
+    const toggle = document.querySelector('.guide-note-toggle');
+    const body = document.querySelector('.guide-note-body');
+    return {
+      expanded: toggle?.getAttribute('aria-expanded'),
+      hidden: body?.hasAttribute('hidden'),
+      items: body?.querySelectorAll('.guide-note-list > li').length ?? 0,
+      height: body ? Math.round(body.getBoundingClientRect().height) : 0,
+    };
+  });
+  console.log('workbench guide open', JSON.stringify(guideOpen));
+  if (guideOpen.expanded !== 'true' || guideOpen.hidden !== false || guideOpen.items < 1 || guideOpen.height < 80) {
+    failures.push('workbench stage: the how-to help did not expand on demand');
+  }
+  await page.screenshot({ path: path.join(outDir, 'workbench-guide-open.png') });
+  await page.locator('.guide-note-toggle').click();
+  await page.waitForTimeout(80);
+  if ((await page.locator('.guide-note-body').getAttribute('hidden')) === null) {
+    failures.push('workbench stage: the how-to help did not collapse again');
+  }
+
+  await page.locator('.insight--driver .insight-figure').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await page.locator('.insight--driver .insight-figure').hover();
+  await page.waitForTimeout(140);
+  const reticleLight = await page.evaluate(() => {
+    const reticle = document.querySelector('.wb-reticle');
+    return {
+      visible: reticle?.getAttribute('data-visible'),
+      tone: reticle?.getAttribute('data-tone'),
+      label: reticle?.querySelector('.wb-reticle__label')?.textContent?.trim() ?? '',
+    };
+  });
+  console.log('workbench reticle light', JSON.stringify(reticleLight));
+  if (reticleLight.visible !== 'true' || reticleLight.tone !== 'light' || !reticleLight.label) {
+    failures.push('workbench stage: the reading reticle did not follow the evidence figure');
+  }
+  await page.locator('.kpi').first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.locator('.kpi').first().hover();
+  await page.waitForTimeout(140);
+  const reticleDark = await page.evaluate(() => {
+    const reticle = document.querySelector('.wb-reticle');
+    return {
+      visible: reticle?.getAttribute('data-visible'),
+      tone: reticle?.getAttribute('data-tone'),
+      label: reticle?.querySelector('.wb-reticle__label')?.textContent?.trim() ?? '',
+    };
+  });
+  console.log('workbench reticle dark', JSON.stringify(reticleDark));
+  if (reticleDark.visible !== 'true' || reticleDark.tone !== 'dark' || !reticleDark.label.includes('曝光量')) {
+    failures.push('workbench stage: the reading reticle did not switch to the KPI reading');
+  }
+  await page.mouse.move(20, 300);
+  await page.waitForTimeout(100);
+  if ((await page.locator('.wb-reticle').getAttribute('data-visible')) !== 'false') {
+    failures.push('workbench stage: the reading reticle did not clear when leaving data');
+  }
+  await context.close();
+
+  const reducedContext = await newOfflinePage({ width: 1440, height: 900 });
+  await reducedContext.page.emulateMedia({ reducedMotion: 'reduce' });
+  await reducedContext.page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await reducedContext.page.waitForSelector('.wb-main');
+  await reducedContext.page.waitForTimeout(700);
+  const reduced = await reducedContext.page.evaluate(() => ({
+    guideExpanded: document.querySelector('.guide-note-toggle')?.getAttribute('aria-expanded'),
+    sparkLineAnimation: getComputedStyle(document.querySelector('.kpi .sparkline__line')).animationName,
+    sparkDotAnimation: getComputedStyle(document.querySelector('.kpi .sparkline__dot')).animationName,
+    sparkOffset: getComputedStyle(document.querySelector('.kpi .sparkline__line')).strokeDashoffset,
+    auditInnerTransition: getComputedStyle(document.querySelector('.insight-audit-inner')).transitionProperty,
+    reticleDisplay: getComputedStyle(document.querySelector('.wb-reticle')).display,
+  }));
+  console.log('workbench stage reduced', JSON.stringify(reduced));
+  if (
+    reduced.guideExpanded !== 'false' ||
+    reduced.sparkLineAnimation !== 'none' ||
+    reduced.sparkDotAnimation !== 'none' ||
+    reduced.sparkOffset !== '0px' ||
+    reduced.auditInnerTransition !== 'none' ||
+    reduced.reticleDisplay !== 'none'
+  ) {
+    failures.push('workbench stage: reduced motion still runs sparkline, audit or reticle effects');
+  }
+  await reducedContext.context.close();
+}
+
+// 18. The questions index is actionable: click a row to add/remove its finding
+//     from the report, and add a hand-written question answered from the CSV.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('#wb-manual-question');
+  await page.waitForTimeout(1800);
+
+  const sideBefore = await page.evaluate(() => ({
+    toggles: document.querySelectorAll('.skill-list .skill-toggle').length,
+    pressed: Array.from(document.querySelectorAll('.skill-list .skill-toggle')).map(
+      (node) => node.getAttribute('aria-pressed'),
+    ),
+    minHeight: Math.min(
+      ...Array.from(document.querySelectorAll('.skill-toggle, .skill-manual-input, .skill-manual-add')).map(
+        (node) => Math.round(node.getBoundingClientRect().height),
+      ),
+    ),
+  }));
+  console.log('manual question side before', JSON.stringify(sideBefore));
+  if (
+    sideBefore.toggles !== 5 ||
+    sideBefore.pressed.some((value) => value !== 'true') ||
+    sideBefore.minHeight < 44
+  ) {
+    failures.push('manual question: the question index is not a five-row, 44px touch-target list');
+  }
+
+  // Clicking the question text itself toggles that finding in the report.
+  await page.locator('.skill-list .skill-toggle').first().click();
+  await page.waitForTimeout(180);
+  const trendOff = await page.evaluate(() => ({
+    pressed: document.querySelector('.skill-list .skill-toggle')?.getAttribute('aria-pressed'),
+    count: document.querySelector('.wb-report-count')?.textContent?.trim(),
+  }));
+  await page.locator('.skill-list .skill-toggle').first().click();
+  await page.waitForTimeout(180);
+  const trendOn = await page.evaluate(() => ({
+    pressed: document.querySelector('.skill-list .skill-toggle')?.getAttribute('aria-pressed'),
+    count: document.querySelector('.wb-report-count')?.textContent?.trim(),
+  }));
+  if (trendOff.pressed !== 'false' || trendOff.count !== '4' || trendOn.pressed !== 'true' || trendOn.count !== '5') {
+    failures.push(`manual question: clicking the question text did not toggle the report (${JSON.stringify({ trendOff, trendOn })})`);
+  }
+
+  await page.locator('#wb-manual-question').fill('今天天气怎么样？');
+  await page.locator('.skill-manual-add').click();
+  await page.waitForTimeout(150);
+  const unsupported = await page.evaluate(() => ({
+    error: document.querySelector('.skill-manual-error')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    manuals: document.querySelectorAll('.insight--manual').length,
+  }));
+  if (!unsupported.error.includes('可以这样问') || unsupported.manuals !== 0) {
+    failures.push('manual question: an unsupported question was not rejected with examples');
+  }
+
+  await page.locator('#wb-manual-question').fill('哪个渠道的引流咨询最多？');
+  await page.locator('.skill-manual-add').click();
+  await page.waitForSelector('.insight--manual');
+  await page.waitForTimeout(500);
+  const manualAfter = await page.evaluate(() => {
+    const manual = document.querySelector('.insight--manual');
+    const customToggle = document.querySelector('.skill-item--manual .skill-toggle');
+    return {
+      manualCount: document.querySelectorAll('.insight--manual').length,
+      sideRows: document.querySelectorAll('.skill-list .skill-toggle').length,
+      sideText: document.querySelector('.skill-item--manual .skill-label')?.textContent?.trim() ?? '',
+      pressed: customToggle?.getAttribute('aria-pressed') ?? null,
+      reportCount: document.querySelector('.wb-report-count')?.textContent?.trim() ?? '',
+      title: manual?.querySelector('.insight-title')?.textContent?.trim() ?? '',
+      summary: manual?.querySelector('.insight-summary')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      question: manual?.querySelector('.insight-question')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      chart: manual?.querySelector('.chart') ? true : false,
+      audit: manual?.querySelector('.audit-button') ? true : false,
+      inputValue: document.querySelector('#wb-manual-question')?.value ?? null,
+      heading: document.querySelector('.wb-lead h1')?.textContent?.trim() ?? '',
+    };
+  });
+  console.log('manual question added', JSON.stringify(manualAfter));
+  if (
+    manualAfter.manualCount !== 1 ||
+    manualAfter.sideRows !== 6 ||
+    manualAfter.sideText !== '哪个渠道的引流咨询最多？' ||
+    manualAfter.pressed !== 'true' ||
+    manualAfter.reportCount !== '6' ||
+    !manualAfter.title.includes('引流咨询最多') ||
+    !manualAfter.title.includes('9,284') ||
+    !manualAfter.summary.includes('9,284') ||
+    !manualAfter.question.includes('手动添加的问题') ||
+    manualAfter.chart ||
+    manualAfter.audit ||
+    manualAfter.inputValue !== '' ||
+    !manualAfter.heading.includes('6 件事')
+  ) {
+    failures.push('manual question: the hand-written question did not generate and adopt a local finding');
+  }
+  await page.screenshot({ path: path.join(outDir, 'workbench-manual-question-qa.png') });
+
+  // The hand-written row is clickable too: remove and re-add it via its text.
+  await page.locator('.skill-item--manual .skill-toggle').click();
+  await page.waitForTimeout(180);
+  const manualOff = await page.evaluate(() => ({
+    pressed: document.querySelector('.skill-item--manual .skill-toggle')?.getAttribute('aria-pressed'),
+    count: document.querySelector('.wb-report-count')?.textContent?.trim(),
+    stillThere: document.querySelectorAll('.insight--manual').length,
+  }));
+  await page.locator('.skill-item--manual .skill-toggle').click();
+  await page.waitForTimeout(180);
+  const manualOn = await page.evaluate(() => ({
+    pressed: document.querySelector('.skill-item--manual .skill-toggle')?.getAttribute('aria-pressed'),
+    count: document.querySelector('.wb-report-count')?.textContent?.trim(),
+  }));
+  if (manualOff.pressed !== 'false' || manualOff.count !== '5' || manualOff.stillThere !== 1 || manualOn.pressed !== 'true' || manualOn.count !== '6') {
+    failures.push('manual question: its sidebar row did not toggle the report membership');
+  }
+
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.paper-finding');
+  await page.waitForTimeout(400);
+  const reportWithManual = await page.evaluate(() => {
+    const findings = Array.from(document.querySelectorAll('.paper-finding'));
+    const manual = findings.find((node) => node.querySelector('.paper-finding-question'));
+    return {
+      findings: findings.length,
+      hasQuestion: Boolean(manual),
+      question: manual?.querySelector('.paper-finding-question')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      title: manual?.querySelector('h2')?.textContent?.trim() ?? '',
+      manualChart: manual ? Boolean(manual.querySelector('.paper-figure')) : true,
+      status: document.querySelector('.report-toolbar-status')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    };
+  });
+  console.log('manual question report', JSON.stringify(reportWithManual));
+  if (
+    reportWithManual.findings !== 6 ||
+    !reportWithManual.hasQuestion ||
+    !reportWithManual.question.includes('哪个渠道的引流咨询最多？') ||
+    !reportWithManual.title?.includes('引流咨询最多') ||
+    reportWithManual.manualChart ||
+    !reportWithManual.status.includes('6/6')
+  ) {
+    failures.push('manual question: the adopted manual finding did not reach the report');
+  }
+
+  await page.evaluate(() => {
+    window.location.hash = '#/workbench';
+  });
+  await page.waitForSelector('.insight--manual');
+  await page.locator('.skill-item--manual .skill-remove').click();
+  await page.waitForTimeout(250);
+  const removed = await page.evaluate(() => ({
+    manualCount: document.querySelectorAll('.insight--manual').length,
+    sideRows: document.querySelectorAll('.skill-list .skill-toggle').length,
+    count: document.querySelector('.wb-report-count')?.textContent?.trim(),
+  }));
+  if (removed.manualCount !== 0 || removed.sideRows !== 5 || removed.count !== '5') {
+    failures.push('manual question: deleting the question did not remove its finding and report entry');
+  }
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

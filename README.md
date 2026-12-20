@@ -32,6 +32,8 @@
 - **动效**：React Bits B 档 9 组件源码移植（`src/components/bits/`：BlurText、ScrollReveal、CountUp、SpotlightCard、Magnet、GlassSurface、AnimatedList、SplitText、RotatingText）；另有开场路径、多层视差、吸顶磨砂导航、粒子思考球（Three.js 动态导入 + CSS 回退）；`prefers-reduced-motion` 与打印全部降级为静态最终态。
 - **首页证据图册**：墨黑读数封面后方露出两张带页码和类型的下一页签；五张来自样例发现的 SVG 数据图可左右切换（点击页签、箭头、键盘 ← →、触摸滑动和页码），默认页保持 32.7% 阅读率。
 - **首页水玻璃与常驻动效**：主入口用青柠茶玻璃、次入口用透明磨砂玻璃；入口后方三团不同相位的水光慢漂，证据轨道有一粒流光，入口与读数封面的玻璃边沿用错峰扫光。入口区离开视口或标签页隐藏时暂停，`prefers-reduced-motion` 下静态。
+- **工作台决策台**：首条发现作为带衬线大标题的纸面主卡，后四条为轻量账本行；「这一页怎么用」默认折叠为帮助开关，可按需展开；三栏采用同一套衬线标题与墨色层级。重算时 KPI 数字和走势线重播，核对依据展开为验算纸；悬停 KPI 或证据图会显示读数准星与对应标签，`prefers-reduced-motion` 下全部静态。
+- **工作台手动问题**：左侧「回答的问题」现在可点击问题文字，直接把对应发现加入或移出报告；也可手动输入中/英文问题（如「哪个渠道的引流咨询最多？」），按当前对比窗口直接从 CSV 本地聚合出一条「手动 · 本地计算」发现并加入报告。手动问题会随上传数据会话保存，可单独删除。
 - **字体本地化**：Manrope（界面）、Noto Serif SC（中文展示标题）、Anton（英文大数字）、Atkinson Hyperlegible Mono（读数与元信息）、Noto Sans SC 子集，全部随包离线可用。
 - **图标**：Phosphor Icons 一套，全站无 emoji 图标。
 

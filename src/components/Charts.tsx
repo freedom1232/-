@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Lang } from '../lib/i18n';
 import type { Analysis } from '../lib/analysis';
 import { channelLabels, contentLabels } from '../lib/sample';
@@ -12,9 +13,11 @@ function pathFromPoints(points: Point[]): string {
 function Sparkline({
   values,
   color = 'var(--c-driver)',
+  delay = 0,
 }: {
   values: number[];
   color?: string;
+  delay?: number;
 }) {
   const width = 96;
   const height = 28;
@@ -32,9 +35,17 @@ function Sparkline({
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       aria-hidden="true"
+      style={{ '--spark-delay': `${delay}ms` } as CSSProperties}
     >
-      <path d={pathFromPoints(points)} fill="none" vectorEffect="non-scaling-stroke" style={{ stroke: color, strokeWidth: 1.25 }} />
-      <circle cx={last.x} cy={last.y} r="1.6" style={{ fill: color }} />
+      <path
+        className="sparkline__line"
+        pathLength={1}
+        d={pathFromPoints(points)}
+        fill="none"
+        vectorEffect="non-scaling-stroke"
+        style={{ stroke: color, strokeWidth: 1.25 }}
+      />
+      <circle className="sparkline__dot" cx={last.x} cy={last.y} r="1.6" style={{ fill: color }} />
     </svg>
   );
 }
@@ -152,7 +163,7 @@ function TrendChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
 
 function DriverChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
   const width = 320;
-  const pad = { left: 78, right: 70, top: 10, bottom: 8 };
+  const pad = { left: 78, right: 70, top: 22, bottom: 8 };
   const rows = [...analysis.by_content].sort((left, right) => left.change - right.change);
   const innerW = width - pad.left - pad.right;
   const height = Math.max(160, pad.top + pad.bottom + rows.length * 28);
@@ -210,9 +221,9 @@ function DriverChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
               }}
             />
             <text
-              x={row.change < 0 ? barX - 6 : valueX + 6}
+              x={row.change < 0 ? zeroX + 6 : valueX + 6}
               y={barY + barH / 2 + 3.5}
-              textAnchor={row.change < 0 ? 'end' : 'start'}
+              textAnchor="start"
               className="chart-value"
             >
               {signed(row.change, lang)}
@@ -220,11 +231,11 @@ function DriverChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
           </g>
         );
       })}
-      <text x={zeroX} y={height - 1} textAnchor="end" className="chart-axis">
+      <text x={zeroX} y={height - 4} textAnchor="end" className="chart-axis">
         {lang === 'zh' ? '0' : '0'}
       </text>
       {hasNegative && (
-        <text x={zeroX} y={pad.top + 10} textAnchor="end" className="chart-caption">
+        <text x={zeroX} y={pad.top - 9} textAnchor="end" className="chart-caption">
           {lang === 'zh' ? '变化量 · 咨询数' : 'Δ leads'}
         </text>
       )}

@@ -8,11 +8,15 @@ import SplitText from './bits/SplitText';
 import { InsightChart } from './Charts';
 import type { Analysis } from '../lib/analysis';
 import {
+  isCustomInsight,
+  type CustomInsight,
+  type InsightLike,
+} from '../lib/customQuestions';
+import {
   anomalySensitivityLabel,
   reportOptions,
   type AnalysisRequest,
 } from '../lib/configurator';
-import type { InsightType } from '../lib/sample';
 import {
   formatCompact,
   formatCurrency,
@@ -25,13 +29,14 @@ import { reportGuide } from '../lib/guide';
 import '../styles/report.css';
 
 type ReportProps = {
-  adopted: Set<InsightType>;
+  adopted: Set<string>;
   request: AnalysisRequest;
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
   presetSelection: boolean;
   onOpenAgent: () => void;
   storageNotice?: StorageNoticeKind | null;
+  customInsights: CustomInsight[];
 };
 
 type SavedManualDraft = {
@@ -84,6 +89,7 @@ export default function Report({
   presetSelection,
   onOpenAgent,
   storageNotice = null,
+  customInsights,
 }: ReportProps) {
   const { lang } = useLanguage();
   const baseTitle = tx(reportCopy.title, lang);
@@ -103,9 +109,14 @@ export default function Report({
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const standfirstRef = useRef<HTMLTextAreaElement>(null);
 
+  const allInsights = useMemo<InsightLike[]>(
+    () => [...analysis.insights, ...customInsights],
+    [analysis, customInsights],
+  );
+  const allCount = allInsights.length;
   const selected = useMemo(
-    () => analysis.insights.filter((insight) => adopted.has(insight.id)),
-    [adopted, analysis],
+    () => allInsights.filter((insight) => adopted.has(insight.id)),
+    [adopted, allInsights],
   );
   const modeOption =
     reportOptions.find((option) => option.id === request.reportMode) ??
@@ -174,7 +185,7 @@ export default function Report({
       draftStandfirst,
       `${analysis.meta.range} · ${tx(analysis.window.label, lang)}`,
       '',
-      t(lang, `Selected findings: ${selected.length}/${analysis.insights.length}`, `已选发现：${selected.length}/${analysis.insights.length} 条`),
+      t(lang, `Selected findings: ${selected.length}/${allCount}`, `已选发现：${selected.length}/${allCount} 条`),
     ];
     for (const insight of selected) {
       lines.push('', `${insight.index}. ${tx(insight.title, lang)}`, tx(insight.summary, lang));
@@ -231,8 +242,8 @@ export default function Report({
     lines.push(
       t(
         lang,
-        `_${selected.length} of ${analysis.insights.length} findings selected · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
-        `_已选 ${selected.length}/${analysis.insights.length} 条发现 · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
+        `_${selected.length} of ${allCount} findings selected · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
+        `_已选 ${selected.length}/${allCount} 条发现 · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
       ),
       '',
     );
@@ -377,7 +388,7 @@ export default function Report({
             </span>
             <span className="report-toolbar-sep" aria-hidden="true">·</span>
             <span>
-              {selected.length}/{analysis.insights.length}{' '}
+              {selected.length}/{allCount}{' '}
               {t(lang, 'findings in report', '条发现写入报告')}
             </span>
           </div>
@@ -544,6 +555,7 @@ export default function Report({
 
             <div className="paper-sections">
               {selected.map((insight) => {
+                const custom = isCustomInsight(insight);
                 const evidence =
                   request.evidenceMode === 'headline'
                     ? insight.evidence.slice(0, 1)
@@ -557,7 +569,9 @@ export default function Report({
                       <span className="paper-finding-index">{insight.index}</span>
                       <span className="paper-finding-type">{tx(insight.typeLabel, lang)}</span>
                       <span className="paper-finding-strength">
-              {insight.id === 'anomaly'
+              {custom
+                ? t(lang, 'Added by hand · calculated locally', '手动添加 · 本地计算')
+                : insight.id === 'anomaly'
                 ? analysis.anomaly.significant
                   ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
                   : t(
@@ -568,10 +582,18 @@ export default function Report({
                 : t(lang, 'Recalculable from the source table', '可由原表复算')}
                       </span>
                     </div>
+                    {custom && (
+                      <p className="paper-finding-question">
+                        <span>{t(lang, 'Your question', '手动添加的问题')}</span>
+                        {insight.manualQuestion}
+                      </p>
+                    )}
                     <h2>{tx(insight.title, lang)}</h2>
                     <p className="paper-finding-summary">{tx(insight.summary, lang)}</p>
                     {request.evidenceMode === 'caveat' && caveat}
-                    <div className={`paper-finding-body${showCharts ? '' : ' is-text-only'}`}>
+                    <div
+                      className={`paper-finding-body${showCharts && !custom ? '' : ' is-text-only'}`}
+                    >
                       <dl className="paper-evidence">
                         {evidence.map((item) => (
                           <div key={item.label.en}>
@@ -580,7 +602,7 @@ export default function Report({
                           </div>
                         ))}
                       </dl>
-                      {showCharts && (
+                      {showCharts && !custom && (
                         <figure className="paper-figure">
                           <InsightChart id={insight.id} lang={lang} analysis={analysis} />
                         </figure>

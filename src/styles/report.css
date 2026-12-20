@@ -419,6 +419,24 @@
   color: var(--color-fg-tertiary);
 }
 
+.paper-finding-question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 680px;
+  margin-top: var(--space-3);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.paper-finding-question span {
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--font-tracking-label);
+}
+
 .paper-finding h2 {
   max-width: 680px;
   margin-top: var(--space-3);

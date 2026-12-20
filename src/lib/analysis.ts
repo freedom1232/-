@@ -1576,7 +1576,7 @@ function joinSynthesisClauses(clauses: Bi[], lang: 'en' | 'zh') {
   return clauses.map((clause) => clause.en).join(', and ');
 }
 
-function buildSynthesis(base: BaseAnalysis, insights: Insight[]): Bi {
+function buildSynthesis(base: BaseAnalysis, insights: { id: string }[]): Bi {
   const active = new Set(insights.map((insight) => insight.id));
   const groups: Bi[][] = [];
   const performance: Bi[] = [];
@@ -1606,7 +1606,7 @@ function buildSynthesis(base: BaseAnalysis, insights: Insight[]): Bi {
 
 function buildReportTitle(
   base: BaseAnalysis,
-  insights: Insight[],
+  insights: { id: string; title: Bi }[],
 ) {
   const trend = insights.find((insight) => insight.id === 'trend');
   const structure = insights.find((insight) => insight.id === 'structure');
@@ -1709,17 +1709,28 @@ export function buildAnalysis({
 
 export function buildReportCopyWithAdopted(
   analysis: Analysis,
-  adopted: Set<InsightType>,
+  adopted: Set<string>,
+  customInsights: { id: string; title: Bi; summary: Bi }[] = [],
 ): AnalysisReportCopy {
-  const copyInsights = analysis.insights.filter((insight) => adopted.has(insight.id));
+  const builtInCopy = analysis.insights.filter((insight) => adopted.has(insight.id));
+  const customCopy = customInsights.filter((insight) => adopted.has(insight.id));
+  const copyInsights = [...builtInCopy, ...customCopy];
   const allSkills = presetInsights.every((insight) => adopted.has(insight.id));
   const canonical =
     analysis.meta.source === 'sample' &&
     analysis.window.id === 'review' &&
     allSkills &&
     copyInsights.length === presetInsights.length &&
+    customInsights.length === 0 &&
     analysis.anomalySensitivity === 'standard';
-  const synthesis = canonical ? presetSynthesis : buildSynthesis(analysis, copyInsights);
+  const synthesis = canonical
+    ? presetSynthesis
+    : builtInCopy.length === 0 && customCopy.length > 0
+      ? {
+          en: customCopy.map((insight) => insight.summary.en).join(' '),
+          zh: customCopy.map((insight) => insight.summary.zh).join(''),
+        }
+      : buildSynthesis(analysis, copyInsights);
   return {
     title: canonical ? presetReport.title : buildReportTitle(analysis, copyInsights),
     standfirst: canonical ? presetReport.standfirst : synthesis,

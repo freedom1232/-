@@ -18,11 +18,15 @@ import {
 import type { ToolContext } from './lib/tools';
 import { sampleDataset, type Dataset } from './lib/dataset';
 import {
+  buildCustomInsight,
+  type CustomInsight,
+  type ManualQuestion,
+} from './lib/customQuestions';
+import {
   clearSavedSession,
   saveSavedSession,
   type SavedSession,
 } from './lib/persistence';
-import type { InsightType } from './lib/sample';
 import { useHashRoute, type Route } from './lib/useHashRoute';
 import { initMotion } from './lib/motion';
 
@@ -44,10 +48,17 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
   const [dataset, setDataset] = useState<Dataset>(
     () => initialSession?.dataset ?? sampleDataset,
   );
-  const [adopted, setAdopted] = useState<Set<InsightType>>(() => {
+  const [customQuestions, setCustomQuestions] = useState<ManualQuestion[]>(
+    () => initialSession?.customQuestions ?? [],
+  );
+  const [adopted, setAdopted] = useState<Set<string>>(() => {
     if (!initialSession) return new Set(defaultRequest.skills);
-    const activeSkills = new Set(initialSession.request.skills);
-    return new Set(initialSession.adopted.filter((skill) => activeSkills.has(skill)));
+    const activeSkills = new Set<string>(initialSession.request.skills);
+    const allowed = new Set<string>([
+      ...activeSkills,
+      ...initialSession.customQuestions.map((question) => question.id),
+    ]);
+    return new Set(initialSession.adopted.filter((id) => allowed.has(id)));
   });
   const [demoPreset, setDemoPreset] = useState(() => !initialSession);
   const [uploadLost, setUploadLost] = useState(() => {
@@ -72,9 +83,18 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       }),
     [dataset, request.windowId, request.skills, request.anomalySensitivity],
   );
+  const customInsights = useMemo<CustomInsight[]>(
+    () =>
+      customQuestions
+        .map((question, order) =>
+          buildCustomInsight({ question, analysis, dataset, order }),
+        )
+        .filter((insight): insight is CustomInsight => insight !== null),
+    [analysis, customQuestions, dataset],
+  );
   const reportCopy = useMemo(
-    () => buildReportCopyWithAdopted(analysis, adopted),
-    [adopted, analysis],
+    () => buildReportCopyWithAdopted(analysis, adopted, customInsights),
+    [adopted, analysis, customInsights],
   );
   // The assistant reads the same analysis the page shows; `build` lets a tool
   // ask for another compare window or anomaly bar without touching page state.
@@ -105,6 +125,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     setRequest(defaultRequest);
     setDataset(sampleDataset);
     setDemoPreset(preset);
+    setCustomQuestions([]);
     setAdopted(
       preset ? new Set(sampleAnalysis.insights.map((insight) => insight.id)) : new Set(),
     );
@@ -120,6 +141,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   const startUpload = () => {
     setDemoPreset(false);
+    setCustomQuestions([]);
     setAdopted(new Set());
     window.location.hash = '#/configure?upload=1';
   };
@@ -129,7 +151,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       ...next,
       windowId: resolveWindowId(nextDataset.weeks.length, next.windowId),
     };
-    const nextAdopted = new Set<InsightType>();
+    const nextAdopted = new Set<string>();
     for (const skill of next.skills) {
       if (!configuringSample && (adopted.has(skill) || !request.skills.includes(skill))) {
         nextAdopted.add(skill);
@@ -149,6 +171,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           dataset: nextDataset,
           request: nextRequest,
           adopted: [...nextAdopted],
+          customQuestions: [],
         });
         setStorageFailed(false);
       } catch {
@@ -172,6 +195,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       setUploadLost(false);
     }
     setAdopted(nextAdopted);
+    setCustomQuestions([]);
     setDemoPreset(false);
     setRequest(nextRequest);
     setDataset(nextDataset);
@@ -213,10 +237,11 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       dataset,
       request,
       adopted: [...adopted],
+      customQuestions,
     })
       .then(() => setStorageFailed(false))
       .catch(() => setStorageFailed(true));
-  }, [adopted, dataset, request]);
+  }, [adopted, customQuestions, dataset, request]);
 
   const storageNotice: 'lost' | 'unsaved' | null = storageFailed
     ? 'unsaved'
@@ -284,6 +309,9 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
             onOpenAgent={openAgent}
             dataset={dataset}
             storageNotice={storageNotice}
+            customQuestions={customQuestions}
+            setCustomQuestions={setCustomQuestions}
+            customInsights={customInsights}
           />
         )}
         {route === 'report' && (
@@ -295,6 +323,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
             presetSelection={demoPreset}
             onOpenAgent={openAgent}
             storageNotice={storageNotice}
+            customInsights={customInsights}
           />
         )}
         {route === 'guide' && <Guide />}
