@@ -51,6 +51,8 @@ export type DataIssue = {
   code: string;
   field?: FieldKey;
   row?: number;
+  /** Row or cell excerpt, shown under the message so the reader can find it. */
+  raw?: string;
   message: Bi;
 };
 
@@ -229,7 +231,7 @@ function issue(
   code: string,
   en: string,
   zh: string,
-  context: { field?: FieldKey; row?: number } = {},
+  context: { field?: FieldKey; row?: number; raw?: string } = {},
 ): DataIssue {
   return { code, message: { en, zh }, ...context };
 }
@@ -377,11 +379,19 @@ export function buildDataset({
   source: DatasetSource;
   id?: string;
   title?: Bi;
-}): { dataset: Dataset | null; issues: DataIssue[] } {
+}): { dataset: Dataset | null; issues: DataIssue[]; issueCount: number } {
   const issues: DataIssue[] = [];
+  // Every problem is counted, but only the first MAX_ISSUE_MESSAGES are kept as
+  // messages: the dialog previews six and can expand up to the render cap.
+  const MAX_ISSUE_MESSAGES = 200;
+  let issueCount = 0;
+  const addIssue = (entry: DataIssue) => {
+    issueCount += 1;
+    if (issues.length < MAX_ISSUE_MESSAGES) issues.push(entry);
+  };
   for (const field of dataFields) {
     if (field.required && mapping[field.key] === null) {
-      issues.push(
+      addIssue(
         issue(
           'missing-mapping',
           `Map a column to ${field.label.en}.`,
@@ -395,7 +405,7 @@ export function buildDataset({
     .map((field) => mapping[field.key])
     .filter((column): column is number => column !== null);
   if (new Set(mappedColumns).size !== mappedColumns.length) {
-    issues.push(
+    addIssue(
       issue(
         'duplicate-mapping',
         'The same CSV column is mapped to more than one field.',
@@ -403,23 +413,28 @@ export function buildDataset({
       ),
     );
   }
-  if (issues.length > 0) return { dataset: null, issues };
+  if (issueCount > 0) return { dataset: null, issues, issueCount };
 
   type Parsed = Omit<DataRow, 'week'> & { weekStart: string };
   const parsedRows: Parsed[] = [];
-  const maxIssues = 12;
-  for (let index = 0; index < table.rows.length && issues.length < maxIssues; index += 1) {
+  for (let index = 0; index < table.rows.length; index += 1) {
     const cells = table.rows[index];
     const value = (field: FieldKey) => {
       const column = mapping[field];
       return column === null ? '' : (cells[column] ?? '').trim();
     };
+    // Row excerpt for the issue list: "日期=2026-09-28 · 内容类型=Video · …".
+    const describeRow = () =>
+      table.headers
+        .map((header, column) => `${header || `#${column + 1}`}=${(cells[column] ?? '').trim()}`)
+        .join(' · ')
+        .slice(0, 220);
     const rowNumber = index + 2;
 
     const rawDate = value('date');
     const date = parseDateValue(rawDate);
     if (!date) {
-      issues.push(
+      addIssue(
         issue(
           'invalid-date',
           rawDate
@@ -428,7 +443,7 @@ export function buildDataset({
           rawDate
             ? `第 ${rowNumber} 行：「${rawDate}」不是可读日期。请使用 YYYY-MM-DD。`
             : `第 ${rowNumber} 行：日期为空。`,
-          { field: 'date', row: rowNumber },
+          { field: 'date', row: rowNumber, raw: describeRow() },
         ),
       );
       continue;
@@ -437,19 +452,21 @@ export function buildDataset({
     const contentType = value('contentType');
     const channel = value('channel');
     if (!contentType) {
-      issues.push(
+      addIssue(
         issue('empty-content-type', `Row ${rowNumber}: content type is empty.`, `第 ${rowNumber} 行：内容类型为空。`, {
           field: 'contentType',
           row: rowNumber,
+          raw: describeRow(),
         }),
       );
       continue;
     }
     if (!channel) {
-      issues.push(
+      addIssue(
         issue('empty-channel', `Row ${rowNumber}: channel is empty.`, `第 ${rowNumber} 行：渠道为空。`, {
           field: 'channel',
           row: rowNumber,
+          raw: describeRow(),
         }),
       );
       continue;
@@ -475,15 +492,31 @@ export function buildDataset({
         continue;
       }
       const raw = value(field);
+      const label = dataFields.find((item) => item.key === field)?.label ?? { en: field, zh: field };
+      const requiredMetric =
+        field === 'impressions' || field === 'reads' || field === 'leads' || field === 'spend';
+      // A blank required metric is missing data, not a zero: report it instead
+      // of silently skewing read-through and cost per lead.
+      if (raw === '' && requiredMetric) {
+        addIssue(
+          issue(
+            'empty-number',
+            `Row ${rowNumber}: ${label.en} is empty. Enter a number, or remove the row.`,
+            `第 ${rowNumber} 行：「${label.zh}」为空。请填写数字，或删除这一行。`,
+            { field, row: rowNumber, raw: describeRow() },
+          ),
+        );
+        rowValid = false;
+        break;
+      }
       const numeric = parseMetricValue(raw);
       if (numeric === null) {
-        const label = dataFields.find((item) => item.key === field)?.label ?? { en: field, zh: field };
-        issues.push(
+        addIssue(
           issue(
             'invalid-number',
             `Row ${rowNumber}: “${raw}” is not a non-negative number for ${label.en}.`,
             `第 ${rowNumber} 行：「${raw}」不是「${label.zh}」可用的非负数字。`,
-            { field, row: rowNumber },
+            { field, row: rowNumber, raw: describeRow() },
           ),
         );
         rowValid = false;
@@ -509,11 +542,11 @@ export function buildDataset({
     });
   }
 
-  if (issues.length > 0) return { dataset: null, issues };
+  if (issueCount > 0) return { dataset: null, issues, issueCount };
 
   const weeks = [...new Set(parsedRows.map((row) => row.weekStart))].sort();
   if (weeks.length < MIN_WEEKS) {
-    issues.push(
+    addIssue(
       issue(
         'too-few-weeks',
         `This table covers ${weeks.length} week${weeks.length === 1 ? '' : 's'}. At least ${MIN_WEEKS} complete weeks are needed.`,
@@ -522,7 +555,7 @@ export function buildDataset({
     );
   }
   if (weeks.length > MAX_WEEKS) {
-    issues.push(
+    addIssue(
       issue(
         'too-many-weeks',
         `This table covers ${weeks.length} weeks. This prototype accepts up to ${MAX_WEEKS}.`,
@@ -534,7 +567,7 @@ export function buildDataset({
   const channels = new Set(parsedRows.map((row) => row.channel));
   const topics = new Set(parsedRows.map((row) => row.topic));
   if (contentTypes.size > MAX_CONTENT_TYPES) {
-    issues.push(
+    addIssue(
       issue(
         'too-many-content-types',
         `The table has ${contentTypes.size} content types. Keep this to ${MAX_CONTENT_TYPES} for a readable chart.`,
@@ -543,7 +576,7 @@ export function buildDataset({
     );
   }
   if (channels.size > MAX_CHANNELS) {
-    issues.push(
+    addIssue(
       issue(
         'too-many-channels',
         `The table has ${channels.size} channels. Keep this to ${MAX_CHANNELS} for a readable chart.`,
@@ -552,7 +585,7 @@ export function buildDataset({
     );
   }
   if (topics.size > MAX_TOPICS) {
-    issues.push(
+    addIssue(
       issue(
         'too-many-topics',
         `The table has ${topics.size} topics. Keep this to ${MAX_TOPICS}.`,
@@ -560,7 +593,7 @@ export function buildDataset({
       ),
     );
   }
-  if (issues.length > 0) return { dataset: null, issues };
+  if (issueCount > 0) return { dataset: null, issues, issueCount };
 
   const weekIndex = new Map(weeks.map((week, index) => [week, index]));
   const rows: DataRow[] = parsedRows.map(({ weekStart, ...row }) => ({
@@ -588,6 +621,7 @@ export function buildDataset({
       mapping,
     },
     issues: [],
+    issueCount: 0,
   };
 }
 

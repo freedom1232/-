@@ -50,6 +50,7 @@ export default function DataImportDialog({ onClose, onApply }: DataImportDialogP
   const [table, setTable] = useState<CsvTable | null>(null);
   const [mapping, setMapping] = useState<DataMapping | null>(null);
   const [parseIssues, setParseIssues] = useState<DataIssue[]>([]);
+  const [showAllIssues, setShowAllIssues] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +68,9 @@ export default function DataImportDialog({ onClose, onApply }: DataImportDialogP
   }, [fileName, mapping, table]);
 
   const issues = [...parseIssues, ...(result?.issues ?? [])];
-  const visibleIssues = issues.slice(0, 6);
+  const issueCount = parseIssues.length + (result?.issueCount ?? 0);
+  const visibleIssues = showAllIssues ? issues.slice(0, 200) : issues.slice(0, 6);
+  const hiddenIssues = Math.max(0, issueCount - visibleIssues.length);
   const dataset = result?.dataset ?? null;
   const requiredFields = dataFields.filter((field) => field.required);
   const optionalFields = dataFields.filter((field) => !field.required);
@@ -97,6 +100,7 @@ export default function DataImportDialog({ onClose, onApply }: DataImportDialogP
 
   const loadFile = async (file: File) => {
     if (busy) return;
+    setShowAllIssues(false);
     setFileName(file.name);
     setTable(null);
     setMapping(null);
@@ -159,7 +163,18 @@ export default function DataImportDialog({ onClose, onApply }: DataImportDialogP
   };
 
   const setFieldMapping = (field: FieldKey, column: number | null) => {
+    setShowAllIssues(false);
     setMapping((previous) => (previous ? { ...previous, [field]: column } : previous));
+  };
+
+  const focusField = (field: FieldKey) => {
+    const target = document.getElementById(`di-select-${field}`);
+    if (!target) return;
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    target.focus({ preventScroll: true });
   };
 
   const downloadSample = () => {
@@ -443,18 +458,56 @@ export default function DataImportDialog({ onClose, onApply }: DataImportDialogP
                 <p>{t(lang, 'Check these before importing', '导入前请检查')}</p>
               </div>
               <ul>
-                {visibleIssues.map((item, index) => (
-                  <li key={`${item.code}-${item.row ?? index}-${index}`}>{tx(item.message, lang)}</li>
-                ))}
+                {visibleIssues.map((item, index) => {
+                  const body = (
+                    <>
+                      <span className="di-issue-text">{tx(item.message, lang)}</span>
+                      {item.raw && <span className="di-issue-raw">{item.raw}</span>}
+                    </>
+                  );
+                  return (
+                    <li key={`${item.code}-${item.row ?? index}-${index}`}>
+                      {item.field ? (
+                        <button
+                          type="button"
+                          className="di-issue"
+                          onClick={() => focusField(item.field as FieldKey)}
+                          title={t(lang, 'Go to the matching field', '跳到对应的字段')}
+                        >
+                          {body}
+                          <span className="di-issue-jump" aria-hidden="true">→</span>
+                        </button>
+                      ) : (
+                        <span className="di-issue di-issue--static">{body}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-              {issues.length > visibleIssues.length && (
-                <p className="di-issues-more">
-                  {t(
-                    lang,
-                    `${issues.length - visibleIssues.length} more issues.`,
-                    `还有 ${issues.length - visibleIssues.length} 个问题。`,
+              {(hiddenIssues > 0 || showAllIssues) && (
+                <div className="di-issues-foot">
+                  {hiddenIssues > 0 && (
+                    <p className="di-issues-more">
+                      {showAllIssues
+                        ? t(
+                            lang,
+                            `${hiddenIssues} more issues are not listed.`,
+                            `另有 ${hiddenIssues} 个问题未列出。`,
+                          )
+                        : t(lang, `${hiddenIssues} more issues.`, `还有 ${hiddenIssues} 个问题。`)}
+                    </p>
                   )}
-                </p>
+                  {issues.length > 6 && (
+                    <button
+                      type="button"
+                      className="di-text-button di-issues-toggle"
+                      aria-expanded={showAllIssues}
+                      onClick={() => setShowAllIssues((value) => !value)}
+                    >
+                      {showAllIssues ? t(lang, 'Show fewer', '收起') : t(lang, 'Show all issues', '展开全部')}
+                    </button>
+                  )}
+                </div>
               )}
             </section>
           )}

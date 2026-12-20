@@ -452,10 +452,98 @@ html[lang='zh-CN'] .di-head h2 {
 }
 
 .di-issues-more {
-  margin: 6px 0 0 19px;
+  margin: 0;
   color: var(--color-fg-tertiary);
   font-family: var(--font-family-ui);
   font-size: 12px;
+}
+
+.di-issues ul li {
+  position: relative;
+  padding-left: 2px;
+}
+
+/* Row-level issue: the whole row is a button that jumps to the mapped field. */
+.di-issue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: var(--control-hit-target);
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+button.di-issue {
+  cursor: pointer;
+}
+
+button.di-issue:hover .di-issue-text,
+button.di-issue:focus-visible .di-issue-text {
+  color: var(--color-fg-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.di-issue-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.di-issue-raw {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.di-issue-jump {
+  flex: none;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+button.di-issue:hover .di-issue-jump,
+button.di-issue:focus-visible .di-issue-jump {
+  color: var(--color-semantic-bad);
+}
+
+.di-issue--static {
+  cursor: default;
+}
+
+.di-issues-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 4px 0 0 19px;
+}
+
+.di-issues-toggle {
+  min-height: var(--control-hit-target);
+  font-family: var(--font-family-ui);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-fg-primary);
 }
 
 .di-ready {

@@ -1035,6 +1035,94 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 7b. CSV issue list: the real total is reported, "Show all issues" expands the
+//     list, each row-level issue jumps to its mapped field, and a blank required
+//     metric is reported instead of silently becoming zero.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  const header = '日期,内容类型,渠道,话题方向,曝光量,阅读量,互动量,新增关注,引流咨询,投放花费';
+  const badRows = [header];
+  for (let index = 0; index < 200; index += 1) {
+    badRows.push(`not-a-date-${index},图文,搜索,话题,100,20,5,1,1,10`);
+  }
+  await page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  await page.locator('.cf-source-button').click();
+  await page.waitForSelector('.di-panel');
+  await page.locator('.di-panel input[type="file"]').setInputFiles({
+    name: 'bad-rows.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(badRows.join('\n'), 'utf8'),
+  });
+  await page.waitForSelector('.di-issues');
+  const collapsed = await page.evaluate(() => ({
+    listed: document.querySelectorAll('.di-issues li').length,
+    more: document.querySelector('.di-issues-more')?.textContent?.trim() ?? '',
+    toggle: document.querySelector('.di-issues-toggle')?.textContent?.trim() ?? '',
+    expanded: document.querySelector('.di-issues-toggle')?.getAttribute('aria-expanded'),
+    raw: document.querySelector('.di-issue-raw')?.textContent?.trim() ?? '',
+    applyDisabled: document.querySelector('.di-actions .di-button--primary')?.hasAttribute('disabled'),
+  }));
+  console.log('csv issues collapsed', JSON.stringify(collapsed));
+  if (collapsed.listed !== 6) failures.push(`csv issues: preview should list 6 issues, got ${collapsed.listed}`);
+  if (!collapsed.more.includes('194')) {
+    failures.push(`csv issues: remaining count should use the real total (expected 194), got "${collapsed.more}"`);
+  }
+  if (collapsed.expanded !== 'false' || !collapsed.toggle) failures.push('csv issues: expand control is missing or not collapsed');
+  if (!collapsed.raw.includes('曝光量=')) failures.push('csv issues: row excerpt is missing from the issue row');
+  if (collapsed.applyDisabled !== true) failures.push('csv issues: apply should stay disabled for an invalid table');
+
+  await page.locator('.di-issues-toggle').click();
+  await page.waitForTimeout(300);
+  const expanded = await page.evaluate(() => ({
+    listed: document.querySelectorAll('.di-issues li').length,
+    more: document.querySelector('.di-issues-more')?.textContent?.trim() ?? null,
+    expanded: document.querySelector('.di-issues-toggle')?.getAttribute('aria-expanded'),
+    toggle: document.querySelector('.di-issues-toggle')?.textContent?.trim() ?? '',
+  }));
+  console.log('csv issues expanded', JSON.stringify(expanded));
+  if (expanded.listed !== 200) failures.push(`csv issues: expand should list all 200 issues, got ${expanded.listed}`);
+  if (expanded.expanded !== 'true') failures.push('csv issues: expand control did not report aria-expanded=true');
+  if (expanded.more !== null) failures.push('csv issues: expanded list should not claim hidden issues');
+
+  await page.locator('.di-issue').first().click();
+  await page.waitForTimeout(400);
+  const focused = await page.evaluate(() => document.activeElement?.id ?? '');
+  console.log('csv issue click focus', focused);
+  if (focused !== 'di-select-date') failures.push(`csv issues: clicking an issue should focus its field, got "${focused}"`);
+  await context.close();
+
+  const { context: blankCtx, page: blankPage } = await newOfflinePage({ width: 1440, height: 900 });
+  const blankRows = ['date,format,channel,impressions,reads,leads,spend'];
+  for (let week = 0; week < 8; week += 1) {
+    const day = new Date(Date.UTC(2026, 8, 21 + week * 7)).toISOString().slice(0, 10);
+    blankRows.push(`${day},Video,Search,${week === 2 ? '' : 1000},400,20,100`);
+  }
+  await blankPage.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await blankPage.waitForTimeout(800);
+  await blankPage.locator('.cf-source-button').click();
+  await blankPage.waitForSelector('.di-panel');
+  await blankPage.locator('.di-panel input[type="file"]').setInputFiles({
+    name: 'blank-metric.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(blankRows.join('\n'), 'utf8'),
+  });
+  await blankPage.waitForSelector('.di-issues');
+  const blank = await blankPage.evaluate(() => ({
+    issues: Array.from(document.querySelectorAll('.di-issues li')).map((item) => item.textContent?.trim() ?? ''),
+    applyDisabled: document.querySelector('.di-actions .di-button--primary')?.hasAttribute('disabled'),
+    ready: Boolean(document.querySelector('.di-ready')),
+  }));
+  console.log('csv blank metric', JSON.stringify(blank));
+  if (!blank.issues.some((text) => text.includes('曝光量') && text.includes('为空'))) {
+    failures.push('csv blank metric: an empty required metric should be reported as empty');
+  }
+  if (blank.applyDisabled !== true || blank.ready) {
+    failures.push('csv blank metric: a blank required metric should block import');
+  }
+  await blankCtx.close();
+}
+
 // 8. Print styles: the dark anchor must not print light ink on white paper, and
 //    the ambient canvas must stay out of the printout.
 {
