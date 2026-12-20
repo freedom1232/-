@@ -64,6 +64,10 @@
 
 /* First screen — two columns 7fr / 5fr, vertically centred in the viewport.
    The min-height pushes the reading block below the fold on first paint. */
+.home-main:focus {
+  outline: none;
+}
+
 .home-main {
   flex: 1;
   width: 100%;

@@ -92,7 +92,7 @@
 }
 
 .toolbar-button {
-  min-height: 32px;
+  min-height: var(--control-hit-target);
   padding: 0 13px;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-control);

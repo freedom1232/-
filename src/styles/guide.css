@@ -39,6 +39,9 @@
 }
 
 .guide-top-nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-hit-target);
   color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);

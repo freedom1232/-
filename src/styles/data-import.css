@@ -75,8 +75,8 @@ html[lang='zh-CN'] .di-head h2 {
 .di-close {
   display: grid;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--control-hit-target);
+  height: var(--control-hit-target);
   place-items: center;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-control);

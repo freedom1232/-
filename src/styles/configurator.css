@@ -50,6 +50,9 @@
 
 .cf-top-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-hit-target);
   padding: 5px 0;
   color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
@@ -284,7 +287,7 @@ html[lang='zh-CN'] .cf-step-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: var(--control-height-min);
+  min-height: var(--control-hit-target);
   padding: 7px 10px;
   border: var(--border-hair) solid var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -849,6 +852,16 @@ html[lang='zh-CN'] .cf-kpi-value.is-text {
   margin-left: 4px;
 }
 
+/* On touch and narrow layouts the inline cancel link grows to a full touch
+   target. Desktop keeps the compact line so the first step stays one screen. */
+@media (max-width: 60rem), (pointer: coarse) {
+  .cf-cancel-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-hit-target);
+  }
+}
+
 @keyframes cf-step-in {
   from {
     opacity: 0;
@@ -1229,6 +1242,10 @@ html[lang='zh-CN'] .cf-kpi-value.is-text {
   padding: 24px;
   background: var(--color-scrim);
   animation: cf-loading-in var(--motion-duration-short) var(--motion-easing-standard) both;
+}
+
+.cf-loading:focus {
+  outline: none;
 }
 
 .cf-loading-card {

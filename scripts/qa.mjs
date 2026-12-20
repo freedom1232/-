@@ -1298,6 +1298,129 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 10. Keyboard + touch: route focus, 44px hit targets, loading layer isolation.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  const minHeight = (selector) =>
+    page.evaluate((sel) => {
+      const nodes = Array.from(document.querySelectorAll(sel));
+      if (!nodes.length) return -1;
+      return Math.min(...nodes.map((node) => Math.round(node.getBoundingClientRect().height)));
+    }, selector);
+  const active = () =>
+    page.evaluate(() => ({
+      id: document.activeElement?.id ?? null,
+      tag: document.activeElement?.tagName ?? null,
+      cls: document.activeElement?.className ?? null,
+    }));
+
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(900);
+  const deepLink = await active();
+  if (deepLink.id === 'main-content') {
+    failures.push('route focus: a deep link should not steal focus on first paint');
+  }
+
+  await page.locator('.wb-top-help').click();
+  await page.waitForSelector('.guide-main');
+  await page.waitForTimeout(350);
+  const guided = await active();
+  console.log('route focus', JSON.stringify({ deepLink, guided }));
+  if (guided.id !== 'main-content' || guided.tag !== 'MAIN') {
+    failures.push(`route focus: navigation did not move focus to main (${guided.tag}#${guided.id})`);
+  }
+
+  const hits = {};
+  await page.evaluate(() => {
+    window.location.hash = '#/configure';
+  });
+  await page.waitForSelector('.cf-main');
+  await page.waitForTimeout(500);
+  hits.cfTopLink = await minHeight('.cf-top-link');
+  hits.cfSourceButton = await minHeight('.cf-source-button');
+  hits.langToggle = await minHeight('.lang-toggle button');
+
+  await page.locator('.cf-source-button').click();
+  await page.waitForSelector('.di-panel');
+  hits.diClose = await minHeight('.di-close');
+  await page.locator('.di-close').click();
+  await page.waitForSelector('.di-panel', { state: 'detached' });
+
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForSelector('.cf-loading');
+  await page.waitForTimeout(300);
+  const loading = await page.evaluate(() => ({
+    mainInert: document.querySelector('#main-content')?.hasAttribute('inert') ?? null,
+    mainHidden: document.querySelector('#main-content')?.getAttribute('aria-hidden') ?? null,
+    headerInert: document.querySelector('.cf-top')?.hasAttribute('inert') ?? null,
+    focus: document.activeElement?.className ?? null,
+  }));
+  console.log('loading isolation', JSON.stringify(loading));
+  if (loading.mainInert !== true || loading.headerInert !== true) {
+    failures.push('loading isolation: the page behind the loading card is still focusable');
+  }
+  if (loading.mainHidden !== 'true') failures.push('loading isolation: main is still exposed to assistive tech');
+  if (!String(loading.focus).includes('cf-loading')) {
+    failures.push(`loading isolation: focus did not move into the loading card (${loading.focus})`);
+  }
+
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(500);
+  const afterLoading = await active();
+  if (afterLoading.id !== 'main-content') {
+    failures.push(`route focus: finishing the analysis did not hand focus to the workbench main (${afterLoading.id})`);
+  }
+  hits.wbTopHelp = await minHeight('.wb-top-help');
+  hits.wbTopReport = await minHeight('.wb-top-report');
+  hits.adoptButton = await minHeight('.adopt-button');
+  hits.wbReanalyze = await minHeight('.wb-reanalyze');
+
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.report-stage');
+  await page.waitForTimeout(500);
+  hits.toolbarButton = await minHeight('.toolbar-button');
+
+  await page.evaluate(() => {
+    window.location.hash = '#/case-study';
+  });
+  await page.waitForSelector('.guide-main');
+  await page.waitForTimeout(400);
+  hits.guideTopNav = await minHeight('.guide-top-nav > a');
+
+  console.log('hit targets', JSON.stringify(hits));
+  for (const [name, height] of Object.entries(hits)) {
+    if (height < 44) failures.push(`hit target: ${name} is only ${height}px tall`);
+  }
+  await context.close();
+
+  // The two inline links (note header + cancel) only expand to 44px on touch
+  // and narrow layouts, so desktop keeps the configurator on one screen.
+  const narrow = await newOfflinePage({ width: 390, height: 844 });
+  await narrow.page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await narrow.page.waitForSelector('.cf-main');
+  await narrow.page.waitForTimeout(700);
+  const narrowHits = await narrow.page.evaluate(() => {
+    const heightOf = (sel) => {
+      const node = document.querySelector(sel);
+      return node ? Math.round(node.getBoundingClientRect().height) : -1;
+    };
+    return {
+      cfCancelLink: heightOf('.cf-cancel-link'),
+      guideNoteLink: heightOf('.cf .guide-note-link'),
+    };
+  });
+  console.log('narrow hit targets', JSON.stringify(narrowHits));
+  for (const [name, height] of Object.entries(narrowHits)) {
+    if (height < 44) failures.push(`narrow hit target: ${name} is only ${height}px tall`);
+  }
+  await narrow.context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

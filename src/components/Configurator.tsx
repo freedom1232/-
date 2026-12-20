@@ -70,6 +70,7 @@ export default function Configurator({
   const [loadingStep, setLoadingStep] = useState(0);
   const computingRef = useRef(false);
   const aliveRef = useRef(true);
+  const loadingRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -77,6 +78,13 @@ export default function Configurator({
       aliveRef.current = false;
     };
   }, []);
+
+  // While the loading card is up, the page behind it is inert; focus moves into
+  // the card so a keyboard or screen-reader user stays with the live status.
+  useEffect(() => {
+    if (!computing) return;
+    loadingRef.current?.focus({ preventScroll: true });
+  }, [computing]);
 
   const currentStep = configSteps[step];
   const windowOptions = useMemo(
@@ -260,7 +268,11 @@ export default function Configurator({
       data-window={windowOption.id}
       data-dataset={dataset.name}
     >
-      <header className="cf-top glass-nav">
+      <header
+        className="cf-top glass-nav"
+        inert={computing ? true : undefined}
+        aria-hidden={computing ? true : undefined}
+      >
         <div className="cf-top-left">
           <Brand lang={lang} />
           <span className="cf-slash" aria-hidden="true">
@@ -281,7 +293,13 @@ export default function Configurator({
         </nav>
       </header>
 
-      <main className="cf-main" id="main-content" tabIndex={-1}>
+      <main
+        className="cf-main"
+        id="main-content"
+        tabIndex={-1}
+        inert={computing ? true : undefined}
+        aria-hidden={computing ? true : undefined}
+      >
         <p className="sr-only" role="status">
           {t(
             lang,
@@ -649,7 +667,14 @@ export default function Configurator({
         <DataImportDialog onClose={() => setImportOpen(false)} onApply={applyDataset} />
       )}
       {computing && (
-        <div className="cf-loading" role="status" aria-live="polite" aria-busy="true">
+        <div
+          className="cf-loading"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          tabIndex={-1}
+          ref={loadingRef}
+        >
           <div className="cf-loading-card">
             <p className="micro">{t(lang, 'Preparing the workbench', '正在准备进入工作台')}</p>
             {reducedMotion ? (

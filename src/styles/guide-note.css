@@ -30,6 +30,16 @@
   white-space: nowrap;
 }
 
+/* Touch and narrow layouts give the inline "how to use" link a full touch
+   target; desktop keeps the compact note header. */
+@media (max-width: 60rem), (pointer: coarse) {
+  .guide-note-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-hit-target);
+  }
+}
+
 .guide-note-link:hover {
   color: var(--color-fg-primary);
 }

@@ -73,7 +73,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 34px;
+  min-height: var(--control-hit-target);
   padding: 0 6px 0 12px;
   border: var(--border-hair) solid var(--color-border-strong);
   border-radius: var(--radius-pill);
@@ -325,7 +325,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-height);
+  min-height: var(--control-hit-target);
   padding: 0 var(--space-5);
   border: var(--border-hair) solid var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -552,7 +552,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 34px;
+  min-height: var(--control-hit-target);
   padding: 0 12px 0 7px;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-pill);

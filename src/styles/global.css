@@ -472,7 +472,7 @@ h4 {
 .lang-toggle {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  padding: 2px;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-pill);
   color: var(--color-fg-secondary);
@@ -482,10 +482,12 @@ h4 {
   letter-spacing: 0;
 }
 
+/* The segmented switch keeps its pill shape but each half is a full
+   --control-hit-target tall touch target. */
 .lang-toggle button {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 5px 6px;
+  min-width: 34px;
+  min-height: var(--control-hit-target);
+  padding: 0 8px;
   border-radius: var(--radius-pill);
   color: inherit;
   opacity: 0.62;

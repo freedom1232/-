@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Configurator from './components/Configurator';
 import CaseStudy from './components/CaseStudy';
 import Guide from './components/Guide';
@@ -54,6 +54,9 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     }
   });
   const [storageFailed, setStorageFailed] = useState(false);
+  // The first render keeps the browser's own focus (deep link / reload); every
+  // later route change hands focus to the new page's <main>.
+  const routeSettled = useRef(false);
   const analysis = useMemo(
     () => buildAnalysis({ windowId: request.windowId, skills: request.skills, dataset }),
     [dataset, request.windowId, request.skills],
@@ -155,6 +158,13 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!routeSettled.current) {
+      routeSettled.current = true;
+    } else {
+      window.requestAnimationFrame(() => {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      });
+    }
     if (route !== 'home') return;
     const target = window.sessionStorage.getItem('corollary:scroll-after-route');
     if (!target) return;
