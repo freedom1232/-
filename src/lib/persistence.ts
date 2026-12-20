@@ -1,4 +1,9 @@
-import { configSkillOrder, type AnalysisRequest } from './configurator';
+import {
+  anomalySensitivityIds,
+  configSkillOrder,
+  type AnalysisRequest,
+  type AnomalySensitivity,
+} from './configurator';
 import { MIN_WEEKS, type DataRow, type Dataset } from './dataset';
 import type { Bi } from './i18n';
 import type { InsightType } from './sample';
@@ -100,11 +105,24 @@ function normalizeRequest(value: unknown): AnalysisRequest | null {
   ) {
     return null;
   }
+  // Saved before 0.2.0 there is no sensitivity in the stored request: it falls
+  // back to standard rather than discarding the whole session. A stored value
+  // that is not one of the three settings still invalidates the request.
+  const rawSensitivity = value.anomalySensitivity;
+  const sensitivity: AnomalySensitivity | null =
+    rawSensitivity === undefined || rawSensitivity === null
+      ? 'standard'
+      : typeof rawSensitivity === 'string' &&
+          anomalySensitivityIds.includes(rawSensitivity as AnomalySensitivity)
+        ? (rawSensitivity as AnomalySensitivity)
+        : null;
+  if (!sensitivity) return null;
   return {
     windowId: windowId as AnalysisRequest['windowId'],
     skills: skills as InsightType[],
     evidenceMode: evidenceMode as AnalysisRequest['evidenceMode'],
     reportMode: reportMode as AnalysisRequest['reportMode'],
+    anomalySensitivity: sensitivity,
   };
 }
 

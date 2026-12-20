@@ -5,7 +5,11 @@ import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
 import { InsightChart } from './Charts';
 import type { Analysis } from '../lib/analysis';
-import { reportOptions, type AnalysisRequest } from '../lib/configurator';
+import {
+  anomalySensitivityLabel,
+  reportOptions,
+  type AnalysisRequest,
+} from '../lib/configurator';
 import type { InsightType } from '../lib/sample';
 import {
   formatCompact,
@@ -323,7 +327,11 @@ export default function Report({
   ];
 
   return (
-    <div className="report-page" data-dataset-source={analysis.meta.source}>
+    <div
+      className="report-page"
+      data-dataset-source={analysis.meta.source}
+      data-anomaly-sensitivity={analysis.anomalySensitivity}
+    >
       <header className="report-topbar glass-nav">
         <div className="report-top-left">
           <Brand lang={lang} />
@@ -524,7 +532,15 @@ export default function Report({
                       <span className="paper-finding-index">{insight.index}</span>
                       <span className="paper-finding-type">{tx(insight.typeLabel, lang)}</span>
                       <span className="paper-finding-strength">
-              {insight.id === 'anomaly' ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查') : t(lang, 'Recalculable from the source table', '可由原表复算')}
+              {insight.id === 'anomaly'
+                ? analysis.anomaly.significant
+                  ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
+                  : t(
+                      lang,
+                      `No week past the ${anomalySensitivityLabel(analysis.anomalySensitivity).en.toLowerCase()} bar`,
+                      `未达到「${anomalySensitivityLabel(analysis.anomalySensitivity).zh}」门槛`,
+                    )
+                : t(lang, 'Recalculable from the source table', '可由原表复算')}
                       </span>
                     </div>
                     <h2>{tx(insight.title, lang)}</h2>

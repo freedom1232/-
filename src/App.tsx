@@ -58,8 +58,14 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
   // later route change hands focus to the new page's <main>.
   const routeSettled = useRef(false);
   const analysis = useMemo(
-    () => buildAnalysis({ windowId: request.windowId, skills: request.skills, dataset }),
-    [dataset, request.windowId, request.skills],
+    () =>
+      buildAnalysis({
+        windowId: request.windowId,
+        skills: request.skills,
+        dataset,
+        anomalySensitivity: request.anomalySensitivity,
+      }),
+    [dataset, request.windowId, request.skills, request.anomalySensitivity],
   );
   const reportCopy = useMemo(
     () => buildReportCopyWithAdopted(analysis, adopted),
@@ -71,6 +77,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       windowId: defaultRequest.windowId,
       skills: defaultRequest.skills,
       dataset: sampleDataset,
+      anomalySensitivity: defaultRequest.anomalySensitivity,
     });
     setRequest(defaultRequest);
     setDataset(sampleDataset);
@@ -110,6 +117,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       windowId: nextRequest.windowId,
       skills: nextRequest.skills,
       dataset: nextDataset,
+      anomalySensitivity: nextRequest.anomalySensitivity,
     });
     if (nextDataset.source === 'upload') {
       try {

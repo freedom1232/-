@@ -1,4 +1,5 @@
 import type { Analysis } from '../lib/analysis';
+import { anomalySensitivityLabel } from '../lib/configurator';
 import type { Dataset } from '../lib/dataset';
 import { formatInteger } from '../lib/format';
 import type { Bi } from '../lib/i18n';
@@ -122,26 +123,29 @@ export default function InsightAudit({
     const anomaly = analysis.anomaly;
     const name = labelOf(anomaly.contentType, contentLabels, lang);
     const channel = labelOf(anomaly.channel, channelLabels, lang);
+    const sensitivity = anomalySensitivityLabel(analysis.anomalySensitivity);
+    const verdictZh = anomaly.significant ? '达到门槛' : '未达到门槛';
+    const verdictEn = anomaly.significant ? 'clears the bar' : 'under the bar';
     audit = {
       dates: {
         en: `${anomaly.weekly[0]?.date ?? '—'} → ${anomaly.weekly[anomaly.weekly.length - 1]?.date ?? '—'}`,
         zh: `${anomaly.weekly[0]?.date ?? '—'} → ${anomaly.weekly[anomaly.weekly.length - 1]?.date ?? '—'}`,
       },
       filters: {
-        en: `${source} · content type: ${name} · channel: ${channel} · full ${anomaly.weeks}-week history`,
-        zh: `${source} · 内容类型：${name} · 渠道：${channel} · 完整 ${anomaly.weeks} 周历史`,
+        en: `${source} · content type: ${name} · channel: ${channel} · full ${anomaly.weeks}-week history · sensitivity: ${sensitivity.en}`,
+        zh: `${source} · 内容类型：${name} · 渠道：${channel} · 完整 ${anomaly.weeks} 周历史 · 灵敏度：${sensitivity.zh}`,
       },
       definition: {
-        en: 'The week’s read-through for this content × channel segment = reads ÷ impressions. Baseline = median of the weekly read-through across the full history.',
-        zh: '该内容 × 渠道组合的周阅读率 = 阅读量 ÷ 曝光量。基准 = 完整历史中各周阅读率的中位数。',
+        en: `The week’s read-through for this content × channel segment = reads ÷ impressions. Baseline = median of the weekly read-through across the full history. A week counts as an anomaly at ${anomaly.thresholdPp} points or more from that median (${sensitivity.en.toLowerCase()} bar).`,
+        zh: `该内容 × 渠道组合的周阅读率 = 阅读量 ÷ 曝光量。基准 = 完整历史中各周阅读率的中位数。偏离中位数 ${anomaly.thresholdPp} 个百分点及以上才算异常周（当前灵敏度：${sensitivity.zh}）。`,
       },
       exact: {
-        en: `${anomaly.date}: ${pct(anomaly.rate)}; median ${pct(anomaly.median)}; gap ${pctPoints(anomaly.gap_pp)} percentage points.`,
-        zh: `${anomaly.date}：${pct(anomaly.rate)}；中位数 ${pct(anomaly.median)}；偏离 ${pctPoints(anomaly.gap_pp)} 个百分点。`,
+        en: `${anomaly.date}: ${pct(anomaly.rate)}; median ${pct(anomaly.median)}; gap ${pctPoints(anomaly.gap_pp)} percentage points — ${verdictEn} of ${anomaly.thresholdPp} points (${sensitivity.en.toLowerCase()}).`,
+        zh: `${anomaly.date}：${pct(anomaly.rate)}；中位数 ${pct(anomaly.median)}；偏离 ${pctPoints(anomaly.gap_pp)} 个百分点，对 ${anomaly.thresholdPp} 个百分点门槛${verdictZh}（灵敏度：${sensitivity.zh}）。`,
       },
       formula: {
-        en: `Weekly read-through = reads ÷ impressions. Gap = week rate − median rate.`,
-        zh: `周阅读率 = 阅读量 ÷ 曝光量；偏离 = 当周阅读率 − 中位数阅读率。`,
+        en: `Weekly read-through = reads ÷ impressions. Gap = week rate − median rate. Anomaly = |gap| ≥ ${anomaly.thresholdPp} percentage points.`,
+        zh: `周阅读率 = 阅读量 ÷ 曝光量；偏离 = 当周阅读率 − 中位数阅读率；异常 = |偏离| ≥ ${anomaly.thresholdPp} 个百分点。`,
       },
       rows: {
         en: `${dataset.rows.filter((row) => row.contentType === anomaly.contentType && row.channel === anomaly.channel).length} rows for this content × channel segment across the full history; ${anomaly.weekly.length} weekly points are compared.`,

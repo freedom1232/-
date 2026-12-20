@@ -6,6 +6,7 @@ export type ConfiguratorStepId = 'window' | 'skills' | 'evidence' | 'report';
 export type WindowId = 'review' | 'full' | 'latest';
 export type EvidenceId = 'full' | 'headline' | 'caveat';
 export type ReportId = 'memo' | 'brief' | 'full';
+export type AnomalySensitivity = 'standard' | 'strict' | 'major';
 
 export type ConfigStep = {
   id: ConfiguratorStepId;
@@ -185,6 +186,64 @@ export const reportOptions: ReportOption[] = [
   },
 ];
 
+export type AnomalySensitivityOption = {
+  id: AnomalySensitivity;
+  thresholdPp: number;
+  label: Bi;
+  description: Bi;
+};
+
+/**
+ * How far a week's read-through has to sit from its own median before the
+ * anomaly lens calls it a break. The bar is always stated in the copy so a
+ * report never hides which setting produced its finding.
+ */
+export const anomalySensitivityOptions: AnomalySensitivityOption[] = [
+  {
+    id: 'standard',
+    thresholdPp: 5,
+    label: { en: 'Standard', zh: '标准' },
+    description: {
+      en: 'A week counts as a break at 5 points or more from its median.',
+      zh: '偏离中位数 5 个百分点及以上，就算一周打破规律。',
+    },
+  },
+  {
+    id: 'strict',
+    thresholdPp: 20,
+    label: { en: 'Strict', zh: '严格' },
+    description: {
+      en: 'Only 20 points or more counts — most tables will show no break.',
+      zh: '偏离 20 个百分点及以上才算异常，多数表不会出现。',
+    },
+  },
+  {
+    id: 'major',
+    thresholdPp: 10,
+    label: { en: 'Major only', zh: '只看重大' },
+    description: {
+      en: 'Keep only large breaks: 10 points or more from the median.',
+      zh: '只保留重大偏离：偏离中位数 10 个百分点及以上。',
+    },
+  },
+];
+
+export const anomalySensitivityIds = anomalySensitivityOptions.map((option) => option.id);
+
+export function anomalyThresholdPp(id: AnomalySensitivity): number {
+  return (
+    anomalySensitivityOptions.find((option) => option.id === id)?.thresholdPp ??
+    anomalySensitivityOptions[0]!.thresholdPp
+  );
+}
+
+export function anomalySensitivityLabel(id: AnomalySensitivity): Bi {
+  return (
+    anomalySensitivityOptions.find((option) => option.id === id)?.label ??
+    anomalySensitivityOptions[0]!.label
+  );
+}
+
 export const skillDescriptions: Record<InsightType, Bi> = {
   trend: { en: 'Is performance moving, and which way?', zh: '表现有没有动，往哪动？' },
   driver: { en: 'What carries the change?', zh: '变化主要是谁带来的？' },
@@ -215,6 +274,7 @@ export type AnalysisRequest = {
   skills: InsightType[];
   evidenceMode: EvidenceId;
   reportMode: ReportId;
+  anomalySensitivity: AnomalySensitivity;
 };
 
 export const defaultRequest: AnalysisRequest = {
@@ -222,6 +282,7 @@ export const defaultRequest: AnalysisRequest = {
   skills: [...configSkillOrder],
   evidenceMode: 'full',
   reportMode: 'full',
+  anomalySensitivity: 'standard',
 };
 
 export const evidenceRowsPerSkill: Record<EvidenceId, number> = {

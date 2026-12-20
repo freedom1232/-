@@ -337,6 +337,42 @@ html[lang='zh-CN'] .cf-step-title {
   gap: 6px;
 }
 
+/* Anomaly bar — sits under the question list and only appears while the
+   anomaly question is ticked. Same option row, quieter container. */
+.cf-sensitivity {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.cf-sensitivity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: var(--space-3);
+}
+
+.cf-sensitivity-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-fg-primary);
+}
+
+.cf-sensitivity-note {
+  color: var(--color-fg-tertiary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.cf-options--sensitivity {
+  gap: 6px;
+}
+
+.cf-option--sensitivity {
+  padding: 10px 12px;
+}
+
 .cf-option {
   position: relative;
   display: flex;

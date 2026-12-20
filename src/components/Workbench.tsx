@@ -13,7 +13,11 @@ import {
   type InsightType,
 } from '../lib/sample';
 import type { Analysis } from '../lib/analysis';
-import type { AnalysisRequest, EvidenceId } from '../lib/configurator';
+import {
+  anomalySensitivityLabel,
+  type AnalysisRequest,
+  type EvidenceId,
+} from '../lib/configurator';
 import type { Dataset } from '../lib/dataset';
 import { formatCompact, formatCurrency, formatDeltaPercent } from '../lib/format';
 import { t, tx, useLanguage } from '../lib/i18n';
@@ -113,9 +117,16 @@ function InsightEntry({
   const evidence =
     evidenceMode === 'headline' ? insight.evidence.slice(0, 1) : insight.evidence;
   const keyValue = tx(insight.evidence[0].value, lang);
+  const sensitivityLabel = anomalySensitivityLabel(analysis.anomalySensitivity);
   const reliability =
     insight.id === 'anomaly'
-      ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
+      ? analysis.anomaly.significant
+        ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
+        : t(
+            lang,
+            `No week past the ${sensitivityLabel.en.toLowerCase()} bar`,
+            `未达到「${sensitivityLabel.zh}」门槛`,
+          )
       : t(lang, 'Recalculable from the source table', '可由原表复算');
   const toggleAudit = () => {
     if (!auditOpen) {
@@ -290,6 +301,7 @@ export default function Workbench({
       data-evidence-mode={request.evidenceMode}
       data-report-mode={request.reportMode}
       data-dataset-source={analysis.meta.source}
+      data-anomaly-sensitivity={analysis.anomalySensitivity}
     >
       <header className="wb-top glass-nav">
         <div className="wb-top-left">
@@ -546,8 +558,8 @@ export default function Workbench({
             <p className="wb-rail-note">
               {t(
                 lang,
-                `${tx(analysis.window.comparisonLabel, 'en')}. Other weeks are context only for this comparison; the anomaly check uses the full ${analysis.meta.weeks}-week history.`,
-                `${tx(analysis.window.comparisonLabel, 'zh')}。其余周只作为这次对比的背景；异常检查使用完整 ${analysis.meta.weeks} 周历史。`,
+                `${tx(analysis.window.comparisonLabel, 'en')}. Other weeks are context only for this comparison; the anomaly check uses the full ${analysis.meta.weeks}-week history and calls a week a break at ${analysis.anomaly.thresholdPp} points or more from its median (${anomalySensitivityLabel(analysis.anomalySensitivity).en.toLowerCase()} bar).`,
+                `${tx(analysis.window.comparisonLabel, 'zh')}。其余周只作为这次对比的背景；异常检查使用完整 ${analysis.meta.weeks} 周历史，当前门槛「${anomalySensitivityLabel(analysis.anomalySensitivity).zh}」：偏离中位数 ${analysis.anomaly.thresholdPp} 个百分点及以上才算异常周。`,
               )}
             </p>
           </div>

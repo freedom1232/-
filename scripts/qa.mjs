@@ -1505,6 +1505,255 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 12. Anomaly sensitivity: three bars, carried into workbench, audit, report and storage.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.locator('.cf-step-tab').nth(1).click();
+  await page.waitForTimeout(400);
+  const picker = await page.evaluate(() => ({
+    radios: Array.from(document.querySelectorAll('input[name="cf-anomaly-sensitivity"]')).map((n) => n.value),
+    checked: document.querySelector('input[name="cf-anomaly-sensitivity"]:checked')?.value ?? null,
+    kpi: document.querySelector('.cf-kpi-value')?.textContent?.trim(),
+    skills: document.querySelectorAll('.cf-option--skill').length,
+    note: document.querySelector('.cf-sensitivity-note')?.textContent ?? '',
+  }));
+  console.log('sensitivity picker', JSON.stringify(picker));
+  if (picker.radios.join(',') !== 'standard,strict,major') {
+    failures.push('anomaly sensitivity: the three bars are not offered under the question list');
+  }
+  if (picker.checked !== 'standard') failures.push('anomaly sensitivity: the default bar is not standard');
+  if (picker.kpi !== '5 / 5' || picker.skills !== 5) {
+    failures.push('anomaly sensitivity: the bar picker broke the question counter');
+  }
+  if (!picker.note.includes('5')) failures.push('anomaly sensitivity: the note does not state the standard 5-point bar');
+
+  // The bar only exists while the anomaly question is ticked.
+  await page.locator('.cf-option--skill', { hasText: '异常' }).click();
+  await page.waitForTimeout(300);
+  const unticked = await page.evaluate(() => ({
+    radios: document.querySelectorAll('input[name="cf-anomaly-sensitivity"]').length,
+    kpi: document.querySelector('.cf-kpi-value')?.textContent?.trim(),
+  }));
+  if (unticked.radios !== 0) failures.push('anomaly sensitivity: the bar picker stayed visible with the anomaly question off');
+  if (unticked.kpi !== '4 / 5') failures.push(`anomaly sensitivity: unticking anomaly should read 4 / 5, got ${unticked.kpi}`);
+  await page.locator('.cf-option--skill', { hasText: '异常' }).click();
+  await page.waitForTimeout(300);
+  const reticked = await page.evaluate(() => ({
+    radios: document.querySelectorAll('input[name="cf-anomaly-sensitivity"]').length,
+    checked: document.querySelector('input[name="cf-anomaly-sensitivity"]:checked')?.value ?? null,
+    kpi: document.querySelector('.cf-kpi-value')?.textContent?.trim(),
+  }));
+  if (reticked.radios !== 3 || reticked.checked !== 'standard' || reticked.kpi !== '5 / 5') {
+    failures.push(`anomaly sensitivity: re-ticking anomaly did not restore the picker (${JSON.stringify(reticked)})`);
+  }
+
+  await page.locator('input[name="cf-anomaly-sensitivity"][value="strict"]').check({ force: true });
+  await page.waitForTimeout(250);
+  const strictNote = await page.evaluate(
+    () => document.querySelector('.cf-sensitivity-note')?.textContent ?? '',
+  );
+  if (!strictNote.includes('20')) failures.push('anomaly sensitivity: the note did not update to the 20-point bar');
+
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 12000 });
+  await page.waitForTimeout(500);
+  const readWorkbench = () =>
+    page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('.insight'));
+      const anomaly = cards.find((card) =>
+        (card.querySelector('.insight-title')?.textContent ?? '').includes('规律'),
+      );
+      return {
+        wb: document.querySelector('.wb')?.getAttribute('data-anomaly-sensitivity') ?? null,
+        lede: document.querySelector('.wb-lede')?.textContent ?? null,
+        titles: Array.from(document.querySelectorAll('.insight-title')).map((n) => n.textContent?.trim()),
+        anomalyTitle: anomaly?.querySelector('.insight-title')?.textContent?.trim() ?? null,
+        anomalyAria: anomaly?.querySelector('.chart')?.getAttribute('aria-label') ?? null,
+        railNote: document.querySelector('.wb-rail-note')?.textContent ?? '',
+        badge: anomaly?.querySelector('.insight-badge, .insight-meta span:last-child')?.textContent?.trim() ?? null,
+      };
+    });
+  const strict = await readWorkbench();
+  console.log('sensitivity strict', JSON.stringify(strict));
+  if (strict.wb !== 'strict') failures.push('anomaly sensitivity: strict did not reach the workbench');
+  if (!strict.lede?.includes('严格') || !strict.lede?.includes('没有发现异常周')) {
+    failures.push('anomaly sensitivity: the strict lede still claims an anomaly week');
+  }
+  if (!strict.anomalyTitle?.includes('没有一周打破规律')) {
+    failures.push('anomaly sensitivity: strict should state that no week broke the pattern');
+  }
+  if (!strict.anomalyAria?.includes('门槛')) {
+    failures.push(`anomaly sensitivity: the strict chart still labels a week as an outlier (${strict.anomalyAria})`);
+  }
+  if (!strict.railNote.includes('20 个百分点')) {
+    failures.push('anomaly sensitivity: the workbench rail note does not state the active bar');
+  }
+
+  const anomalyAudit = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('.insight'));
+    const anomaly = cards.find((card) =>
+      (card.querySelector('.insight-title')?.textContent ?? '').includes('规律'),
+    );
+    return anomaly?.querySelector('.insight-audit')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  });
+  console.log('sensitivity audit', JSON.stringify(anomalyAudit.slice(0, 320)));
+  if (!anomalyAudit.includes('20 个百分点') || !anomalyAudit.includes('严格') || !anomalyAudit.includes('未达到门槛')) {
+    failures.push('anomaly sensitivity: the audit panel does not show the strict bar and its verdict');
+  }
+
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.report-stage');
+  await page.waitForTimeout(500);
+  const strictReport = await page.evaluate(() => ({
+    report: document.querySelector('.report-page')?.getAttribute('data-anomaly-sensitivity') ?? null,
+    strengths: Array.from(document.querySelectorAll('.paper-finding-strength')).map((n) => n.textContent?.trim()),
+    method: document.querySelector('.paper-footer p')?.textContent ?? '',
+  }));
+  console.log('sensitivity report', JSON.stringify(strictReport));
+  if (strictReport.report !== 'strict') failures.push('anomaly sensitivity: strict did not reach the report');
+  if (!strictReport.strengths.some((item) => item?.includes('未达到「严格」门槛'))) {
+    failures.push('anomaly sensitivity: the report still badges the week as an anomaly');
+  }
+  if (!strictReport.method.includes('当前灵敏度「严格」')) {
+    failures.push('anomaly sensitivity: the report method does not name the active sensitivity');
+  }
+
+  // Linkage back: standard keeps the authored sample framing.
+  await page.locator('.report-back').click();
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(400);
+  await page.locator('.wb-top-config').click();
+  await page.waitForSelector('.cf-main');
+  await page.waitForTimeout(400);
+  await page.locator('.cf-step-tab').nth(1).click();
+  await page.waitForTimeout(350);
+  const reopen = await page.evaluate(
+    () => document.querySelector('input[name="cf-anomaly-sensitivity"]:checked')?.value ?? null,
+  );
+  if (reopen !== 'strict') failures.push(`anomaly sensitivity: configurator reopened on ${reopen} instead of strict`);
+  await page.locator('input[name="cf-anomaly-sensitivity"][value="standard"]').check({ force: true });
+  await page.waitForTimeout(200);
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 12000 });
+  await page.waitForTimeout(400);
+  const standard = await readWorkbench();
+  console.log('sensitivity standard', JSON.stringify(standard));
+  if (standard.wb !== 'standard') failures.push('anomaly sensitivity: switching back to standard did not apply');
+  if (!standard.lede?.includes('阅读率四周下降 3.4 个百分点')) {
+    failures.push('anomaly sensitivity: standard did not restore the authored sample lede');
+  }
+  if (!standard.anomalyTitle?.includes('有一周打破了规律')) {
+    failures.push('anomaly sensitivity: standard did not restore the anomaly finding');
+  }
+  await context.close();
+}
+
+// 12b. A strict bar chosen on an uploaded table survives a reload and reopens in the configurator.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  const persistedCsv = fs.readFileSync(path.join(root, 'data', 'content-growth-weekly.csv'));
+  await page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.locator('.cf-source-button').click();
+  await page.waitForSelector('.di-panel');
+  await page.locator('.di-panel input[type="file"]').setInputFiles({
+    name: 'strict-sensitivity.csv',
+    mimeType: 'text/csv',
+    buffer: persistedCsv,
+  });
+  await page.waitForSelector('.di-ready', { timeout: 10000 });
+  await page.getByRole('button', { name: '使用这张表', exact: true }).click();
+  await page.waitForSelector('.di-panel', { state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('.cf')?.getAttribute('data-source') === 'upload');
+  await page.locator('.cf-step-tab').nth(1).click();
+  await page.waitForTimeout(400);
+  await page.locator('input[name="cf-anomaly-sensitivity"][value="strict"]').check({ force: true });
+  await page.waitForTimeout(250);
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 12000 });
+  await page.waitForTimeout(500);
+  const beforeReload = await page.evaluate(() => ({
+    attr: document.querySelector('.wb')?.getAttribute('data-anomaly-sensitivity') ?? null,
+    lede: document.querySelector('.wb-lede')?.textContent ?? '',
+    source: document.querySelector('.wb')?.getAttribute('data-dataset-source'),
+  }));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 8000 });
+  await page.waitForTimeout(500);
+  const afterReload = await page.evaluate(() => ({
+    attr: document.querySelector('.wb')?.getAttribute('data-anomaly-sensitivity') ?? null,
+    lede: document.querySelector('.wb-lede')?.textContent ?? '',
+    source: document.querySelector('.wb')?.getAttribute('data-dataset-source'),
+  }));
+  console.log('sensitivity persistence', JSON.stringify({ beforeReload, afterReload }));
+  if (afterReload.source !== 'upload') failures.push('anomaly sensitivity: reload lost the uploaded table');
+  if (afterReload.attr !== 'strict') failures.push('anomaly sensitivity: reload did not restore the strict bar');
+  if (afterReload.lede !== beforeReload.lede || !afterReload.lede.includes('严格')) {
+    failures.push('anomaly sensitivity: reload changed the strict synthesis');
+  }
+  await page.locator('.wb-top-config').click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.cf')));
+  await page.locator('.cf-step-tab').nth(1).click();
+  await page.waitForTimeout(400);
+  const restored = await page.evaluate(
+    () => document.querySelector('input[name="cf-anomaly-sensitivity"]:checked')?.value ?? null,
+  );
+  if (restored !== 'strict') failures.push(`anomaly sensitivity: configurator reopened on ${restored} instead of strict`);
+
+  // A session saved before 0.2.0 has no sensitivity field: it must fall back to
+  // standard instead of discarding the whole upload.
+  await page.evaluate(() => {
+    window.location.hash = '#/workbench';
+  });
+  await page.waitForSelector('.wb-main');
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open('corollary-design-draft', 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const transaction = db.transaction('session', 'readwrite');
+          const store = transaction.objectStore('session');
+          const read = store.get('current');
+          read.onsuccess = () => {
+            const value = read.result;
+            if (value?.request) delete value.request.anomalySensitivity;
+            store.put(value, 'current');
+          };
+          transaction.oncomplete = () => {
+            db.close();
+            resolve(null);
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+      }),
+  );
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')), null, { timeout: 8000 });
+  await page.waitForTimeout(500);
+  const legacy = await page.evaluate(() => ({
+    attr: document.querySelector('.wb')?.getAttribute('data-anomaly-sensitivity') ?? null,
+    source: document.querySelector('.wb')?.getAttribute('data-dataset-source'),
+    lede: document.querySelector('.wb-lede')?.textContent ?? '',
+  }));
+  console.log('sensitivity legacy session', JSON.stringify(legacy));
+  if (legacy.source !== 'upload') failures.push('anomaly sensitivity: a legacy session was discarded instead of migrated');
+  if (legacy.attr !== 'standard') failures.push(`anomaly sensitivity: a legacy session fell back to ${legacy.attr} instead of standard`);
+  if (legacy.lede.includes('严格')) failures.push('anomaly sensitivity: a legacy session kept the strict wording');
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

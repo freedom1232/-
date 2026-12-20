@@ -251,6 +251,9 @@ function AnomalyChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
   const content = contentName(analysis.anomaly.contentType, lang);
   const channel = channelName(analysis.anomaly.channel, lang);
   const below = analysis.anomaly.rate < median;
+  const significant = analysis.anomaly.significant;
+  const thresholdPp = analysis.anomaly.thresholdPp;
+  const markColor = significant ? 'var(--c-anomaly)' : 'var(--chart-muted)';
 
   return (
     <svg
@@ -258,9 +261,13 @@ function AnomalyChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={
-        lang === 'zh'
-          ? `${channel}渠道里的${content}每周阅读率走势，${formatDay(analysis.anomaly.date, lang)} 当周异常${below ? '下降' : '上升'}至 ${formatPercent(analysis.anomaly.rate, lang)}。`
-          : `Weekly read-through for ${content} on ${channel}, with an outlier on ${formatDay(analysis.anomaly.date, lang)} at ${formatPercent(analysis.anomaly.rate, lang)}.`
+        significant
+          ? lang === 'zh'
+            ? `${channel}渠道里的${content}每周阅读率走势，${formatDay(analysis.anomaly.date, lang)} 当周异常${below ? '下降' : '上升'}至 ${formatPercent(analysis.anomaly.rate, lang)}。`
+            : `Weekly read-through for ${content} on ${channel}, with an outlier on ${formatDay(analysis.anomaly.date, lang)} at ${formatPercent(analysis.anomaly.rate, lang)}.`
+          : lang === 'zh'
+            ? `${channel}渠道里的${content}每周阅读率走势：没有一周超过 ${thresholdPp} 个百分点的门槛，偏离最大的是 ${formatDay(analysis.anomaly.date, lang)} 当周，${formatPercent(analysis.anomaly.rate, lang)}。`
+            : `Weekly read-through for ${content} on ${channel}: no week passes the ${thresholdPp}-point bar; the largest gap is ${formatDay(analysis.anomaly.date, lang)} at ${formatPercent(analysis.anomaly.rate, lang)}.`
       }
     >
       <line
@@ -305,16 +312,22 @@ function AnomalyChart({ analysis, lang }: { analysis: Analysis; lang: Lang }) {
           cx={point.x}
           cy={point.y}
           r={index === anomalyIndex ? 3.8 : 1.7}
-          style={{ fill: index === anomalyIndex ? 'var(--c-anomaly)' : 'var(--chart-muted)' }}
+          style={{ fill: index === anomalyIndex ? markColor : 'var(--chart-muted)' }}
         />
       ))}
-      <circle cx={anomalyPoint.x} cy={anomalyPoint.y} r="8" fill="none" style={{ stroke: 'var(--c-anomaly)', strokeWidth: 1, opacity: 0.4 }} />
+      <circle
+        cx={anomalyPoint.x}
+        cy={anomalyPoint.y}
+        r="8"
+        fill="none"
+        style={{ stroke: markColor, strokeWidth: 1, opacity: significant ? 0.4 : 0.25 }}
+      />
       <text
         x={anomalyPoint.x}
         y={anomalyPoint.y + 21}
         textAnchor="middle"
         className="chart-value"
-        style={{ fill: 'var(--c-anomaly)' }}
+        style={{ fill: markColor }}
       >
         {formatPercent(analysis.anomaly.rate, lang)}
       </text>

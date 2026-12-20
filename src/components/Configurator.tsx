@@ -6,7 +6,11 @@ import EvidenceArtifact from './EvidenceArtifact';
 import GuideNote from './GuideNote';
 import LanguageToggle from './LanguageToggle';
 import {
+  anomalySensitivityLabel,
+  anomalySensitivityOptions,
+  anomalyThresholdPp,
   type AnalysisRequest,
+  type AnomalySensitivity,
   configSkillOrder,
   configSteps,
   coverageInWindow,
@@ -59,6 +63,9 @@ export default function Configurator({
   );
   const [evidenceId, setEvidenceId] = useState<EvidenceId>(initialRequest.evidenceMode);
   const [reportId, setReportId] = useState<ReportId>(initialRequest.reportMode);
+  const [anomalySensitivity, setAnomalySensitivity] = useState<AnomalySensitivity>(
+    initialRequest.anomalySensitivity ?? 'standard',
+  );
   const [importOpen, setImportOpen] = useState(() =>
     typeof window !== 'undefined' && window.location.hash.includes('upload=1'),
   );
@@ -87,6 +94,7 @@ export default function Configurator({
   }, [computing]);
 
   const currentStep = configSteps[step];
+  const sensitivityThresholdPp = anomalyThresholdPp(anomalySensitivity);
   const windowOptions = useMemo(
     () => getWindowOptions(dataset.weeks.length),
     [dataset.weeks.length],
@@ -243,6 +251,7 @@ export default function Configurator({
         skills: [...selectedSkills],
         evidenceMode: evidenceId,
         reportMode: reportId,
+        anomalySensitivity,
       }, dataset);
     } catch {
       computingRef.current = false;
@@ -432,39 +441,84 @@ export default function Configurator({
               )}
 
               {currentStep.id === 'skills' && (
-                <fieldset className="cf-options cf-options--skills">
-                  <legend className="sr-only">{t(lang, 'Choose the questions', '选择分析问题')}</legend>
-                  {skillChoices.map((choice) => {
-                    const checked = selectedSkills.has(choice.id);
-                    return (
-                      <label
-                        className={`cf-option cf-option--skill${checked ? ' is-selected' : ''}`}
-                        key={choice.id}
-                      >
-                        <input
-                          className="sr-only"
-                          type="checkbox"
-                          name="cf-skills"
-                          value={choice.id}
-                          checked={checked}
-                          onChange={() => toggleSkill(choice.id)}
-                        />
-                        <span
-                          className="cf-skill-dot"
-                          style={{ background: choice.color.css }}
-                          aria-hidden="true"
-                        />
-                        <span className="cf-option-copy">
-                          <span className="cf-option-label">{tx(choice.label, lang)}</span>
-                          <span className="cf-option-desc">{tx(choice.description, lang)}</span>
+                <>
+                  <fieldset className="cf-options cf-options--skills">
+                    <legend className="sr-only">{t(lang, 'Choose the questions', '选择分析问题')}</legend>
+                    {skillChoices.map((choice) => {
+                      const checked = selectedSkills.has(choice.id);
+                      return (
+                        <label
+                          className={`cf-option cf-option--skill${checked ? ' is-selected' : ''}`}
+                          key={choice.id}
+                        >
+                          <input
+                            className="sr-only"
+                            type="checkbox"
+                            name="cf-skills"
+                            value={choice.id}
+                            checked={checked}
+                            onChange={() => toggleSkill(choice.id)}
+                          />
+                          <span
+                            className="cf-skill-dot"
+                            style={{ background: choice.color.css }}
+                            aria-hidden="true"
+                          />
+                          <span className="cf-option-copy">
+                            <span className="cf-option-label">{tx(choice.label, lang)}</span>
+                            <span className="cf-option-desc">{tx(choice.description, lang)}</span>
+                          </span>
+                          <span className="cf-skill-check" aria-hidden="true">
+                            {checked && <Check size={12} weight="bold" />}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  {selectedSkills.has('anomaly') && (
+                    <div className="cf-sensitivity">
+                      <div className="cf-sensitivity-head">
+                        <span className="cf-sensitivity-title">
+                          {t(lang, 'Anomaly bar', '异常判定门槛')}
                         </span>
-                        <span className="cf-skill-check" aria-hidden="true">
-                          {checked && <Check size={12} weight="bold" />}
+                        <span className="cf-sensitivity-note">
+                          {t(
+                            lang,
+                            `Only the anomaly question reads this. Here a week counts as a break at ${sensitivityThresholdPp} points or more off its median.`,
+                            `只作用于“哪一周打破了规律”这一问：这一档下，偏离中位数 ${sensitivityThresholdPp} 个百分点及以上才算异常周。`,
+                          )}
                         </span>
-                      </label>
-                    );
-                  })}
-                </fieldset>
+                      </div>
+                      <fieldset className="cf-options cf-options--sensitivity">
+                        <legend className="sr-only">
+                          {t(lang, 'Anomaly sensitivity', '异常判定灵敏度')}
+                        </legend>
+                        {anomalySensitivityOptions.map((option) => (
+                          <label
+                            className={`cf-option cf-option--sensitivity${
+                              anomalySensitivity === option.id ? ' is-selected' : ''
+                            }`}
+                            key={option.id}
+                          >
+                            <input
+                              className="sr-only"
+                              type="radio"
+                              name="cf-anomaly-sensitivity"
+                              value={option.id}
+                              checked={anomalySensitivity === option.id}
+                              onChange={() => setAnomalySensitivity(option.id)}
+                            />
+                            <span className="cf-option-mark" aria-hidden="true" />
+                            <span className="cf-option-copy">
+                              <span className="cf-option-label">{tx(option.label, lang)}</span>
+                              <span className="cf-option-desc">{tx(option.description, lang)}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </div>
+                  )}
+                </>
               )}
 
               {currentStep.id === 'evidence' && (
@@ -658,6 +712,16 @@ export default function Configurator({
                   <dt>{t(lang, 'Report', '报告')}</dt>
                   <dd>{tx(reportOption.label, lang)}</dd>
                 </div>
+                {selectedSkills.has('anomaly') && (
+                  <div>
+                    <dt>{t(lang, 'Anomaly bar', '异常门槛')}</dt>
+                    <dd>
+                      {`${tx(anomalySensitivityLabel(anomalySensitivity), lang)} · ≥ ${sensitivityThresholdPp}${
+                        lang === 'zh' ? ' 个百分点' : ' pp'
+                      }`}
+                    </dd>
+                  </div>
+                )}
               </dl>
             </div>
           </aside>

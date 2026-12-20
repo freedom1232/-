@@ -9,7 +9,10 @@ import {
   type InsightType,
 } from './sample';
 import {
+  anomalySensitivityLabel,
+  anomalyThresholdPp,
   getWindowOptions,
+  type AnomalySensitivity,
   type WindowId,
 } from './configurator';
 import type { DataRow, Dataset, DatasetSource } from './dataset';
@@ -88,6 +91,10 @@ export type AnalysisAnomaly = {
   channel: string;
   weekly: AnomalyPoint[];
   weeks: number;
+  /** Whether the largest gap clears the bar of the chosen sensitivity. */
+  significant: boolean;
+  /** The bar itself, in percentage points off the median. */
+  thresholdPp: number;
 };
 
 export type AnalysisMeta = {
@@ -149,6 +156,7 @@ export type Analysis = {
   by_channel: GroupRow[];
   by_topic: GroupRow[];
   anomaly: AnalysisAnomaly;
+  anomalySensitivity: AnomalySensitivity;
   highlights: AnalysisHighlights;
   insights: Insight[];
   synthesis: Bi;
@@ -278,7 +286,11 @@ function groupLeadChanges(
     .sort((left, right) => left.change - right.change);
 }
 
-function buildAnomaly(rows: DataRow[], dates: string[]): AnalysisAnomaly {
+function buildAnomaly(
+  rows: DataRow[],
+  dates: string[],
+  sensitivity: AnomalySensitivity,
+): AnalysisAnomaly {
   type SegmentBucket = {
     contentType: string;
     channel: string;
@@ -341,6 +353,7 @@ function buildAnomaly(rows: DataRow[], dates: string[]): AnalysisAnomaly {
     throw new Error('The sample table has no segments to scan for anomalies.');
   }
 
+  const thresholdPp = anomalyThresholdPp(sensitivity);
   return {
     date: dates[best.week],
     rate: best.rate,
@@ -350,6 +363,8 @@ function buildAnomaly(rows: DataRow[], dates: string[]): AnalysisAnomaly {
     channel: best.segment.channel,
     weekly: best.weekly,
     weeks: dates.length,
+    significant: Math.abs(best.deviation * 100) >= thresholdPp - 1e-9,
+    thresholdPp,
   };
 }
 
@@ -461,7 +476,11 @@ function insightMeta(id: InsightType) {
   return meta;
 }
 
-function buildBase(windowId: WindowId, dataset: Dataset): BaseAnalysis {
+function buildBase(
+  windowId: WindowId,
+  dataset: Dataset,
+  anomalySensitivity: AnomalySensitivity = 'standard',
+): BaseAnalysis {
   const options = getWindowOptions(dataset.weeks.length);
   const option = options.find((item) => item.id === windowId) ?? options[0];
   if (!option) throw new Error('The dataset does not have enough weeks to compare.');
@@ -492,7 +511,7 @@ function buildBase(windowId: WindowId, dataset: Dataset): BaseAnalysis {
     'topic',
     totalLeadChange,
   );
-  const anomaly = buildAnomaly(rows, dataset.weeks);
+  const anomaly = buildAnomaly(rows, dataset.weeks, anomalySensitivity);
   const labels = (
     rows: DataRow[],
     key: keyof Pick<DataRow, 'contentType' | 'channel' | 'topic'>,
@@ -553,6 +572,7 @@ function buildBase(windowId: WindowId, dataset: Dataset): BaseAnalysis {
     by_channel,
     by_topic,
     anomaly,
+    anomalySensitivity,
     highlights: {
       driverContent:
         chooseDriver(by_content, totalLeadChange)?.label ?? null,
@@ -974,6 +994,62 @@ function generateAnomaly(base: BaseAnalysis): Insight {
   const channelEn = labelChannel(anomaly.channel, 'en');
   const channelZh = labelChannel(anomaly.channel, 'zh');
   const below = anomaly.rate < anomaly.median;
+  const label = anomalySensitivityLabel(base.anomalySensitivity);
+  const thresholdPp = anomaly.thresholdPp;
+  const evidence = [
+    {
+      label: { en: formatDay(anomaly.date, 'en'), zh: formatDay(anomaly.date, 'zh') },
+      value: {
+        en: formatPercent(anomaly.rate, 'en'),
+        zh: formatPercent(anomaly.rate, 'zh'),
+      },
+    },
+    {
+      label: { en: `${anomaly.weeks}-week median`, zh: `${anomaly.weeks} 周中位数` },
+      value: {
+        en: formatPercent(anomaly.median, 'en'),
+        zh: formatPercent(anomaly.median, 'zh'),
+      },
+    },
+    {
+      label: { en: 'Gap', zh: '偏离' },
+      value: {
+        en: formatPp(anomaly.gap_pp, 'en'),
+        zh: formatPp(anomaly.gap_pp, 'zh'),
+      },
+    },
+  ];
+
+  if (!anomaly.significant) {
+    return {
+      id: 'anomaly',
+      index: meta.index,
+      typeLabel: meta.typeLabel,
+      title: {
+        en: `No week broke the pattern at the ${label.en.toLowerCase()} bar.`,
+        zh: `按「${label.zh}」门槛，没有一周打破规律。`,
+      },
+      summary: {
+        en: `The largest gap in the table is the week of ${monthDay(anomaly.date, 'en')}: ${contentEn} read-through on ${channelEn} ${
+          below ? 'fell' : 'rose'
+        } to ${formatPercent(anomaly.rate, 'en')} against a ${anomaly.weeks}-week median of ${formatPercent(anomaly.median, 'en')} — ${ppMagnitude(anomaly.gap_pp, 'en')} ${below ? 'below' : 'above'} it, short of the ${thresholdPp}-point bar for this setting.`,
+        zh: `${monthDay(anomaly.date, 'zh')}当周偏离最大：${channelZh}渠道里的${contentZh}阅读率${
+          below ? '降到' : '升到'
+        } ${formatPercent(anomaly.rate, 'zh')}，而 ${anomaly.weeks} 周中位数是 ${formatPercent(anomaly.median, 'zh')}，相差 ${ppMagnitude(anomaly.gap_pp, 'zh')}，没有达到这一档的 ${thresholdPp} 个百分点门槛。`,
+      },
+      evidence,
+      action: {
+        en: `Nothing to chase at this setting. Switch to a lower anomaly bar to look at this week again, or wait for another week of data before rewriting ${contentEn}.`,
+        zh: `这一档下暂时不用追查。可以换一档更宽的门槛再看这一周，或等下一周数据再决定是否重写${contentZh}。`,
+      },
+      caveat: {
+        en: `Changing the sensitivity moves this finding in or out without changing any number in the table. The week above is still the largest gap in the full history.`,
+        zh: `换一档灵敏度就会让这条结论出现或消失，但表里的数字一个都没变。上面这一周仍是完整历史里偏离最大的一周。`,
+      },
+      strength: { en: 'Weak', zh: '弱' },
+    };
+  }
+
   return {
     id: 'anomaly',
     index: meta.index,
@@ -990,29 +1066,7 @@ function generateAnomaly(base: BaseAnalysis): Insight {
         below ? '降到' : '升到'
       } ${formatPercent(anomaly.rate, 'zh')}，而 ${anomaly.weeks} 周中位数是 ${formatPercent(anomaly.median, 'zh')}。这是整张表里最明显的异常点。`,
     },
-    evidence: [
-      {
-        label: { en: formatDay(anomaly.date, 'en'), zh: formatDay(anomaly.date, 'zh') },
-        value: {
-          en: formatPercent(anomaly.rate, 'en'),
-          zh: formatPercent(anomaly.rate, 'zh'),
-        },
-      },
-      {
-        label: { en: `${anomaly.weeks}-week median`, zh: `${anomaly.weeks} 周中位数` },
-        value: {
-          en: formatPercent(anomaly.median, 'en'),
-          zh: formatPercent(anomaly.median, 'zh'),
-        },
-      },
-      {
-        label: { en: 'Gap', zh: '偏离' },
-        value: {
-          en: formatPp(anomaly.gap_pp, 'en'),
-          zh: formatPp(anomaly.gap_pp, 'zh'),
-        },
-      },
-    ],
+    evidence,
     action: {
       en: `Inspect ${channelEn} around ${monthDay(anomaly.date, 'en')}: ${contentEn} read-through was ${ppMagnitude(anomaly.gap_pp, 'en')} ${below ? 'below' : 'above'} its ${anomaly.weeks}-week median. Check distribution, cover or tracking before rewriting ${contentEn}.`,
       zh: `先查${channelZh}渠道在 ${monthDay(anomaly.date, 'zh')}前后的分发、封面或埋点：${contentZh}的阅读率比 ${anomaly.weeks} 周中位数${below ? '低' : '高'} ${ppMagnitude(anomaly.gap_pp, 'zh')}。先确认原因，再决定是否重写${contentZh}。`,
@@ -1306,7 +1360,13 @@ function generateEfficiency(base: BaseAnalysis, rows: DataRow[]): Insight {
 }
 
 function generateInsights(base: BaseAnalysis, rows: DataRow[]): Insight[] {
-  if (base.meta.source === 'sample' && base.window.id === 'review') return presetInsights;
+  if (
+    base.meta.source === 'sample' &&
+    base.window.id === 'review' &&
+    base.anomalySensitivity === 'standard'
+  ) {
+    return presetInsights;
+  }
   return [
     generateTrend(base, rows),
     generateDriver(base, rows),
@@ -1436,6 +1496,13 @@ function synthesisAnomalyClause(base: BaseAnalysis): Bi {
   const channelEn = labelChannel(anomaly.channel, 'en');
   const channelZh = labelChannel(anomaly.channel, 'zh');
   const below = anomaly.rate < anomaly.median;
+  if (!anomaly.significant) {
+    const label = anomalySensitivityLabel(base.anomalySensitivity);
+    return {
+      en: `a full-history check found no week past the ${label.en.toLowerCase()} bar of ${anomaly.thresholdPp} points: the largest gap is ${contentEn} read-through on ${channelEn} in the week of ${monthDay(anomaly.date, 'en')}, ${ppMagnitude(anomaly.gap_pp, 'en')} ${below ? 'below' : 'above'} its ${anomaly.weeks}-week median`,
+      zh: `异常检查在「${label.zh}」门槛（偏离中位数 ${anomaly.thresholdPp} 个百分点）下没有发现异常周：偏离最大的是 ${monthDay(anomaly.date, 'zh')}当周，${channelZh}渠道里的${contentZh}阅读率比 ${anomaly.weeks} 周中位数${below ? '低' : '高'} ${ppMagnitude(anomaly.gap_pp, 'zh')}`,
+    };
+  }
   return {
     en: `a full-history check flags the week of ${monthDay(anomaly.date, 'en')}: ${contentEn} read-through on ${channelEn} ${below ? 'fell' : 'rose'} to ${formatPercent(anomaly.rate, 'en')} against a ${formatPercent(anomaly.median, 'en')} median`,
     zh: `异常检查显示，${monthDay(anomaly.date, 'zh')}当周，${channelZh}渠道里的${contentZh}阅读率${below ? '降到' : '升到'} ${formatPercent(anomaly.rate, 'zh')}，而 ${anomaly.weeks} 周中位数是 ${formatPercent(anomaly.median, 'zh')}`,
@@ -1540,15 +1607,17 @@ function buildReportTitle(
 
 function buildMethod(base: BaseAnalysis): Bi {
   const meta = base.meta;
+  const sensitivity = anomalySensitivityLabel(base.anomalySensitivity);
+  const thresholdPp = base.anomaly.thresholdPp;
   if (meta.source === 'upload') {
     return {
-      en: `Source: uploaded file “${meta.file}” · ${meta.weeks} weeks · ${meta.rows} rows · about ${meta.rowsPerWeek} segments per week. Comparison: the latest ${base.window.recentCount} weeks against the ${base.window.previousCount} weeks before. The anomaly check scans the full ${meta.weeks}-week history. Read-through = reads ÷ impressions. Cost per lead = spend ÷ leads. All figures are computed locally in the browser from the uploaded file.`,
-      zh: `来源：上传文件「${meta.file}」· ${meta.weeks} 周 · ${meta.rows} 行 · 每周约 ${meta.rowsPerWeek} 个细分。对比口径：最近 ${base.window.recentCount} 周对比前 ${base.window.previousCount} 周；异常检查使用完整 ${meta.weeks} 周历史。阅读率 = 阅读量 ÷ 曝光量；单次咨询成本 = 投放花费 ÷ 引流咨询。全部数字在浏览器内由上传文件即时计算。`,
+      en: `Source: uploaded file “${meta.file}” · ${meta.weeks} weeks · ${meta.rows} rows · about ${meta.rowsPerWeek} segments per week. Comparison: the latest ${base.window.recentCount} weeks against the ${base.window.previousCount} weeks before. The anomaly check scans the full ${meta.weeks}-week history at ${sensitivity.en.toLowerCase()} sensitivity: a week counts as an anomaly only when its read-through sits ${thresholdPp} points or more away from its own median. Read-through = reads ÷ impressions. Cost per lead = spend ÷ leads. All figures are computed locally in the browser from the uploaded file.`,
+      zh: `来源：上传文件「${meta.file}」· ${meta.weeks} 周 · ${meta.rows} 行 · 每周约 ${meta.rowsPerWeek} 个细分。对比口径：最近 ${base.window.recentCount} 周对比前 ${base.window.previousCount} 周；异常检查使用完整 ${meta.weeks} 周历史，当前灵敏度「${sensitivity.zh}」：偏离中位数 ${thresholdPp} 个百分点及以上才算异常周。阅读率 = 阅读量 ÷ 曝光量；单次咨询成本 = 投放花费 ÷ 引流咨询。全部数字在浏览器内由上传文件即时计算。`,
     };
   }
   return {
-    en: `Sample: ${meta.weeks} weeks · ${meta.rows} rows · ${meta.rowsPerWeek} segments per week. Comparison: the latest ${base.window.recentCount} weeks against the ${base.window.previousCount} weeks before. The anomaly check scans the full ${meta.weeks}-week history. Read-through = reads ÷ impressions. Cost per lead = spend ÷ leads. All figures are computed locally in the browser from the bundled synthetic sample.`,
-    zh: `样本：${meta.weeks} 周 · ${meta.rows} 行 · 每周 ${meta.rowsPerWeek} 个细分。对比口径：最近 ${base.window.recentCount} 周对比前 ${base.window.previousCount} 周；异常检查使用完整 ${meta.weeks} 周历史。阅读率 = 阅读量 ÷ 曝光量；单次咨询成本 = 投放花费 ÷ 引流咨询。全部数字在浏览器内由内置合成样本即时计算。`,
+    en: `Sample: ${meta.weeks} weeks · ${meta.rows} rows · ${meta.rowsPerWeek} segments per week. Comparison: the latest ${base.window.recentCount} weeks against the ${base.window.previousCount} weeks before. The anomaly check scans the full ${meta.weeks}-week history at ${sensitivity.en.toLowerCase()} sensitivity: a week counts as an anomaly only when its read-through sits ${thresholdPp} points or more away from its own median. Read-through = reads ÷ impressions. Cost per lead = spend ÷ leads. All figures are computed locally in the browser from the bundled synthetic sample.`,
+    zh: `样本：${meta.weeks} 周 · ${meta.rows} 行 · 每周 ${meta.rowsPerWeek} 个细分。对比口径：最近 ${base.window.recentCount} 周对比前 ${base.window.previousCount} 周；异常检查使用完整 ${meta.weeks} 周历史，当前灵敏度「${sensitivity.zh}」：偏离中位数 ${thresholdPp} 个百分点及以上才算异常周。阅读率 = 阅读量 ÷ 曝光量；单次咨询成本 = 投放花费 ÷ 引流咨询。全部数字在浏览器内由内置合成样本即时计算。`,
   };
 }
 
@@ -1556,17 +1625,22 @@ export function buildAnalysis({
   windowId,
   skills,
   dataset,
+  anomalySensitivity = 'standard',
 }: {
   windowId: WindowId;
   skills: InsightType[];
   dataset: Dataset;
+  anomalySensitivity?: AnomalySensitivity;
 }): Analysis {
-  const base = buildBase(windowId, dataset);
+  const base = buildBase(windowId, dataset, anomalySensitivity);
   const allInsights = generateInsights(base, dataset.rows);
   const activeInsights = allInsights.filter((insight) => skills.includes(insight.id));
   const allSkills = presetInsights.every((insight) => skills.includes(insight.id));
   const canonical =
-    base.meta.source === 'sample' && base.window.id === 'review' && allSkills;
+    base.meta.source === 'sample' &&
+    base.window.id === 'review' &&
+    allSkills &&
+    anomalySensitivity === 'standard';
   const synthesis: Bi = canonical
     ? presetSynthesis
     : buildSynthesis(base, activeInsights);
@@ -1605,7 +1679,8 @@ export function buildReportCopyWithAdopted(
     analysis.meta.source === 'sample' &&
     analysis.window.id === 'review' &&
     allSkills &&
-    copyInsights.length === presetInsights.length;
+    copyInsights.length === presetInsights.length &&
+    analysis.anomalySensitivity === 'standard';
   const synthesis = canonical ? presetSynthesis : buildSynthesis(analysis, copyInsights);
   return {
     title: canonical ? presetReport.title : buildReportTitle(analysis, copyInsights),
