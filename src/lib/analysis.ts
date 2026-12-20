@@ -164,8 +164,8 @@ export type Analysis = {
   skills: InsightType[];
 };
 
-type MetricKey = 'impressions' | 'reads' | 'engagements' | 'followers' | 'leads' | 'spend';
-type Dimension = 'contentType' | 'channel' | 'topic';
+export type MetricKey = 'impressions' | 'reads' | 'engagements' | 'followers' | 'leads' | 'spend';
+export type Dimension = 'contentType' | 'channel' | 'topic';
 
 function addDays(date: string, days: number) {
   const parsed = new Date(`${date}T00:00:00Z`);
@@ -281,6 +281,44 @@ function groupLeadChanges(
         recent: recentLeads,
         change,
         share_of_change: totalLeadChange === 0 ? 0 : change / totalLeadChange,
+      };
+    })
+    .sort((left, right) => left.change - right.change);
+}
+
+/**
+ * Same grouping, same GroupRow shape and same ordering as by_content /
+ * by_channel / by_topic, but for any additive measure. Used by the read-only
+ * tool layer so breakdowns for reads / impressions reuse the existing
+ * groupTotals pass instead of reintroducing the arithmetic.
+ */
+export function buildBreakdown(
+  rows: DataRow[],
+  recentWeeks: number[],
+  previousWeeks: number[],
+  dimension: Dimension,
+  metric: MetricKey,
+): GroupRow[] {
+  const previous = groupTotals(rows, previousWeeks, dimension, metric);
+  const recent = groupTotals(rows, recentWeeks, dimension, metric);
+  const total = (map: Map<string, number>) => {
+    let sum = 0;
+    for (const value of map.values()) sum += value;
+    return sum;
+  };
+  const totalChange = total(recent) - total(previous);
+  const labels = new Set([...previous.keys(), ...recent.keys()]);
+  return [...labels]
+    .map((label) => {
+      const previousValue = previous.get(label) ?? 0;
+      const recentValue = recent.get(label) ?? 0;
+      const change = recentValue - previousValue;
+      return {
+        label,
+        previous: previousValue,
+        recent: recentValue,
+        change,
+        share_of_change: totalChange === 0 ? 0 : change / totalChange,
       };
     })
     .sort((left, right) => left.change - right.change);
