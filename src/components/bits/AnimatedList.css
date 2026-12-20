@@ -18,14 +18,16 @@
     opacity 320ms var(--motion-easing-standard);
 }
 
+/* slide keeps a pure vertical offset so a hidden row never changes its box
+   (hit targets stay 44px even before the row reveals). */
 .bit-list__item[data-state='below'] {
   opacity: 0;
-  transform: translate3d(0, 28px, 0) scale(0.98);
+  transform: translate3d(0, 28px, 0);
 }
 
 .bit-list__item[data-state='above'] {
   opacity: 0;
-  transform: translate3d(0, -28px, 0) scale(0.98);
+  transform: translate3d(0, -28px, 0);
 }
 
 .bit-list[data-bit-animation='pop'] .bit-list__item[data-state='below'] {

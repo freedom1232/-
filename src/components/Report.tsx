@@ -4,6 +4,7 @@ import Brand from './Brand';
 import GuideNote from './GuideNote';
 import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
+import SplitText from './bits/SplitText';
 import { InsightChart } from './Charts';
 import type { Analysis } from '../lib/analysis';
 import {
@@ -500,7 +501,17 @@ export default function Report({
                 }}
               />
             ) : (
-              <h1 className="paper-title">{draftTitle}</h1>
+              <SplitText
+                text={draftTitle}
+                as="h1"
+                className="paper-title"
+                splitType="chars"
+                effect="rise"
+                duration={0.9}
+                delay={45}
+                trigger="view"
+                textAlign="left"
+              />
             )}
             {editing ? (
               <textarea

@@ -5,6 +5,8 @@ import GuideNote from './GuideNote';
 import InsightAudit from './InsightAudit';
 import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
+import AnimatedList from './bits/AnimatedList';
+import CountUp from './bits/CountUp';
 import { InsightChart, Sparkline } from './Charts';
 import {
   agentPlan,
@@ -47,6 +49,26 @@ type Kpi = {
   color: string;
   series: number[];
 };
+
+type CountParts = {
+  to: number;
+  decimals: number;
+  prefix: string;
+  suffix: string;
+};
+
+// A KPI figure is already formatted by Intl (e.g. 110.6万 / 1.1M / ¥2.59).
+// Split it into prefix + number + suffix so CountUp animates the number and
+// lands on exactly the same characters.
+function splitKpiValue(formatted: string): CountParts {
+  const match = /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(formatted);
+  if (!match) return { to: 0, decimals: 0, prefix: '', suffix: formatted };
+  const [, prefix, numeric, suffix] = match;
+  const value = Number(numeric.replace(/,/g, ''));
+  if (!Number.isFinite(value)) return { to: 0, decimals: 0, prefix: '', suffix: formatted };
+  const decimals = numeric.includes('.') ? numeric.split('.')[1].length : 0;
+  return { to: value, decimals, prefix, suffix };
+}
 
 function getKpis(analysis: Analysis, lang: 'en' | 'zh'): Kpi[] {
   const recent = analysis.periods.recent;
@@ -489,16 +511,29 @@ export default function Workbench({
           />
 
           <section className="kpi-grid anchor-dark" aria-label={t(lang, 'Key numbers', '关键数字')}>
-            {kpis.map((kpi) => (
-              <div className="kpi" key={kpi.id}>
-                <p className="kpi-label">{tx(kpi.label, lang)}</p>
-                <p className="kpi-value">{kpi.value}</p>
-                <div className="kpi-foot">
-                  <span className={`kpi-delta kpi-delta--${kpi.tone}`}>{kpi.delta}</span>
-                  <Sparkline values={kpi.series} color={kpi.color} />
+            {kpis.map((kpi) => {
+              const parts = splitKpiValue(kpi.value);
+              return (
+                <div className="kpi" key={kpi.id}>
+                  <p className="kpi-label">{tx(kpi.label, lang)}</p>
+                  <p className="kpi-value">
+                    <CountUp
+                      to={parts.to}
+                      decimals={parts.decimals}
+                      prefix={parts.prefix}
+                      suffix={parts.suffix}
+                      duration={0.9}
+                      easing="easeOut"
+                      trigger="view"
+                    />
+                  </p>
+                  <div className="kpi-foot">
+                    <span className={`kpi-delta kpi-delta--${kpi.tone}`}>{kpi.delta}</span>
+                    <Sparkline values={kpi.series} color={kpi.color} />
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </section>
 
           <section className="insights" aria-labelledby="insights-title">
@@ -509,10 +544,15 @@ export default function Workbench({
                 {t(lang, 'in report', '条已写入报告')}
               </p>
             </div>
-            <div className="insight-list">
-              {activeInsights.map((insight) => (
+            <AnimatedList
+              className="insight-list"
+              items={activeInsights}
+              getKey={(insight) => insight.id}
+              animation="slide"
+              animateOnce
+              stagger={0.07}
+              renderItem={(insight) => (
                 <InsightEntry
-                  key={insight.id}
                   insight={insight}
                   lang={lang}
                   adopted={adopted.has(insight.id)}
@@ -523,8 +563,8 @@ export default function Workbench({
                   showAuditHint={auditHintVisible && insight.id === activeInsights[0]?.id}
                   onAuditOpened={dismissAuditHint}
                 />
-              ))}
-            </div>
+              )}
+            />
           </section>
 
           <div className="wb-reanalyze-bottom">

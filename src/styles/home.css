@@ -344,18 +344,12 @@
   }
 }
 
-/* Opening — brand and claim drift in without bouncing; the entries rise last.
+/* Opening — brand and entries drift in without bouncing. The claim and its
+   support line are owned by the React Bits BlurText / ScrollReveal components
+   now (see src/components/bits), so they are not animated here twice.
    Reduced motion collapses these to the final state. */
 .home-top-left {
   animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) both;
-}
-
-.home-claim {
-  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 90ms both;
-}
-
-.home-claim-support {
-  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 150ms both;
 }
 
 .home-entries {
@@ -364,9 +358,65 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-top-left,
-  .home-claim,
-  .home-claim-support,
   .home-entries {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   React Bits surfaces — every colour stays in Tokens; the components never
+   carry a palette of their own.
+   --------------------------------------------------------------------------- */
+
+/* SpotlightCard + Magnet on the entries: the wrapper is transparent so the
+   existing panel / accent fills and 1px seams keep the same look. */
+.home-entries .entry-shell {
+  --spotlight-card-surface: transparent;
+  --spotlight-card-border: 0 solid transparent;
+  --spotlight-card-shadow: none;
+  --spotlight-card-radius: 0;
+  --bit-spot-ring-color: var(--color-accent-ink);
+  display: block;
+  flex: 1 1 auto;
+}
+
+.home-entries .entry-shell .entry {
+  width: 100%;
+  height: 100%;
+}
+
+/* The primary entry sits in the Magnet field; the field carries the accent
+   fill so a ≤8px pull never reveals the seam colour behind the button. */
+.home-entries .entry-magnet {
+  display: block;
+  background: var(--color-accent-base);
+}
+
+/* GlassSurface backing the reading block: the card keeps its own layout,
+   padding and Token radius; only the glass layer is swapped in. */
+.reading.reading-surface {
+  --glass-frost: 0.16;
+  --glass-saturation: 1.35;
+  border: 0;
+}
+
+/* The card's glass fill comes from the GlassSurface layer (Token-mixed), which
+   replaces the flat .reading panel colour. */
+.reading.reading-surface.bit-glass--svg {
+  background: color-mix(in srgb, var(--color-surface-panel) calc(var(--glass-frost) * 100%), transparent);
+}
+
+/* Chinese claim: 13 full-width glyphs need a little more room than 20ch so a
+   lone character never drops to a second line at desktop widths. */
+html[lang='zh-CN'] .home-claim {
+  max-width: 28ch;
+}
+
+.reading.reading-surface .bit-glass__content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  padding: 0;
 }

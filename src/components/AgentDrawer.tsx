@@ -11,6 +11,7 @@ import {
 } from '../lib/agent';
 import { t, type Lang } from '../lib/i18n';
 import { suggestedQuestions, type AgentAnswer } from '../lib/rule-agent';
+import RotatingText from './bits/RotatingText';
 import type { ToolContext } from '../lib/tools';
 import '../styles/agent.css';
 
@@ -365,6 +366,16 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
                   'Answers come only from the read-only checks already on this page: totals, breakdowns, unusual weeks and the current findings. Nothing leaves the browser unless you configure a model key.',
                   '回答只来自页面上的只读分析：总览、拆分、异常周和已有结论。除非你配置了模型 Key，否则任何内容都不会离开浏览器。',
                 )}
+              </p>
+              <p className="agent-empty-hint">
+                <span className="agent-empty-hint-label">{t(lang, 'Try asking', '可以问我')}</span>
+                <RotatingText
+                  texts={suggestedQuestions(lang)}
+                  rotationInterval={2800}
+                  highlight
+                  effect="slide"
+                  className="agent-empty-rotate"
+                />
               </p>
               <div className="agent-chips">
                 {suggestedQuestions(lang).map((question) => (
