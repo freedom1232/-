@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
 import LanguageToggle from './LanguageToggle';
+import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
 import { InsightChart } from './Charts';
 import type { Analysis } from '../lib/analysis';
 import { reportOptions, type AnalysisRequest } from '../lib/configurator';
@@ -23,6 +24,7 @@ type ReportProps = {
   analysis: Analysis;
   reportCopy: Analysis['reportCopy'];
   presetSelection: boolean;
+  storageNotice?: StorageNoticeKind | null;
 };
 
 type SavedManualDraft = {
@@ -67,7 +69,14 @@ function downloadMarkdown(filename: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export default function Report({ adopted, request, analysis, reportCopy, presetSelection }: ReportProps) {
+export default function Report({
+  adopted,
+  request,
+  analysis,
+  reportCopy,
+  presetSelection,
+  storageNotice = null,
+}: ReportProps) {
   const { lang } = useLanguage();
   const baseTitle = tx(reportCopy.title, lang);
   const baseStandfirst = tx(reportCopy.standfirst, lang);
@@ -291,6 +300,8 @@ export default function Report({ adopted, request, analysis, reportCopy, presetS
           <LanguageToggle />
         </div>
       </header>
+
+      <StorageNotice kind={storageNotice} />
 
       <main className="report-stage" id="main-content" tabIndex={-1}>
         <div className="report-toolbar glass">

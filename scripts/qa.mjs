@@ -1189,6 +1189,115 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 9. Storage failures must surface as a visible notice instead of silently losing the upload.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    try {
+      Object.defineProperty(window, 'indexedDB', {
+        configurable: true,
+        get() {
+          throw new DOMException('Storage is blocked', 'SecurityError');
+        },
+      });
+    } catch {
+      // Ignore — the assertions below still gate the visible outcome.
+    }
+    try {
+      Storage.prototype.setItem = function blockedSetItem() {
+        throw new DOMException('Storage is blocked', 'QuotaExceededError');
+      };
+    } catch {
+      // Ignore.
+    }
+  });
+
+  const dates = [
+    '2026-09-21', '2026-09-28', '2026-10-05', '2026-10-12',
+    '2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09',
+  ];
+  const csvRows = [];
+  dates.forEach((date, index) => {
+    csvRows.push(`"${date}","Video","Search",${1000 + index * 40},${420 - index * 8},${100 + index * 4},${22 + index}`);
+    csvRows.push(`"${date}","Image + text","Recommendation",${1200 - index * 20},${520 - index * 9},${150 + index * 3},${31 - index * 2}`);
+  });
+  const blockedCsv = ['date,format,channel,impressions,reads,spend,leads', ...csvRows].join('\n');
+
+  await page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.locator('.cf-source-button').click();
+  await page.waitForSelector('.di-panel');
+  await page.locator('.di-panel input[type="file"]').setInputFiles({
+    name: 'blocked-storage.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(blockedCsv, 'utf8'),
+  });
+  await page.waitForSelector('.di-ready');
+  await page.getByRole('button', { name: '使用这张表', exact: true }).click();
+  await page.waitForSelector('.di-panel', { state: 'detached' });
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
+  await page.waitForTimeout(500);
+  const unsaved = await page.evaluate(() => ({
+    notice: document.querySelector('.storage-notice')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    role: document.querySelector('.storage-notice')?.getAttribute('role') ?? null,
+    workbench: Boolean(document.querySelector('.wb-main')),
+    title: document.querySelector('.wb-dataset-title')?.textContent ?? null,
+  }));
+  console.log('storage blocked', JSON.stringify(unsaved));
+  if (!unsaved.workbench) failures.push('storage blocked: workbench did not render after a failed save');
+  if (!unsaved.notice?.includes('无法保存')) {
+    failures.push(`storage blocked: no unsaved notice was shown on the workbench (${unsaved.notice})`);
+  }
+  if (unsaved.role !== 'status') failures.push('storage blocked: notice is missing its status role');
+
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.report-stage');
+  await page.waitForTimeout(400);
+  const reportNotice = await page.evaluate(
+    () => document.querySelector('.storage-notice')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+  );
+  if (!reportNotice?.includes('无法保存')) {
+    failures.push(`storage blocked: report page lost the unsaved notice (${reportNotice})`);
+  }
+  await context.close();
+}
+
+// 9b. An earlier upload that is no longer stored must not masquerade as the live table.
+{
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    locale: 'zh-CN',
+    offline: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('corollary:local-upload-exists', '1');
+    } catch {
+      // Ignore.
+    }
+  });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(500);
+  const lost = await page.evaluate(() => ({
+    notice: document.querySelector('.storage-notice')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    source: document.querySelector('.wb')?.getAttribute('data-dataset-source'),
+  }));
+  console.log('upload lost', JSON.stringify(lost));
+  if (!lost.notice?.includes('已不在这个浏览器里')) {
+    failures.push(`upload lost: workbench did not explain the missing upload (${lost.notice})`);
+  }
+  if (lost.source !== 'sample') failures.push(`upload lost: workbench should fall back to the sample (${lost.source})`);
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

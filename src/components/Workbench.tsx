@@ -4,6 +4,7 @@ import Brand from './Brand';
 import GuideNote from './GuideNote';
 import InsightAudit from './InsightAudit';
 import LanguageToggle from './LanguageToggle';
+import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
 import { InsightChart, Sparkline } from './Charts';
 import {
   agentPlan,
@@ -29,6 +30,7 @@ type WorkbenchProps = {
   dataset: Dataset;
   presetSelection: boolean;
   onSelectionTouched: () => void;
+  storageNotice?: StorageNoticeKind | null;
 };
 
 type Kpi = {
@@ -223,6 +225,7 @@ export default function Workbench({
   dataset,
   presetSelection,
   onSelectionTouched,
+  storageNotice = null,
 }: WorkbenchProps) {
   const { lang } = useLanguage();
   const kpis = getKpis(analysis, lang);
@@ -313,6 +316,8 @@ export default function Workbench({
           <LanguageToggle />
         </div>
       </header>
+
+      <StorageNotice kind={storageNotice} />
 
       {lastChange && (
         <div className="wb-undo" role="status" aria-live="polite">

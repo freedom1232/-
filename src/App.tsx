@@ -53,6 +53,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       return false;
     }
   });
+  const [storageFailed, setStorageFailed] = useState(false);
   const analysis = useMemo(
     () => buildAnalysis({ windowId: request.windowId, skills: request.skills, dataset }),
     [dataset, request.windowId, request.skills],
@@ -108,12 +109,18 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       dataset: nextDataset,
     });
     if (nextDataset.source === 'upload') {
-      await saveSavedSession({
-        version: 1,
-        dataset: nextDataset,
-        request: nextRequest,
-        adopted: [...nextAdopted],
-      }).catch(() => undefined);
+      try {
+        await saveSavedSession({
+          version: 1,
+          dataset: nextDataset,
+          request: nextRequest,
+          adopted: [...nextAdopted],
+        });
+        setStorageFailed(false);
+      } catch {
+        // The upload still works for this tab, but the reload will not restore it.
+        setStorageFailed(true);
+      }
       try {
         window.localStorage.setItem('corollary:local-upload-exists', '1');
       } catch {
@@ -127,6 +134,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       } catch {
         // Storage can be unavailable in private contexts.
       }
+      setStorageFailed(false);
       setUploadLost(false);
     }
     setAdopted(nextAdopted);
@@ -163,8 +171,16 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       dataset,
       request,
       adopted: [...adopted],
-    }).catch(() => undefined);
+    })
+      .then(() => setStorageFailed(false))
+      .catch(() => setStorageFailed(true));
   }, [adopted, dataset, request]);
+
+  const storageNotice: 'lost' | 'unsaved' | null = storageFailed
+    ? 'unsaved'
+    : uploadLost && dataset.source !== 'upload'
+      ? 'lost'
+      : null;
 
   useEffect(() => {
     const titles: Record<Route, { en: string; zh: string }> = {
@@ -219,6 +235,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           presetSelection={demoPreset}
           onSelectionTouched={() => setDemoPreset(false)}
           dataset={dataset}
+          storageNotice={storageNotice}
         />
       )}
       {route === 'report' && (
@@ -228,6 +245,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           analysis={analysis}
           reportCopy={reportCopy}
           presetSelection={demoPreset}
+          storageNotice={storageNotice}
         />
       )}
       {route === 'guide' && <Guide />}
