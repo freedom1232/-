@@ -55,7 +55,7 @@
 
 ## Consequences
 
-- 包体：`dist/index.html` **2,260.61 kB → 2,295.65 kB**（gzip **946.35 kB → 958.59 kB**，+1.3%），全部来自移植的 9 组件与样式，无新依赖。
+- 包体：`dist/index.html` **2,260.61 kB → 2,295.63 kB**（gzip **946.35 kB → 958.59 kB**，+1.3%），全部来自移植的 9 组件与样式，无新依赖。
 - 正面：动效与可读性提升；设计系统仍单一事实源（Token）；默认流程仍完全离线、零外部请求；组件文件可独立删除回退。
 - 代价：9 个组件为 fork 后的维护分支，与原仓库同步需手动；`SplitText` 依赖 gsap 商业许可（项目已在使用 gsap，沿用既有授权）。
 - 未验证：真机触摸设备（coarse pointer）上 Magnet / SpotlightCard 的关闭行为仅通过 `matchMedia` 模拟逻辑核对，未在实体手机验证；打印到真实纸张/PDF 的 GlassSurface 折射层与 Spotlight 光层表现未做实体打印验证（仅 CSS `@media print` 断言）；150% 缩放下中文标题的折行未纳入自动化断言。

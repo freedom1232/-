@@ -45,7 +45,7 @@
 - `analysis.ts` 仅导出 `MetricKey` / `Dimension` 并新增 `buildBreakdown`（复用现有 `groupTotals`，不改算法、不改现有输出）
 - 抽屉 `role=dialog aria-modal`、打开焦点入内、Esc / 遮罩关闭、焦点归还触发按钮、背景 `.app-shell` `inert`；`prefers-reduced-motion` 关闭滑入与淡入；≤60rem 全宽
 - `qa.mjs` 新增第 13 段（抽屉语义、规则问答与依据展开、设置保存/清除、报告页入口、遮罩关闭）；`shoot-redesign.mjs` 新增 `08-agent-drawer.png`、`09-agent-settings.png`；无新增 npm 依赖
-- 新增 `src/components/bits/`（9 组件 + `env.ts` / `split.ts` / `gsap.ts`）；包体 `dist/index.html` 2,260.61 kB → 2,295.65 kB（gzip 946.35 kB → 958.59 kB），无新增依赖；决策见 ADR-004
+- 新增 `src/components/bits/`（9 组件 + `env.ts` / `split.ts` / `gsap.ts`）；包体 `dist/index.html` 2,260.61 kB → 2,295.63 kB（gzip 946.35 kB → 958.59 kB），无新增依赖；决策见 ADR-004
 
 ### 未做（留 0.3.1）
 
