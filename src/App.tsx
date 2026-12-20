@@ -186,6 +186,11 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
 
   return (
     <>
+      <div className="ambient" aria-hidden="true">
+        <span className="ambient-orb ambient-orb--lime" />
+        <span className="ambient-orb ambient-orb--sand" />
+        <span className="ambient-orb ambient-orb--sage" />
+      </div>
       <a className="skip-link" href="#main-content">
         {t(lang, 'Skip to content', '跳到主要内容')}
       </a>

@@ -2,7 +2,7 @@
 
 .cf {
   min-height: 100svh;
-  background: var(--color-surface-bg);
+  background: transparent;
   color: var(--color-fg-primary);
 }
 

@@ -210,6 +210,16 @@
     "none": { "$value": "none", "$type": "boxShadow", "$description": "Base surface elevation" },
     "glass": { "$value": "0 8px 24px rgba(23, 23, 23, 0.06)", "$type": "boxShadow", "$description": "The only shadow in the product — glass panels" }
   },
+  "ambient": {
+    "lime": { "$value": "rgba(224, 244, 138, 0.36)", "$type": "color", "$description": "Canvas daylight wash, top-right lime" },
+    "sand": { "$value": "rgba(226, 190, 142, 0.26)", "$type": "color", "$description": "Canvas daylight wash, warm sand" },
+    "sage": { "$value": "rgba(51, 89, 82, 0.12)", "$type": "color", "$description": "Canvas daylight wash, forest sage" },
+    "dot": { "$value": "rgba(23, 23, 23, 0.055)", "$type": "color", "$description": "Paper dot-grid ink" },
+    "orbLime": { "$value": "rgba(224, 244, 138, 0.62)", "$type": "color", "$description": "Drifting orb behind the glass" },
+    "orbSand": { "$value": "rgba(232, 196, 150, 0.5)", "$type": "color", "$description": "Drifting orb behind the glass" },
+    "orbSage": { "$value": "rgba(51, 89, 82, 0.16)", "$type": "color", "$description": "Drifting orb behind the glass" },
+    "dotSize": { "$value": "28px", "$type": "dimension", "$description": "Dot-grid pitch" }
+  },
   "z": {
     "base": { "$value": "0", "$type": "number" },
     "sticky": { "$value": "100", "$type": "number" },

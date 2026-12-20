@@ -210,6 +210,19 @@
   --glass-border: rgba(23, 23, 23, 0.06);
   --glass-shadow: 0 8px 24px rgba(23, 23, 23, 0.06);
 
+  /* ambient — the canvas itself: a warm-white table under soft daylight.
+     Two low-opacity washes + one slow drifting orb per accent family; a 1px
+     dot grid gives the paper an instrument-bench tooth. Kept well under 15%
+     so ink stays legible and the 20% colour field stays the loudest thing. */
+  --color-ambient-lime: rgba(224, 244, 138, 0.36);
+  --color-ambient-sand: rgba(226, 190, 142, 0.26);
+  --color-ambient-sage: rgba(51, 89, 82, 0.12);
+  --color-ambient-dot: rgba(23, 23, 23, 0.055);
+  --color-ambient-orb-lime: rgba(224, 244, 138, 0.62);
+  --color-ambient-orb-sand: rgba(232, 196, 150, 0.5);
+  --color-ambient-orb-sage: rgba(51, 89, 82, 0.16);
+  --ambient-dot-size: 28px;
+
   /* anchor — dark black blocks that hold the key readings (light anchor). */
   --color-anchor-bg: #171717;
   --color-anchor-edge: rgba(255, 255, 255, 0.12);
@@ -252,7 +265,19 @@ body,
 }
 
 html {
-  background: var(--color-surface-bg);
+  /* Canvas — warm-white table under soft daylight. Two washes (lime top-right,
+     sand left, sage bottom-left) sit on the root so every route shares one
+     room; the 1px dot grid gives the paper an instrument-bench tooth. Fixed
+     attachment keeps the light still while content scrolls over it. */
+  background-color: var(--color-surface-bg);
+  background-image:
+    radial-gradient(58rem 46rem at 94% -12%, var(--color-ambient-lime) 0%, transparent 68%),
+    radial-gradient(46rem 38rem at -10% 10%, var(--color-ambient-sand) 0%, transparent 70%),
+    radial-gradient(56rem 44rem at 4% 112%, var(--color-ambient-sage) 0%, transparent 70%),
+    radial-gradient(circle, var(--color-ambient-dot) 1px, transparent 1.5px);
+  background-size: auto, auto, auto, var(--ambient-dot-size) var(--ambient-dot-size);
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
@@ -261,7 +286,7 @@ body {
   margin: 0;
   min-width: 320px;
   overflow-x: clip;
-  background: var(--color-surface-bg);
+  background: transparent;
   color: var(--color-fg-primary);
   font-family: var(--font-family-ui);
   font-size: var(--font-size-base);
@@ -730,6 +755,81 @@ h4 {
   will-change: transform;
 }
 
+/* Ambient orbs — three large soft colour spheres behind the glass. They drift
+   slowly (transform only) so the frosted panels always have something to
+   refract. Behind everything (z-index -1); no glow, no neon — same lime / sand
+   / forest family as the 20% field, at canvas dilution. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.ambient-orb--lime {
+  top: -24vmax;
+  right: -16vmax;
+  width: 62vmax;
+  height: 62vmax;
+  background: radial-gradient(circle at 50% 50%, var(--color-ambient-orb-lime) 0%, transparent 66%);
+  animation: ambient-drift-a 72s var(--motion-ease-smooth) infinite alternate;
+}
+
+.ambient-orb--sand {
+  bottom: -28vmax;
+  left: -18vmax;
+  width: 58vmax;
+  height: 58vmax;
+  background: radial-gradient(circle at 50% 50%, var(--color-ambient-orb-sand) 0%, transparent 66%);
+  animation: ambient-drift-b 88s var(--motion-ease-smooth) infinite alternate;
+}
+
+.ambient-orb--sage {
+  bottom: 6vmax;
+  left: 18vmax;
+  width: 44vmax;
+  height: 44vmax;
+  background: radial-gradient(circle at 50% 50%, var(--color-ambient-orb-sage) 0%, transparent 68%);
+  animation: ambient-drift-c 96s var(--motion-ease-smooth) infinite alternate;
+}
+
+@keyframes ambient-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(-7vmax, 6vmax, 0) scale(1.1);
+  }
+}
+
+@keyframes ambient-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(8vmax, -5vmax, 0) scale(1.08);
+  }
+}
+
+@keyframes ambient-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(6vmax, -7vmax, 0) scale(1.12);
+  }
+}
+
 /* Water refraction — a faint lateral wobble on the glass content. */
 .refract {
   animation: refract-wobble 7s var(--motion-ease-smooth) infinite alternate;
@@ -785,7 +885,8 @@ h4 {
 
   .anchor-dark::before,
   .marquee-track,
-  .refract {
+  .refract,
+  .ambient-orb {
     animation: none !important;
   }
 

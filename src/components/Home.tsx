@@ -47,7 +47,6 @@ function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
         <span className="reading-owner">
           {t(lang, 'You check this in the workbench', '由你在工作台核对')}
         </span>
-        <span className="reading-receipt">SRC W12 2026-12-07 v3</span>
       </div>
     </article>
   );
@@ -86,7 +85,6 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
               '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。',
             )}
           </p>
-          <ReadingBlock lang={lang} />
         </section>
 
         <section className="home-entries glass reveal parallax-layer" data-speed="0.4" aria-label={t(lang, 'Choose how to start', '选择入口')}>
@@ -123,6 +121,10 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
           </button>
         </section>
       </main>
+
+      <section className="home-reading reveal" aria-label={t(lang, 'Sample reading', '样例读数')}>
+        <ReadingBlock lang={lang} />
+      </section>
 
       <footer className="home-flow">
         <span className="micro flow-label">

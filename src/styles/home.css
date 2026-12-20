@@ -1,7 +1,7 @@
-/* Home — instrument bench. A reading block on the left, three entry panels
-   on the right, and a hairline flow index below. No hero, no fold, no 3D.
-   All surfaces are cut from one graphite ground with 1px rules; no shadows,
-   no gradients, no glow. */
+/* Home — a quiet bench. First screen holds only the claim and the three
+   entries; the reading block sits below the fold as a signature object, then
+   the flow index closes the page as a hairline text row. Surfaces are glass;
+   the ambient canvas (light washes, dot grid, drifting orbs) shows through. */
 
 .home {
   position: relative;
@@ -9,19 +9,20 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--color-surface-bg);
+  background: transparent;
   color: var(--color-fg-primary);
 }
 
-/* Particle ball — a quiet "thinking" orb behind the content. */
+/* Particle ball — a quiet "thinking" orb sitting behind the frosted entries,
+   so the glass refracts it instead of leaving a grey smudge on open canvas. */
 .home-particle {
   position: absolute;
-  top: 140px;
-  right: 8px;
+  top: 40vh;
+  right: 14vw;
   z-index: -1;
-  width: 150px;
-  height: 150px;
-  opacity: 0.34;
+  width: 190px;
+  height: 190px;
+  opacity: 0.46;
   pointer-events: none;
 }
 
@@ -61,32 +62,34 @@
   color: var(--color-fg-primary);
 }
 
-/* Main bench — two columns 7fr / 5fr. */
+/* First screen — two columns 7fr / 5fr, vertically centred in the viewport.
+   The min-height pushes the reading block below the fold on first paint. */
 .home-main {
   flex: 1;
   width: 100%;
   max-width: var(--layout-container-max);
   margin: 0 auto;
-  padding: var(--space-10) var(--space-6);
+  padding: var(--space-16) var(--space-6) var(--space-12);
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-8);
-  align-items: stretch;
+  gap: var(--space-12);
+  align-items: center;
+  min-height: calc(100svh - 69px);
 }
 
-/* Left — the positioning sentence + a real reading block. */
+/* Left — the positioning sentence only. */
 .home-brief {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .home-claim {
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-size-4xl);
   line-height: var(--font-leading-tight);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--font-tracking-display);
-  max-width: 24ch;
+  max-width: 20ch;
   text-wrap: balance;
 }
 
@@ -94,12 +97,21 @@
   color: var(--color-fg-secondary);
   font-size: var(--font-size-lg);
   line-height: var(--font-leading-body);
-  max-width: 48ch;
+  max-width: 44ch;
+  text-wrap: balance;
 }
 
-/* Reading block — the signature object. */
+/* Reading block — below the fold; the signature object. */
+.home-reading {
+  width: 100%;
+  max-width: var(--layout-container-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
 .reading {
   position: relative;
+  max-width: 640px;
   border: var(--border-hair) solid var(--color-border-default);
   border-radius: var(--radius-card);
   background: var(--color-surface-panel);
@@ -169,17 +181,8 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Receipt stamp — pinned to the right edge, ledger-style. */
-.reading-receipt {
-  margin-left: auto;
-  color: var(--color-fg-tertiary);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  letter-spacing: var(--font-tracking-measured);
-  white-space: nowrap;
-}
-
-/* Right — three entry panels, split by 1px seams. */
+/* Right — three compact entries, split by 1px seams. Content-sized, never
+   stretched to the neighbour column. */
 .home-entries {
   display: flex;
   flex-direction: column;
@@ -192,12 +195,12 @@
 
 .entry {
   display: flex;
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--space-2);
   align-items: flex-start;
   text-align: left;
-  padding: var(--space-5) var(--space-5);
+  padding: var(--space-6);
   min-height: var(--control-hit-target);
   background: var(--color-surface-panel);
   color: var(--color-fg-primary);
@@ -251,48 +254,44 @@
   outline-offset: 3px;
 }
 
-/* Flow index — the downstream screens, separated by a hairline. */
+/* Flow index — a quiet hairline text row, not boxed tiles. */
 .home-flow {
   width: 100%;
   max-width: var(--layout-container-max);
   margin: 0 auto;
-  padding: 0 var(--space-6) var(--space-10);
+  padding: var(--space-6) var(--space-6) var(--space-12);
 }
 
 .flow-label {
   display: block;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .flow-list {
   display: flex;
   flex-wrap: wrap;
-  border: var(--border-hair) solid var(--color-border-default);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  background: var(--color-border-default);
-  gap: var(--layout-panel-gap);
+  gap: 0 var(--space-5);
+  background: transparent;
 }
 
 .flow-item {
-  flex: 1 1 160px;
+  flex: 1 1 150px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
   min-height: var(--control-hit-target);
-  background: var(--color-surface-panel);
+  border-top: var(--border-hair) solid var(--color-border-default);
+  background: transparent;
   color: var(--color-fg-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--font-tracking-label);
-  transition: color var(--motion-duration-short) var(--motion-easing-standard),
-    background-color var(--motion-duration-short) var(--motion-easing-standard);
+  transition: color var(--motion-duration-short) var(--motion-easing-standard);
 }
 
 .flow-item:hover {
   color: var(--color-fg-primary);
-  background: var(--color-surface-raised);
 }
 
 .flow-index {
@@ -307,12 +306,14 @@
   color: var(--color-fg-tertiary);
 }
 
-/* Mobile — single column. */
+/* Mobile — single column, no forced viewport height. */
 @media (max-width: 60rem) {
   .home-main {
     grid-template-columns: 1fr;
-    padding: var(--space-6) var(--space-4);
-    gap: var(--space-6);
+    padding: var(--space-10) var(--space-4) var(--space-8);
+    gap: var(--space-8);
+    align-items: start;
+    min-height: 0;
   }
 
   .home-top {
@@ -321,17 +322,26 @@
     row-gap: var(--space-2);
   }
 
+  .home-reading {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+
   .home-flow {
-    padding: 0 var(--space-4) var(--space-8);
+    padding: var(--space-4) var(--space-4) var(--space-8);
   }
 
   .flow-list {
     flex-direction: column;
+    gap: 0;
+  }
+
+  .flow-item {
+    flex: 0 0 auto;
   }
 }
 
-/* Opening — brand and claim drift in without bouncing; the reading block lifts
-   from a bottom-up curtain. Reduced motion collapses these to the final state. */
+/* Opening — brand and claim drift in without bouncing; the entries rise last.
+   Reduced motion collapses these to the final state. */
 .home-top-left {
   animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) both;
 }
@@ -344,19 +354,14 @@
   animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 150ms both;
 }
 
-.reading {
-  animation: curtain-reveal var(--motion-duration-open) var(--motion-ease-smooth) 180ms both;
-}
-
 .home-entries {
-  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 240ms both;
+  animation: open-rise var(--motion-duration-open) var(--motion-ease-smooth) 220ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-top-left,
   .home-claim,
   .home-claim-support,
-  .reading,
   .home-entries {
     animation: none;
   }

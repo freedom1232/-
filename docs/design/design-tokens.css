@@ -185,6 +185,16 @@
   --glass-border: rgba(23, 23, 23, 0.06);
   --glass-shadow: 0 8px 24px rgba(23, 23, 23, 0.06);
 
+  /* ambient — the canvas itself: warm-white table under soft daylight + a 1px dot grid */
+  --color-ambient-lime: rgba(224, 244, 138, 0.36);
+  --color-ambient-sand: rgba(226, 190, 142, 0.26);
+  --color-ambient-sage: rgba(51, 89, 82, 0.12);
+  --color-ambient-dot: rgba(23, 23, 23, 0.055);
+  --color-ambient-orb-lime: rgba(224, 244, 138, 0.62);
+  --color-ambient-orb-sand: rgba(232, 196, 150, 0.5);
+  --color-ambient-orb-sage: rgba(51, 89, 82, 0.16);
+  --ambient-dot-size: 28px;
+
   /* anchor — dark black blocks that hold the key readings. */
   --color-anchor-bg: #171717;
   --color-anchor-edge: rgba(255, 255, 255, 0.12);

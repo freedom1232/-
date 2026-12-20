@@ -4,7 +4,7 @@
 
 .report-page {
   min-height: 100dvh;
-  background: var(--color-surface-bg);
+  background: transparent;
   color: var(--color-fg-primary);
 }
 
