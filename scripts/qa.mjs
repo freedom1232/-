@@ -3073,6 +3073,150 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 19. The report page as a readable deliverable: compact help, one clear lead
+//     finding, lighter briefs and a flush data band on the paper.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await page.waitForSelector('.paper-title');
+  await page.waitForTimeout(1700);
+
+  const initial = await page.evaluate(() => {
+    const toggle = document.querySelector('.report-guide-note .guide-note-toggle');
+    const guide = document.querySelector('.report-guide-note');
+    const toolbar = document.querySelector('.report-toolbar');
+    const paper = document.querySelector('.report-paper');
+    const lead = document.querySelector('.paper-finding');
+    const brief = document.querySelector('.paper-finding:not(.paper-finding--lead)');
+    const band = document.querySelector('.paper-facts');
+    const rect = toggle?.getBoundingClientRect();
+    const guideBox = guide?.getBoundingClientRect();
+    const toolbarBox = toolbar?.getBoundingClientRect();
+    return {
+      guideExpanded: toggle?.getAttribute('aria-expanded') ?? null,
+      guideHidden: document.querySelector('.report-guide-note .guide-note-body')?.hasAttribute('hidden') ?? null,
+      guideToggleHeight: rect ? Math.round(rect.height) : 0,
+      guideCentered: Boolean(guideBox && toolbarBox && Math.abs(guideBox.left - toolbarBox.left) < 2 && Math.abs(guideBox.width - toolbarBox.width) < 2),
+      paperWidth: paper ? Math.round(paper.getBoundingClientRect().width) : 0,
+      lead: Boolean(lead?.classList.contains('paper-finding--lead')),
+      leadData: lead?.getAttribute('data-lead') ?? null,
+      leadTitleSize: lead ? parseFloat(getComputedStyle(lead.querySelector('h2')).fontSize) : 0,
+      briefTitleSize: brief ? parseFloat(getComputedStyle(brief.querySelector('h2')).fontSize) : 0,
+      leadFont: lead ? getComputedStyle(lead.querySelector('h2')).fontFamily : '',
+      reportTitleFont: getComputedStyle(document.querySelector('.paper-title')).fontFamily,
+      bandRadius: band ? getComputedStyle(band).borderRadius : '',
+      briefsHead: document.querySelector('.paper-briefs-head h2')?.textContent?.trim() ?? '',
+      inlineCaveats: document.querySelectorAll('.paper-finding .paper-caveat').length,
+      limitsCaveats: document.querySelectorAll('.paper-limits .paper-caveat').length,
+      nextItems: document.querySelectorAll('.paper-next li').length,
+      nextTypeSize: parseFloat(getComputedStyle(document.querySelector('.next-type')).fontSize),
+      nextActionSize: parseFloat(getComputedStyle(document.querySelector('.next-action')).fontSize),
+      nextHeading: document.querySelector('#paper-next-title')?.textContent?.trim() ?? '',
+      limitsHeading: document.querySelector('#paper-limits-title')?.textContent?.trim() ?? '',
+      nextBeforeLimits: Boolean(
+        document.querySelector('.paper-next') &&
+        document.querySelector('.paper-limits') &&
+        (document.querySelector('.paper-next').compareDocumentPosition(document.querySelector('.paper-limits')) &
+          Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+    };
+  });
+  console.log('report stage initial', JSON.stringify(initial));
+  if (initial.guideExpanded !== 'false' || initial.guideHidden !== true || initial.guideToggleHeight < 44) {
+    failures.push('report stage: the report help is not collapsed to a compact accessible control');
+  }
+  if (!initial.guideCentered || initial.paperWidth !== 800) {
+    failures.push('report stage: controls and paper do not share the centered reading column');
+  }
+  if (
+    !initial.lead ||
+    initial.leadData !== 'true' ||
+    !initial.leadFont.includes('Noto Serif SC') ||
+    !initial.reportTitleFont.includes('Noto Serif SC') ||
+    initial.leadTitleSize < initial.briefTitleSize * 1.7 ||
+    initial.bandRadius !== '0px'
+  ) {
+    failures.push('report stage: the lead finding and flush data band are not established');
+  }
+  if (
+    !initial.briefsHead.includes('其他信号') ||
+    initial.inlineCaveats !== 0 ||
+    initial.limitsCaveats !== 5 ||
+    initial.nextItems !== 5 ||
+    initial.nextTypeSize !== initial.nextActionSize ||
+    !initial.nextHeading.includes('先核对') ||
+    !initial.limitsHeading.includes('不能证明') ||
+    !initial.nextBeforeLimits
+  ) {
+    failures.push(`report stage: the report still reads as repeated templates rather than lead, signals, actions and limits (${JSON.stringify({ briefsHead: initial.briefsHead, inlineCaveats: initial.inlineCaveats, typeSize: initial.nextTypeSize, actionSize: initial.nextActionSize })})`);
+  }
+
+  await page.locator('.report-guide-note .guide-note-toggle').click();
+  await page.waitForTimeout(320);
+  const guideOpen = await page.evaluate(() => {
+    const body = document.querySelector('.report-guide-note .guide-note-body');
+    return {
+      expanded: document.querySelector('.report-guide-note .guide-note-toggle')?.getAttribute('aria-expanded'),
+      hidden: body?.hasAttribute('hidden'),
+      items: body?.querySelectorAll('.guide-note-list > li').length ?? 0,
+      height: body ? Math.round(body.getBoundingClientRect().height) : 0,
+    };
+  });
+  console.log('report guide open', JSON.stringify(guideOpen));
+  if (guideOpen.expanded !== 'true' || guideOpen.hidden !== false || guideOpen.items < 1 || guideOpen.height < 80) {
+    failures.push('report stage: the report help did not expand on demand');
+  }
+  await page.screenshot({ path: path.join(outDir, 'report-guide-open-qa.png') });
+  await page.locator('.report-guide-note .guide-note-toggle').click();
+  await page.waitForTimeout(80);
+
+  // Editing stays exactly where it was — the hero treatment is typography only.
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.waitForTimeout(120);
+  const editing = await page.evaluate(() => ({
+    input: Boolean(document.querySelector('.paper-title-input')),
+    title: Boolean(document.querySelector('.paper-title')),
+  }));
+  await page.getByRole('button', { name: '完成', exact: true }).click();
+  await page.waitForTimeout(120);
+  const editDone = await page.evaluate(() => ({
+    input: Boolean(document.querySelector('.paper-title-input')),
+    title: Boolean(document.querySelector('.paper-title')),
+  }));
+  if (!editing.input || editing.title || editDone.input || !editDone.title) {
+    failures.push(`report stage: edit mode no longer swaps the title and summary cleanly (${JSON.stringify({ editing, editDone })})`);
+  }
+  await context.close();
+
+  const mobileReport = await newOfflinePage({ width: 390, height: 844 });
+  await mobileReport.page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await mobileReport.page.waitForSelector('.paper-title');
+  await mobileReport.page.waitForTimeout(900);
+  const narrow = await mobileReport.page.evaluate(() => {
+    const title = document.querySelector('.paper-title');
+    const toggle = document.querySelector('.report-guide-note .guide-note-toggle');
+    return {
+      titleWidth: title ? Math.round(title.getBoundingClientRect().width) : 0,
+      titleScroll: title?.scrollWidth ?? 0,
+      titleHeight: title ? Math.round(title.getBoundingClientRect().height) : 0,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      guideExpanded: toggle?.getAttribute('aria-expanded'),
+      docGuide: document.querySelector('.report-guide-note')?.getBoundingClientRect().width ?? 0,
+    };
+  });
+  console.log('report mobile', JSON.stringify(narrow));
+  if (
+    narrow.titleScroll > narrow.titleWidth + 1 ||
+    narrow.titleHeight < 60 ||
+    narrow.overflow > 1 ||
+    narrow.guideExpanded !== 'false'
+  ) {
+    failures.push(`report stage: the mobile report title or help control is clipped (${JSON.stringify(narrow)})`);
+  }
+  await mobileReport.page.screenshot({ path: path.join(outDir, 'report-mobile-qa.png') });
+  await mobileReport.context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

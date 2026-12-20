@@ -80,7 +80,7 @@
 }
 
 .report-toolbar-sep {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
 }
 
 .report-actions {
@@ -231,7 +231,7 @@
 /* The document paper — a reading column, not a floating white sheet. */
 .report-paper {
   width: 100%;
-  max-width: 760px;
+  max-width: 800px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-10) var(--space-8);
   border: var(--border-hair) solid var(--color-border-default);
@@ -259,7 +259,7 @@
 }
 
 .paper-masthead-note {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
@@ -269,7 +269,7 @@
 
 .paper-kicker {
   margin-top: var(--space-6);
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--font-tracking-label);
@@ -280,10 +280,10 @@
   max-width: 680px;
   margin-top: var(--space-3);
   color: var(--color-fg-primary);
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--font-tracking-display);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(2.1rem, 3.2vw, 2.8rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -314,10 +314,10 @@
 
 .paper-title-input {
   max-width: 680px;
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--font-tracking-display);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(2.1rem, 3.2vw, 2.8rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
@@ -398,14 +398,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-xs);
   letter-spacing: var(--font-tracking-label);
   line-height: 1.4;
 }
 
 .paper-finding-index {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -416,7 +416,7 @@
 
 .paper-finding-strength {
   margin-left: auto;
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
 }
 
 .paper-finding-question {
@@ -487,7 +487,7 @@
 }
 
 .paper-evidence dt {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-xs);
   letter-spacing: var(--font-tracking-label);
   line-height: 1.5;
@@ -511,7 +511,7 @@
 .paper-caveat {
   max-width: 610px;
   margin-top: var(--space-3);
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-sm);
   line-height: 1.62;
 }
@@ -522,7 +522,7 @@
 }
 
 .paper-section-label {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--font-tracking-label);
@@ -545,7 +545,7 @@
 }
 
 .paper-next li::marker {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
 }
 
@@ -594,7 +594,238 @@
 }
 
 .paper-prototype {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
+}
+
+/* One reading column: controls sit in a slightly wider tray around the paper,
+   the first kept finding carries the article, and the rest read as briefs. */
+.report-toolbar,
+.report-preset-note,
+.report-copy-status,
+.report-stale,
+.report-guide-note {
+  width: 100%;
+  max-width: 880px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.report-toolbar {
+  margin-bottom: var(--space-4);
+}
+
+.report-preset-note {
+  margin-bottom: var(--space-3);
+  padding: 9px 14px;
+  font-size: var(--font-size-xs);
+}
+
+.report-page .report-guide-note {
+  margin: var(--space-2) auto var(--space-5);
+}
+
+/* On the report the readout is a flush data band, not a second rounded card
+   nested inside the paper. Its gutter follows the paper's own padding. */
+.report-paper {
+  --paper-gutter: var(--space-10);
+}
+
+.report-paper .paper-facts.anchor-dark.anchor-dark {
+  margin-right: calc(-1 * var(--paper-gutter));
+  margin-left: calc(-1 * var(--paper-gutter));
+  padding-right: var(--paper-gutter);
+  padding-left: var(--paper-gutter);
+  border-radius: 0;
+}
+
+.paper-finding--lead {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-10);
+}
+
+.paper-finding--lead .paper-finding-index {
+  color: var(--color-fg-primary);
+  font-family: 'Anton', var(--font-family-mono);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 0.8;
+}
+
+.paper-finding--lead h2 {
+  margin-top: var(--space-4);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(2rem, 3.15vw, 2.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.paper-finding--lead .paper-finding-summary {
+  max-width: 660px;
+  margin-top: var(--space-4);
+  font-size: 1.0625rem;
+  line-height: 1.72;
+}
+
+.paper-finding--lead .paper-finding-body {
+  margin-top: var(--space-6);
+}
+
+.paper-finding:not(.paper-finding--lead) {
+  padding: var(--space-5) 0 var(--space-6);
+}
+
+.paper-finding:not(.paper-finding--lead) h2 {
+  max-width: 660px;
+  margin-top: var(--space-3);
+  font-size: clamp(1.15rem, 1.45vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.24;
+}
+
+.paper-finding:not(.paper-finding--lead) .paper-finding-summary {
+  max-width: 650px;
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  line-height: 1.62;
+}
+
+.paper-finding:not(.paper-finding--lead) .paper-finding-body {
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+.paper-finding:not(.paper-finding--lead) .paper-figure {
+  max-width: 260px;
+  justify-self: end;
+  padding-top: 0;
+}
+
+.paper-finding:not(.paper-finding--lead) .paper-evidence > div {
+  padding: 8px 0;
+}
+
+.paper-finding:not(.paper-finding--lead) .paper-caveat {
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+/* SplitText normally locks the wrapper to one line (good for its measured
+   lines). The report title is longer at mobile sizes; allow the real inline
+   character boxes to wrap normally so the serif setting never clips. */
+.paper-title > span {
+  white-space: normal !important;
+}
+
+/* The report reads as three moves: lead article, supporting signals, then
+   the actions and limits that belong to the whole report rather than to each
+   finding repeated five times. */
+.paper-group-head {
+  padding: 0;
+}
+
+.paper-briefs-head {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.paper-group-head .paper-section-label {
+  margin: 0;
+}
+
+.paper-group-head h2 {
+  max-width: 680px;
+  margin: var(--space-2) 0 0;
+  color: var(--color-fg-primary);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(1.4rem, 2vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.paper-next > .paper-group-head,
+.paper-limits > .paper-group-head {
+  padding-top: 0;
+}
+
+.paper-next ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: var(--space-4) 0 0;
+  padding-left: 0;
+  border-top: var(--border-hair) solid var(--color-border-default);
+  list-style: none;
+}
+
+.paper-next li {
+  display: grid;
+  grid-template-columns: 28px minmax(84px, max-content) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 12px;
+  padding: 14px 0;
+  border-bottom: var(--border-hair) solid var(--color-border-default);
+  padding-left: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--font-leading-body);
+}
+
+.next-index {
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.95;
+}
+
+.next-type {
+  display: block;
+  margin-right: 0;
+  color: var(--color-accent-ink);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  white-space: normal;
+}
+
+.next-action {
+  min-width: 0;
+  color: var(--color-fg-primary);
+}
+
+.paper-limits {
+  margin-top: 0;
+  padding-top: var(--space-6);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.paper-caveat-list {
+  display: grid;
+  gap: 0;
+  margin-top: var(--space-4);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.paper-caveat {
+  display: grid;
+  grid-template-columns: minmax(74px, max-content) minmax(0, 1fr);
+  gap: 16px;
+  max-width: none;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: var(--border-hair) solid var(--color-border-default);
+  font-size: var(--font-size-sm);
+  line-height: 1.65;
+}
+
+.paper-caveat-type {
+  color: var(--color-accent-ink);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
 }
 
 /* Responsive. */
@@ -608,6 +839,7 @@
   }
 
   .report-paper {
+    --paper-gutter: var(--space-6);
     padding: var(--space-6) var(--space-6);
   }
 
@@ -648,6 +880,7 @@
   }
 
   .report-paper {
+    --paper-gutter: var(--space-4);
     padding: var(--space-5) var(--space-4);
   }
 
@@ -670,6 +903,26 @@
   .paper-finding-strength {
     margin-left: 0;
     flex-basis: 100%;
+  }
+
+  .paper-next li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  .next-index {
+    grid-row: 1 / span 2;
+    line-height: 1.95;
+  }
+
+  .next-type,
+  .next-action {
+    grid-column: 2;
+  }
+
+  .paper-caveat {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
   }
 }
 
@@ -764,6 +1017,11 @@
   .paper-facts {
     border-top-color: var(--color-text-primary) !important;
     border-bottom-color: var(--color-text-primary) !important;
+  }
+
+  .report-paper .paper-facts.anchor-dark.anchor-dark {
+    margin-right: 0;
+    margin-left: 0;
   }
 
   .fact-delta {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatCircleDots } from '@phosphor-icons/react';
 import Brand from './Brand';
 import GuideNote from './GuideNote';
@@ -27,6 +27,10 @@ import {
 import { t, tx, useLanguage } from '../lib/i18n';
 import { reportGuide } from '../lib/guide';
 import '../styles/report.css';
+
+function actionText(value: string) {
+  return value.replace(/^(?:Next check[：:]?\s*|下一步(?:检查|查)?[：:]?\s*)/i, '');
+}
 
 type ReportProps = {
   adopted: Set<string>;
@@ -467,6 +471,7 @@ export default function Report({
           className="report-guide-note"
           title={t(lang, 'How do I use this report?', '这份报告怎么用？')}
           items={reportGuide}
+          collapsible
         />
 
         {selected.length === 0 ? (
@@ -554,17 +559,26 @@ export default function Report({
             </dl>
 
             <div className="paper-sections">
-              {selected.map((insight) => {
+              {selected.map((insight, index) => {
                 const custom = isCustomInsight(insight);
                 const evidence =
                   request.evidenceMode === 'headline'
                     ? insight.evidence.slice(0, 1)
                     : insight.evidence;
-                const caveat = (
-                  <p className="paper-caveat">{tx(insight.caveat, lang)}</p>
-                );
                 return (
-                  <section className="paper-finding" key={insight.id}>
+                  <Fragment key={insight.id}>
+                    {index === 1 && (
+                      <header className="paper-group-head paper-briefs-head">
+                        <p className="paper-section-label">
+                          {t(lang, 'Supporting signals', '补充观察')}
+                        </p>
+                        <h2>{t(lang, 'The rest of the week, in brief', '同一周里的其他信号')}</h2>
+                      </header>
+                    )}
+                    <section
+                      className={`paper-finding${index === 0 ? ' paper-finding--lead' : ''}`}
+                      data-lead={index === 0 ? 'true' : undefined}
+                    >
                     <div className="paper-finding-top">
                       <span className="paper-finding-index">{insight.index}</span>
                       <span className="paper-finding-type">{tx(insight.typeLabel, lang)}</span>
@@ -590,7 +604,6 @@ export default function Report({
                     )}
                     <h2>{tx(insight.title, lang)}</h2>
                     <p className="paper-finding-summary">{tx(insight.summary, lang)}</p>
-                    {request.evidenceMode === 'caveat' && caveat}
                     <div
                       className={`paper-finding-body${showCharts && !custom ? '' : ' is-text-only'}`}
                     >
@@ -608,22 +621,47 @@ export default function Report({
                         </figure>
                       )}
                     </div>
-                    {request.evidenceMode !== 'caveat' && caveat}
-                  </section>
+                    </section>
+                  </Fragment>
                 );
               })}
             </div>
 
-            <section className="paper-next">
-              <p className="paper-section-label">{t(lang, 'What to check next', '下一步')}</p>
+            <section className="paper-next" aria-labelledby="paper-next-title">
+              <header className="paper-group-head">
+                <p className="paper-section-label">
+                  {t(lang, 'Before the weekly meeting', '周会前')}
+                </p>
+                <h2 id="paper-next-title">{t(lang, 'What to verify first', '先核对这几件事')}</h2>
+              </header>
               <ol>
-                {selected.map((insight) => (
+                {selected.map((insight, index) => (
                   <li key={insight.id}>
+                    <span className="next-index" aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
                     <span className="next-type">{tx(insight.typeLabel, lang)}</span>
-                    <span>{tx(insight.action, lang)}</span>
+                    <span className="next-action">{actionText(tx(insight.action, lang))}</span>
                   </li>
                 ))}
               </ol>
+            </section>
+
+            <section className="paper-limits" aria-labelledby="paper-limits-title">
+              <header className="paper-group-head">
+                <p className="paper-section-label">{t(lang, 'Boundaries', '边界')}</p>
+                <h2 id="paper-limits-title">
+                  {t(lang, 'What this report cannot prove', '这份报告不能证明什么')}
+                </h2>
+              </header>
+              <div className="paper-caveat-list">
+                {selected.map((insight) => (
+                  <p className="paper-caveat" key={insight.id}>
+                    <span className="paper-caveat-type">{tx(insight.typeLabel, lang)}</span>
+                    <span>{tx(insight.caveat, lang)}</span>
+                  </p>
+                ))}
+              </div>
             </section>
 
             {showClosing && (
