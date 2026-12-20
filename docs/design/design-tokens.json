@@ -167,10 +167,10 @@
   },
   "radius": {
     "none": { "$value": "0px", "$type": "dimension" },
-    "chip": { "$value": "2px", "$type": "dimension" },
-    "control": { "$value": "2px", "$type": "dimension" },
-    "card": { "$value": "4px", "$type": "dimension" },
-    "shell": { "$value": "6px", "$type": "dimension" },
+    "chip": { "$value": "6px", "$type": "dimension" },
+    "control": { "$value": "16px", "$type": "dimension" },
+    "card": { "$value": "24px", "$type": "dimension" },
+    "shell": { "$value": "28px", "$type": "dimension" },
     "pill": { "$value": "9999px", "$type": "dimension" }
   },
   "border": {

@@ -1,17 +1,24 @@
-import { useMemo } from 'react';
-import { ArrowRight, FileText, Play, UploadSimple } from '@phosphor-icons/react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { ArrowLeft, ArrowRight, FileText, Play, UploadSimple } from '@phosphor-icons/react';
 import Brand from './Brand';
 import LanguageToggle from './LanguageToggle';
-import ParticleBall from './ParticleBall';
+import ReadingChart, { type ReadingChartKind } from './ReadingChart';
 import BlurText from './bits/BlurText';
 import CountUp from './bits/CountUp';
 import GlassSurface from './bits/GlassSurface';
 import Magnet from './bits/Magnet';
 import ScrollReveal from './bits/ScrollReveal';
 import SpotlightCard from './bits/SpotlightCard';
-import { prefersReducedMotion } from './bits/env';
+import { prefersCoarsePointer, prefersReducedMotion } from './bits/env';
 import { t, tx, useLanguage } from '../lib/i18n';
-import { dataset, insights } from '../lib/sample';
+import { dataset, insights, raw } from '../lib/sample';
 import '../styles/home.css';
 
 type HomeProps = {
@@ -28,29 +35,335 @@ const flow = [
   { href: '#/case-study', label: { en: 'See one worked example', zh: '一个完整案例' } },
 ];
 
-// The reading block shows the trend finding's key number — the same figure the
-// workbench surfaces as its first insight. No invented metric, no decoration.
+type ReadingSlide = {
+  kind: ReadingChartKind;
+  title: string;
+  typeLabel: string;
+  peekLabel: string;
+  value: number;
+  from: number;
+  decimals: number;
+  prefix: string;
+  suffix: string;
+  unit: string;
+  compareLabel: string;
+  compareValue: string;
+  strike?: boolean;
+  delta?: string;
+  detail: string;
+  formula: string;
+};
+
+function signed(value: number, decimals = 1): string {
+  return `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(decimals)}`;
+}
+
+function grouped(value: number): string {
+  return Math.round(value).toLocaleString('en-US');
+}
+
+// The five cards are the five sample findings, not decorative slides. Values
+// are read from the bundled analysis so the homepage cannot drift from the
+// workbench; the two search-share constants are quoted from insight 04.
+function buildReadingSlides(lang: 'en' | 'zh'): ReadingSlide[] {
+  const typeLabel = (id: string): string => {
+    const insight = insights.find((item) => item.id === id);
+    return insight ? tx(insight.typeLabel, lang) : id;
+  };
+  const title = (id: string): string => {
+    const insight = insights.find((item) => item.id === id);
+    return insight ? tx(insight.title, lang) : '';
+  };
+  const video = raw.by_content.find((row) => row.label === '视频') ?? raw.by_content[0];
+  const search = raw.by_channel.find((row) => row.label === '搜索') ?? raw.by_channel[0];
+  const searchGrowth = (search.change / search.previous) * 100;
+  const spendGrowth = raw.delta.spend * 100;
+  const leadChange = raw.delta.leads * 100;
+  const searchExposureShare = 22.4;
+  const searchLeadShare = 31.2;
+
+  return [
+    {
+      kind: 'trend',
+      title: title('trend'),
+      typeLabel: typeLabel('trend'),
+      peekLabel: t(lang, 'Trend', '趋势'),
+      value: Number((raw.periods.recent.read_rate * 100).toFixed(1)),
+      from: Number((raw.periods.previous.read_rate * 100).toFixed(1)),
+      decimals: 1,
+      prefix: '',
+      suffix: '%',
+      unit: t(lang, 'read-through', '阅读率'),
+      compareLabel: t(lang, 'prior', '前值'),
+      compareValue: `${(raw.periods.previous.read_rate * 100).toFixed(1)}%`,
+      strike: true,
+      delta: `${signed(raw.delta.read_rate_pp)} ${t(lang, 'pp', '个百分点')}`,
+      detail: t(
+        lang,
+        'reads 2.19M → 2.23M · impressions 6.08M → 6.80M',
+        '阅读 219 万 → 223 万 · 曝光 608 万 → 680 万',
+      ),
+      formula: t(lang, 'reads ÷ impressions · last 4 weeks', '阅读量 ÷ 曝光量 · 最近 4 周'),
+    },
+    {
+      kind: 'driver',
+      title: title('driver'),
+      typeLabel: typeLabel('driver'),
+      peekLabel: t(lang, 'Drivers', '拆解变化'),
+      value: Math.round(video.share_of_change * 100),
+      from: 0,
+      decimals: 0,
+      prefix: '',
+      suffix: '%',
+      unit: t(lang, 'of net lead decline', '净降幅占比'),
+      compareLabel: t(lang, 'video leads', '视频咨询'),
+      compareValue: `${grouped(video.previous)} → ${grouped(video.recent)}`,
+      delta: `${signed(video.change, 0)} ${t(lang, 'leads', '条')}`,
+      detail: t(
+        lang,
+        'Contribution is arithmetic, not causation.',
+        '贡献度只描述算术结构，不等于因果。',
+      ),
+      formula: t(
+        lang,
+        'video lead change ÷ total net lead decline',
+        '视频咨询变化 ÷ 全部咨询净降幅',
+      ),
+    },
+    {
+      kind: 'anomaly',
+      title: title('anomaly'),
+      typeLabel: typeLabel('anomaly'),
+      peekLabel: t(lang, 'Outlier', '异常'),
+      value: Number((raw.anomaly.rate * 100).toFixed(1)),
+      from: Number((raw.anomaly.median * 100).toFixed(1)),
+      decimals: 1,
+      prefix: '',
+      suffix: '%',
+      unit: t(lang, 'that week', '当周阅读率'),
+      compareLabel: t(lang, '12-week median', '12 周中位数'),
+      compareValue: `${(raw.anomaly.median * 100).toFixed(1)}%`,
+      delta: `${signed(raw.anomaly.gap_pp)} ${t(lang, 'pp', '个百分点')}`,
+      detail: t(
+        lang,
+        'Video × Recommendation · week of 23 Nov',
+        '视频 × 推荐 · 11 月 23 日当周',
+      ),
+      formula: t(
+        lang,
+        'that week’s reads ÷ impressions',
+        '当周阅读量 ÷ 当周曝光量',
+      ),
+    },
+    {
+      kind: 'structure',
+      title: title('structure'),
+      typeLabel: typeLabel('structure'),
+      peekLabel: t(lang, 'Shape', '结构'),
+      value: searchLeadShare,
+      from: searchExposureShare,
+      decimals: 1,
+      prefix: '',
+      suffix: '%',
+      unit: t(lang, 'of leads', '搜索咨询占比'),
+      compareLabel: t(lang, 'of impressions', '曝光占比'),
+      compareValue: `${searchExposureShare.toFixed(1)}%`,
+      detail: `${t(lang, 'search leads', '搜索咨询')} ${grouped(search.previous)} → ${grouped(search.recent)} (${signed(searchGrowth)}%)`,
+      formula: t(lang, 'search leads ÷ all leads', '搜索咨询 ÷ 全部咨询'),
+    },
+    {
+      kind: 'efficiency',
+      title: title('efficiency'),
+      typeLabel: typeLabel('efficiency'),
+      peekLabel: t(lang, 'Cost', '效率'),
+      value: Number(raw.periods.recent.cost_per_lead.toFixed(2)),
+      from: Number(raw.periods.previous.cost_per_lead.toFixed(2)),
+      decimals: 2,
+      prefix: '¥',
+      suffix: '',
+      unit: t(lang, 'cost per lead', '单次咨询成本'),
+      compareLabel: t(lang, 'prior', '前值'),
+      compareValue: `¥${raw.periods.previous.cost_per_lead.toFixed(2)}`,
+      strike: true,
+      delta: `+${(raw.delta.cost_per_lead * 100).toFixed(1)}%`,
+      detail: `${t(lang, 'spend', '花费')} ${signed(spendGrowth)}% · ${t(lang, 'leads', '咨询')} ${signed(leadChange)}%`,
+      formula: t(lang, 'spend ÷ leads', '投放花费 ÷ 引流咨询'),
+    },
+  ];
+}
+
+// One ink report cover, five pages: each page is a real finding with the same
+// large readout grammar and a small data figure. Manual prev / next, keyboard
+// arrows and touch swipe all lead to the same state; nothing autoplays.
 function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
-  const trend = insights.find((insight) => insight.id === 'trend');
-  const title = trend ? tx(trend.title, lang) : '';
+  const slides = useMemo(() => buildReadingSlides(lang), [lang]);
   const reduced = useMemo(() => prefersReducedMotion(), []);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const coverRef = useRef<HTMLDivElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const restoreFocus = useRef(false);
+
+  useEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    coverRef.current?.querySelector<HTMLElement>('.reading-value-wrap')?.focus({ preventScroll: true });
+  }, [activeIndex]);
+
+  const slide = slides[activeIndex];
+  const spokenValue = `${slide.prefix}${slide.value.toFixed(slide.decimals)}${slide.suffix}`;
+  const sourceNote = t(lang, '12 weeks · 768 rows · synthetic sample', '12 周 · 768 行 · 合成样本');
+  const typeContext = `${slide.typeLabel} · ${t(lang, '4-week review', '四周复盘')}`;
+  const readingAria =
+    lang === 'zh'
+      ? `${slide.unit} ${spokenValue}。${slide.formula}`
+      : `${slide.unit} ${spokenValue}. ${slide.formula}`;
+  const previousIndex = (activeIndex - 1 + slides.length) % slides.length;
+  const nextIndex = (activeIndex + 1) % slides.length;
+  const nextNextIndex = (activeIndex + 2) % slides.length;
+  const previousSlide = slides[previousIndex];
+  const nextSlide = slides[nextIndex];
+
+  const restoreReadoutFocus = () => {
+    const active = document.activeElement;
+    return active instanceof HTMLElement && Boolean(active.closest('.reading-value-wrap'));
+  };
+
+  const focusIsOnPeekPage = () => {
+    const active = document.activeElement;
+    return active instanceof HTMLElement && Boolean(active.closest('.reading-paper'));
+  };
+
+  const goTo = (index: number, nextDirection?: 'next' | 'prev') => {
+    if (index === activeIndex) return;
+    restoreFocus.current = restoreReadoutFocus() || focusIsOnPeekPage();
+    setDirection(nextDirection ?? (index > activeIndex ? 'next' : 'prev'));
+    setActiveIndex(index);
+  };
+
+  const navigate = (delta: -1 | 1) => {
+    goTo((activeIndex + delta + slides.length) % slides.length, delta > 0 ? 'next' : 'prev');
+  };
+
+  const jumpTo = (index: number) => goTo(index);
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      navigate(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      navigate(1);
+    }
+  };
+
+  // Paper layers and the lens are pointer-only enhancements. They never write
+  // React state; CSS variables keep the pointer loop entirely off the render path.
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' || prefersReducedMotion() || prefersCoarsePointer()) return;
+    const cover = coverRef.current;
+    if (!cover) return;
+    const rect = cover.getBoundingClientRect();
+    cover.style.setProperty('--reading-shift-x', (((event.clientX - rect.left) / rect.width - 0.5) * 2).toFixed(3));
+    cover.style.setProperty('--reading-shift-y', (((event.clientY - rect.top) / rect.height - 0.5) * 2).toFixed(3));
+    const value = cover.querySelector<HTMLElement>('.reading-value-wrap');
+    if (value) {
+      const valueRect = value.getBoundingClientRect();
+      cover.style.setProperty('--reading-lens-x', `${(event.clientX - valueRect.left).toFixed(1)}px`);
+      cover.style.setProperty('--reading-lens-y', `${(event.clientY - valueRect.top).toFixed(1)}px`);
+    }
+  };
+
+  const resetPointer = () => {
+    const cover = coverRef.current;
+    if (cover) {
+      cover.style.setProperty('--reading-shift-x', '0');
+      cover.style.setProperty('--reading-shift-y', '0');
+      cover.style.removeProperty('--reading-lens-x');
+      cover.style.removeProperty('--reading-lens-y');
+    }
+    swipeStart.current = null;
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch') return;
+    swipeStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) navigate(dx < 0 ? 1 : -1);
+  };
+
   const inner = (
     <>
-      <div className="reading-label">
-        <span className="micro">
-          {t(lang, 'Read-through · 4-week review', '阅读率 · 四周复盘')}
-        </span>
-        <span className="reading-old">36.1%</span>
+      <header className="reading-head">
+        <span className="reading-label">{typeContext}</span>
+        <span className="reading-seal">{t(lang, 'CHECKABLE', '可复算')}</span>
+      </header>
+
+      <div className="reading-slide" key={slide.kind} data-direction={direction}>
+        <div className="reading-readout">
+          <div className="reading-value-wrap" role="group" tabIndex={0} aria-label={readingAria}>
+            <p className="reading-value">
+              <CountUp
+                from={slide.from}
+                to={slide.value}
+                decimals={slide.decimals}
+                prefix={slide.prefix}
+                suffix={slide.suffix}
+                duration={0.82}
+                delay={activeIndex === 0 ? 540 : 70}
+                easing="expo"
+                trigger="load"
+              />
+              <span className="reading-unit"> {slide.unit}</span>
+            </p>
+            <span className="reading-lens" aria-hidden="true" />
+            <span className="reading-tip" role="note">
+              {slide.formula}
+            </span>
+          </div>
+
+          <div className="reading-prior">
+            <span className="reading-old-label">{slide.compareLabel}</span>
+            <span className={`reading-old${slide.strike ? ' reading-old--struck' : ''}`}>{slide.compareValue}</span>
+            {slide.delta ? <span className="reading-delta">{slide.delta}</span> : null}
+          </div>
+
+          <p className="reading-evidence">{slide.detail}</p>
+        </div>
+
+        <figure className={`reading-figure reading-figure--${slide.kind}`} aria-hidden="true">
+          <ReadingChart kind={slide.kind} lang={lang} />
+        </figure>
       </div>
-      <p className="reading-value">
-        <CountUp to={32.7} decimals={1} suffix="%" duration={1.1} easing="easeOut" trigger="load" />
-        <span className="reading-unit"> {t(lang, 'read-through', '阅读率')}</span>
-      </p>
-      <p className="reading-evidence">
-        {t(lang, 'reads 2.19M → 2.23M · impressions 6.08M → 6.80M', '阅读 219 万 → 223 万 · 曝光 608 万 → 680 万')}
-      </p>
+
+      {/* A quiet evidence rail: the reading and figure settle onto the same
+          line before the source row. It no longer crosses the data figure. */}
+      <div className="reading-rail">
+        <svg
+          className="reading-thread"
+          viewBox="0 0 560 18"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path className="reading-thread__ghost" d="M 2 9 H 558" />
+          <path className="reading-thread__ink" pathLength={1} d="M 2 9 H 558" />
+          <circle className="reading-thread__node" cx="2" cy="9" r="2.7" />
+          <circle className="reading-thread__node reading-thread__node--end" cx="558" cy="9" r="2.7" />
+        </svg>
+        <span className="reading-rail-runner" aria-hidden="true" />
+      </div>
+
       <div className="reading-meta">
-        <span className="reading-source">
+        <span className="reading-source" title={sourceNote}>
           {t(lang, 'SRC content-growth-weekly.csv', 'SRC content-growth-weekly.csv')}
         </span>
         <span className="reading-stamp">W12 · 2026-12-07</span>
@@ -58,33 +371,146 @@ function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
           {t(lang, 'You check this in the workbench', '由你在工作台核对')}
         </span>
       </div>
+
+      <div className="reading-controls">
+        <div
+          className="reading-pages"
+          role="group"
+          aria-label={t(lang, 'Choose a finding figure', '选择发现图')}
+        >
+          {slides.map((item, index) => {
+            const current = index === activeIndex;
+            return (
+              <button
+                key={item.kind}
+                type="button"
+                className={`reading-page${current ? ' is-active' : ''}`}
+                aria-label={t(lang, `Show ${index + 1}: ${item.typeLabel}`, `显示第 ${index + 1} 张：${item.typeLabel}`)}
+                aria-current={current ? 'true' : undefined}
+                onClick={() => jumpTo(index)}
+              >
+                {String(index + 1).padStart(2, '0')}
+              </button>
+            );
+          })}
+        </div>
+        <div className="reading-arrows">
+          <button
+            type="button"
+            className="reading-arrow"
+            aria-label={t(
+              lang,
+              `Previous page ${previousIndex + 1}: ${previousSlide.typeLabel}`,
+              `上一张，第 ${previousIndex + 1} 页：${previousSlide.typeLabel}`,
+            )}
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft size={18} weight="regular" aria-hidden="true" />
+            <span className="reading-arrow-tip" aria-hidden="true">
+              {t(
+                lang,
+                `Previous · ${String(previousIndex + 1).padStart(2, '0')} ${previousSlide.typeLabel}`,
+                `上一张 · ${String(previousIndex + 1).padStart(2, '0')} ${previousSlide.typeLabel}`,
+              )}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="reading-arrow reading-arrow--next"
+            aria-label={t(
+              lang,
+              `Next page ${nextIndex + 1}: ${nextSlide.typeLabel}`,
+              `下一张，第 ${nextIndex + 1} 页：${nextSlide.typeLabel}`,
+            )}
+            onClick={() => navigate(1)}
+          >
+            <ArrowRight size={18} weight="regular" aria-hidden="true" />
+            <span className="reading-arrow-tip" aria-hidden="true">
+              {t(
+                lang,
+                `Next · ${String(nextIndex + 1).padStart(2, '0')} ${nextSlide.typeLabel}`,
+                `下一张 · ${String(nextIndex + 1).padStart(2, '0')} ${nextSlide.typeLabel}`,
+              )}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" className="reading-mobile-next" onClick={() => navigate(1)}>
+        <span>{t(lang, 'Next', '下一张')}</span>
+        <span className="reading-mobile-next__index">{String(nextIndex + 1).padStart(2, '0')}</span>
+        <span>{nextSlide.peekLabel}</span>
+        <ArrowRight size={16} weight="regular" aria-hidden="true" />
+      </button>
+
+      <p className="sr-only" aria-live="polite">
+        {t(
+          lang,
+          `Slide ${activeIndex + 1} of ${slides.length}: ${slide.typeLabel}, ${slide.unit} ${spokenValue}`,
+          `第 ${activeIndex + 1} 张，共 ${slides.length} 张：${slide.typeLabel}，${slide.unit} ${spokenValue}`,
+        )}
+      </p>
     </>
   );
 
-  if (reduced) {
-    return (
-      <article className="reading glass" aria-label={title}>
-        {inner}
-      </article>
-    );
-  }
-
   return (
-    <GlassSurface
-      as="article"
-      className="reading reading-surface"
-      ariaLabel={title}
-      blur={10}
-      borderWidth={0.06}
-      brightness={50}
-      opacity={0.92}
-      distortionScale={-140}
-      redOffset={0}
-      greenOffset={8}
-      blueOffset={16}
+    <div
+      className="reading-cover"
+      ref={coverRef}
+      role="region"
+      aria-roledescription={t(lang, 'carousel', '轮播图')}
+      aria-label={t(lang, 'Sample evidence figures', '样例证据图册')}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetPointer}
+      onPointerCancel={resetPointer}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onKeyDown={handleKeyDown}
     >
-      {inner}
-    </GlassSurface>
+      {reduced ? (
+        <article className="reading glass" aria-label={slide.title}>
+          {inner}
+        </article>
+      ) : (
+        <GlassSurface
+          as="article"
+          className="reading reading-surface"
+          ariaLabel={slide.title}
+          blur={10}
+          borderWidth={0.06}
+          brightness={50}
+          opacity={0.92}
+          distortionScale={-140}
+          redOffset={0}
+          greenOffset={8}
+          blueOffset={16}
+        >
+          {inner}
+        </GlassSurface>
+      )}
+      {[
+        { key: 'next', index: nextIndex, className: 'reading-paper--next' },
+        { key: 'later', index: nextNextIndex, className: 'reading-paper--later' },
+      ].map((peek) => (
+        <button
+          key={`${peek.key}-${activeIndex}`}
+          type="button"
+          className={`reading-paper ${peek.className}`}
+          aria-label={t(
+            lang,
+            `Open page ${peek.index + 1}: ${slides[peek.index].typeLabel}`,
+            `打开第 ${peek.index + 1} 页：${slides[peek.index].typeLabel}`,
+          )}
+          onClick={() => goTo(peek.index, 'next')}
+        >
+          <span className="reading-peek" aria-hidden="true">
+            <span className="reading-peek__index">{String(peek.index + 1).padStart(2, '0')}</span>
+            <span className="reading-peek__label">{slides[peek.index].peekLabel}</span>
+            <ArrowRight className="reading-peek__arrow" size={14} weight="regular" aria-hidden="true" />
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -96,10 +522,95 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
     'Ask which weeks changed, then where the change came from, and write only the findings you checked into the report.',
     '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。',
   );
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef<number | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [cueDismissed, setCueDismissed] = useState(false);
+  const homeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(
+    () => () => {
+      if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let raf = 0;
+    let alive = true;
+    const measure = () => {
+      if (!alive) return;
+      setHasMore(document.documentElement.scrollHeight > window.innerHeight + 32);
+      if (window.scrollY > 24) setCueDismissed(true);
+    };
+    const schedule = () => {
+      if (!alive || raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
+    setCueDismissed(false);
+    measure();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    if (document.fonts?.ready) void document.fonts.ready.then(schedule);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [lang]);
+
+  // Ambient motion pauses when the main stage leaves the viewport or the tab
+  // is hidden. It resumes in place; the reduced-motion CSS keeps it static.
+  useEffect(() => {
+    const root = homeRef.current;
+    if (!root) return undefined;
+    const main = root.querySelector<HTMLElement>('.home-main');
+    let mainVisible = true;
+    const sync = () => {
+      root.dataset.ambientPaused = document.hidden || !mainVisible ? 'true' : 'false';
+    };
+    const observer =
+      main && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              mainVisible = entries[entries.length - 1]?.isIntersecting ?? true;
+              sync();
+            },
+            { threshold: 0 },
+          )
+        : null;
+    if (main && observer) observer.observe(main);
+    document.addEventListener('visibilitychange', sync);
+    sync();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
+
+  const handleStartSample = () => {
+    if (leaving) return;
+    if (prefersReducedMotion()) {
+      onStartSample();
+      return;
+    }
+    setLeaving(true);
+    leaveTimer.current = window.setTimeout(() => {
+      leaveTimer.current = null;
+      onStartSample();
+    }, 320);
+  };
 
   return (
-    <div className="home" data-dataset-source={dataset.sampleLabel.en}>
-      <ParticleBall className="home-particle" />
+    <div
+      className={`home${leaving ? ' is-leaving' : ''}`}
+      data-dataset-source={dataset.sampleLabel.en}
+      ref={homeRef}
+    >
       <header className="home-top glass-nav">
         <div className="home-top-left">
           <Brand lang={lang} />
@@ -115,98 +626,119 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
         </div>
       </header>
 
-      <main className="home-main parallax-scene" id="main-content" tabIndex={-1}>
-        <section className="home-brief parallax-layer" data-speed="0.2">
-          <BlurText
-            as="h1"
-            className="home-claim"
-            text={claim}
-            animateBy={lang === 'zh' ? 'characters' : 'words'}
-            effect="blur"
-            blur={10}
-            distance={16}
-            delay={lang === 'zh' ? 45 : 70}
-            stepDuration={0.55}
-            trigger="view"
-          />
-          <ScrollReveal
-            as="p"
-            className="home-claim-support"
-            text={support}
-            splitBy="words"
-            effect="rise"
-            baseOpacity={0.25}
-            stagger={0.03}
-            duration={0.7}
-            enableBlur={false}
-            start="top 88%"
-          />
+      <main className="home-main" id="main-content" tabIndex={-1}>
+        <section className="home-hero">
+          <div className="home-brief">
+            <BlurText
+              as="h1"
+              className="home-claim"
+              text={claim}
+              animateBy={lang === 'zh' ? 'characters' : 'words'}
+              effect="blur"
+              blur={10}
+              distance={16}
+              delay={lang === 'zh' ? 42 : 55}
+              stepDuration={0.55}
+              trigger="load"
+            />
+            <ScrollReveal
+              as="p"
+              className="home-claim-support"
+              text={support}
+              splitBy={lang === 'zh' ? 'chars' : 'words'}
+              effect="rise"
+              baseOpacity={0.25}
+              stagger={0.03}
+              duration={0.6}
+              enableBlur={false}
+              start="top 92%"
+            />
+          </div>
+
+          <ReadingBlock lang={lang} />
         </section>
 
-        <section className="home-entries glass reveal parallax-layer" data-speed="0.4" aria-label={t(lang, 'Choose how to start', '选择入口')}>
+        <section className="home-entries" aria-label={t(lang, 'Choose how to start', '选择入口')}>
+          <span className="home-water home-water--lime" aria-hidden="true" />
+          <span className="home-water home-water--sage" aria-hidden="true" />
+          <span className="home-water home-water--sand" aria-hidden="true" />
           <Magnet className="entry-magnet" magnetStrength={0.25} maxOffset={8} padding={24} scale={1}>
             <SpotlightCard
-              className="entry-shell"
+              className="entry-shell entry-shell--primary"
               spotlightColor="var(--color-neutral-3)"
               intensity={0.1}
               borderGlow={0.24}
               softness={0.8}
             >
-              <button type="button" className="entry entry--primary" onClick={onStartSample}>
+              <button type="button" className="entry entry--primary" onClick={handleStartSample}>
                 <span className="entry-label">
                   <Play size={20} weight="fill" aria-hidden="true" />
                   {t(lang, 'Start with the sample', '用样例数据开始')}
                 </span>
-                <span className="entry-hint">
-                  {t(lang, 'No file needed — set up the analysis first.', '无需上传文件，先配置分析。')}
+                <span className="entry-tail" aria-hidden="true">
+                  <span className="entry-meta">{t(lang, '768 rows', '768 行')}</span>
+                  <span className="entry-cue">
+                    {t(lang, 'Open workbench', '打开工作台')}
+                    <ArrowRight size={16} weight="regular" />
+                  </span>
                 </span>
               </button>
             </SpotlightCard>
           </Magnet>
-          <SpotlightCard
-            className="entry-shell"
-            spotlightColor="var(--color-accent-base)"
-            intensity={0.12}
-            borderGlow={0.3}
-            softness={0.8}
-          >
-            <button type="button" className="entry" onClick={onStartPrefilled}>
-              <span className="entry-label">
-                <FileText size={20} aria-hidden="true" />
-                {t(lang, 'Read the prefilled report', '查看预填样例报告')}
-              </span>
-              <span className="entry-hint">
-                {t(
-                  lang,
-                  'Open a finished draft where every finding carries its evidence.',
-                  '直接打开一份成稿，每条发现都带着证据。',
-                )}
-              </span>
-            </button>
-          </SpotlightCard>
-          <SpotlightCard
-            className="entry-shell"
-            spotlightColor="var(--color-accent-base)"
-            intensity={0.12}
-            borderGlow={0.3}
-            softness={0.8}
-          >
-            <button type="button" className="entry" onClick={onStartUpload}>
-              <span className="entry-label">
-                <UploadSimple size={20} aria-hidden="true" />
-                {t(lang, 'Upload your own data', '上传自己的数据')}
-              </span>
-              <span className="entry-hint">
-                {t(lang, 'CSV is parsed in this browser, never uploaded.', 'CSV 在本浏览器解析，不会上传。')}
-              </span>
-            </button>
-          </SpotlightCard>
-        </section>
-      </main>
 
-      <section className="home-reading reveal" aria-label={t(lang, 'Sample reading', '样例读数')}>
-        <ReadingBlock lang={lang} />
-      </section>
+          <div className="home-secondary">
+            <SpotlightCard
+              className="entry-shell"
+              spotlightColor="var(--color-accent-base)"
+              intensity={0.12}
+              borderGlow={0.3}
+              softness={0.8}
+            >
+              <button type="button" className="entry" onClick={onStartPrefilled}>
+                <span className="entry-label">
+                  <FileText size={20} aria-hidden="true" />
+                  {t(lang, 'Read the prefilled report', '查看预填样例报告')}
+                </span>
+                <span className="entry-tail" aria-hidden="true">
+                  <span className="entry-meta">{t(lang, `${insights.length} findings`, `${insights.length} 条发现`)}</span>
+                  <span className="entry-cue">
+                    {t(lang, 'Open the finished report', '直接看成品报告')}
+                    <ArrowRight size={16} weight="regular" />
+                  </span>
+                </span>
+              </button>
+            </SpotlightCard>
+
+            <SpotlightCard
+              className="entry-shell"
+              spotlightColor="var(--color-accent-base)"
+              intensity={0.12}
+              borderGlow={0.3}
+              softness={0.8}
+            >
+              <button type="button" className="entry" onClick={onStartUpload}>
+                <span className="entry-label">
+                  <UploadSimple size={20} aria-hidden="true" />
+                  {t(lang, 'Upload your own data', '上传自己的数据')}
+                </span>
+                <span className="entry-tail" aria-hidden="true">
+                  <span className="entry-meta">{t(lang, 'CSV · local', 'CSV · 本地')}</span>
+                  <span className="entry-cue">
+                    {t(lang, 'Stay in this browser', 'CSV 只在本机解析')}
+                    <ArrowRight size={16} weight="regular" />
+                  </span>
+                </span>
+              </button>
+            </SpotlightCard>
+          </div>
+        </section>
+
+        {hasMore ? (
+          <div className={`home-scroll-cue${cueDismissed ? ' is-gone' : ''}`} aria-hidden="true">
+            <span className="home-scroll-cue__line" />
+          </div>
+        ) : null}
+      </main>
 
       <footer className="home-flow">
         <span className="micro flow-label">
@@ -222,6 +754,8 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
           ))}
         </nav>
       </footer>
+
+      {leaving ? <div className="home-transition" aria-hidden="true" /> : null}
     </div>
   );
 }

@@ -11,3 +11,4 @@ shots/
 .dev.vars.*
 
 .hallmark/
+.cache/

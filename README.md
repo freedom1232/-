@@ -30,7 +30,9 @@
 - **20% 色场**：青柠 `#E0F48A` 只给主操作与高亮，森林绿 `#335952` 给正向、暗红给负向。
 - **Token 化**：颜色 / 字体 / 间距 / 动效全部来自 `:root` 变量，单一事实源 `docs/design/design-tokens.json` 与 `.css`；组件不写死色值。
 - **动效**：React Bits B 档 9 组件源码移植（`src/components/bits/`：BlurText、ScrollReveal、CountUp、SpotlightCard、Magnet、GlassSurface、AnimatedList、SplitText、RotatingText）；另有开场路径、多层视差、吸顶磨砂导航、粒子思考球（Three.js 动态导入 + CSS 回退）；`prefers-reduced-motion` 与打印全部降级为静态最终态。
-- **字体本地化**：Manrope（界面）、Atkinson Hyperlegible Mono（读数与元信息）、Noto Sans SC 子集，全部随包离线可用。
+- **首页证据图册**：墨黑读数封面后方露出两张带页码和类型的下一页签；五张来自样例发现的 SVG 数据图可左右切换（点击页签、箭头、键盘 ← →、触摸滑动和页码），默认页保持 32.7% 阅读率。
+- **首页水玻璃与常驻动效**：主入口用青柠茶玻璃、次入口用透明磨砂玻璃；入口后方三团不同相位的水光慢漂，证据轨道有一粒流光，入口与读数封面的玻璃边沿用错峰扫光。入口区离开视口或标签页隐藏时暂停，`prefers-reduced-motion` 下静态。
+- **字体本地化**：Manrope（界面）、Noto Serif SC（中文展示标题）、Anton（英文大数字）、Atkinson Hyperlegible Mono（读数与元信息）、Noto Sans SC 子集，全部随包离线可用。
 - **图标**：Phosphor Icons 一套，全站无 emoji 图标。
 
 ## v0.3.0 Agent 版做了什么
@@ -100,5 +102,5 @@ data/           合成样本 CSV 与样例分析
 - Three.js（粒子球）、GSAP + SplitText + ScrollTrigger（滚动与拆字动效）、React 19 + Vite + TypeScript、Phosphor Icons
 - React Bits 组件（DavidHDev/react-bits，MIT + Commons Clause）：9 个组件为源码移植到 `src/components/bits/`，**未新增 npm 依赖**
 - 模型接入为原生 `fetch` 直连 OpenAI 兼容端点，无新增 npm 依赖；无 Key 时全部功能离线可用
-- 字体：Manrope、Atkinson Hyperlegible Mono、Noto Sans SC 子集（均本地打包）
+- 字体：Manrope、Noto Serif SC、Anton、Atkinson Hyperlegible Mono、Noto Sans SC 子集（均本地打包）
 - 指南截图来自本项目自身界面；项目不包含个人信息与账号系统

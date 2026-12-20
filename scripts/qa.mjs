@@ -44,7 +44,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
 {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1900);
   const state = await page.evaluate(() => ({
     home: Boolean(document.querySelector('.home')),
     claim: document.querySelector('.home-claim')?.textContent?.replace(/\s+/g, ' ').trim(),
@@ -73,7 +73,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1900);
   const reduced = await page.evaluate(() => ({
     home: Boolean(document.querySelector('.home')),
     claim: document.querySelector('.home-claim')?.textContent?.trim(),
@@ -1040,7 +1040,7 @@ for (const [label, width, height] of [
     failures.push(`${label}: configurator finish panel is not visible`);
   }
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1900);
   const homeMetrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
@@ -2317,6 +2317,457 @@ for (const [label, width, height] of [
     failures.push('bits: rotating prompt still moves under reduced motion');
   }
   await context.close();
+}
+
+// 15. Homepage editorial cover: the reading is inside the first screen, the
+//     old below-fold reading block is gone, and the new motion ingredients
+//     settle into a static, readable state under reduced motion.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(1900);
+  const cover = await page.evaluate(() => {
+    const box = (selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), width: Math.round(rect.width) };
+    };
+    const pieces = Array.from(document.querySelectorAll('.home-claim .bit-blur__piece'));
+    const paperLayers = Array.from(document.querySelectorAll('.reading-paper'));
+    const lens = document.querySelector('.reading-value-wrap');
+    return {
+      readingInHero: Boolean(document.querySelector('.home-hero .reading')),
+      oldReadingGone: !document.querySelector('.home-reading'),
+      readingBox: box('.home-hero .reading'),
+      primaryBox: box('.entry--primary'),
+      entryHints: document.querySelectorAll('.entry-hint').length,
+      papers: paperLayers.length,
+      seal: document.querySelector('.reading-seal')?.textContent?.trim() ?? '',
+      lens: Boolean(document.querySelector('.reading-lens')),
+      thread: Boolean(document.querySelector('.reading-thread__ink')),
+      titleFont: getComputedStyle(document.querySelector('.home-claim')).fontFamily,
+      numberFont: getComputedStyle(document.querySelector('.reading-value')).fontFamily,
+      readingDone: document.querySelectorAll('.reading-value [data-countup-done="true"]').length,
+      readingText: document.querySelector('.reading-value')?.textContent?.trim() ?? '',
+      claimRows: Array.from(new Set(pieces.map((p) => Math.round(p.getBoundingClientRect().top)))).length,
+      zhouBaoTogether: pieces.length >= 8
+        ? Math.abs(pieces[6].getBoundingClientRect().top - pieces[7].getBoundingClientRect().top) < 2
+        : false,
+      lensOpacityBeforeHover: lens ? getComputedStyle(lens.querySelector('.reading-lens')).opacity : null,
+    };
+  });
+  console.log('home editorial cover', JSON.stringify(cover));
+  if (!cover.readingInHero || !cover.oldReadingGone) failures.push('home upgrade: reading card was not moved into the hero');
+  if (!cover.readingBox || cover.readingBox.top < 0 || cover.readingBox.bottom > 900) {
+    failures.push('home upgrade: reading cover is not inside the desktop first screen');
+  }
+  if (!cover.primaryBox || cover.primaryBox.bottom > 900) failures.push('home upgrade: primary entry is not inside the first screen');
+  if (cover.entryHints !== 0) failures.push('home upgrade: redundant entry hint sentences are still present');
+  if (cover.papers !== 2 || !cover.lens || !cover.thread || cover.seal !== '可复算') {
+    failures.push('home upgrade: paper layers, lens, reading thread or seal is missing');
+  }
+  if (!cover.titleFont.includes('Noto Serif SC') || !cover.numberFont.includes('Anton')) {
+    failures.push(`home upgrade: display fonts were not applied (${cover.titleFont} / ${cover.numberFont})`);
+  }
+  if (cover.readingText !== '32.7% 阅读率' || cover.readingDone !== 1) {
+    failures.push(`home upgrade: reading did not settle on 32.7% (${cover.readingText})`);
+  }
+  if (cover.claimRows !== 2 || !cover.zhouBaoTogether) {
+    failures.push('home upgrade: Chinese claim should break cleanly into two lines without splitting 周报');
+  }
+  if (cover.lensOpacityBeforeHover !== '0') failures.push('home upgrade: reading lens should be hidden until hover');
+
+  const glass = await page.evaluate(() => {
+    const alphaOf = (value) => {
+      const slash = value.match(/\/\s*([\d.]+)\)/);
+      if (slash) return Number(slash[1]);
+      const rgba = value.match(/,\s*([\d.]+)\)$/);
+      return rgba ? Number(rgba[1]) : 1;
+    };
+    const entries = Array.from(document.querySelectorAll('.home-entries .entry')).map((entry) => {
+      const style = getComputedStyle(entry);
+      return {
+        alpha: alphaOf(style.backgroundColor),
+        blur: style.backdropFilter,
+        radius: style.borderRadius,
+      };
+    });
+    const water = Array.from(document.querySelectorAll('.home-water')).map((layer) => {
+      const style = getComputedStyle(layer);
+      return {
+        animation: style.animationName,
+        duration: style.animationDuration,
+        delay: style.animationDelay,
+      };
+    });
+    const ambient = document
+      .getAnimations()
+      .filter((animation) => ['home-water-drift', 'reading-rail-flow', 'home-glass-sweep'].includes(animation.animationName));
+    const counts = {};
+    for (const animation of ambient) counts[animation.animationName] = (counts[animation.animationName] ?? 0) + 1;
+    return {
+      entries,
+      water,
+      counts,
+      playStates: Array.from(new Set(ambient.map((animation) => animation.playState))),
+      railRunner: Boolean(document.querySelector('.reading-rail-runner')),
+      sweepPseudo: getComputedStyle(document.querySelector('.reading'), '::after').animationName,
+    };
+  });
+  console.log('home water glass', JSON.stringify(glass));
+  if (glass.entries.length !== 3) failures.push('home glass: expected three entry surfaces');
+  for (const [index, entry] of glass.entries.entries()) {
+    if (!(entry.alpha > 0.3 && entry.alpha < 1) || !entry.blur.includes('blur(') || entry.radius !== '16px') {
+      failures.push(`home glass: entry ${index + 1} is not a translucent blurred 16px surface (${JSON.stringify(entry)})`);
+    }
+  }
+  if (
+    glass.water.length !== 3 ||
+    glass.water.some((layer) => layer.animation !== 'home-water-drift') ||
+    new Set(glass.water.map((layer) => layer.delay)).size !== 3 ||
+    !glass.railRunner ||
+    glass.counts['home-water-drift'] !== 3 ||
+    glass.counts['home-glass-sweep'] !== 4 ||
+    glass.counts['reading-rail-flow'] !== 1 ||
+    glass.sweepPseudo !== 'home-glass-sweep' ||
+    glass.playStates.some((state) => state !== 'running')
+  ) {
+    failures.push('home ambient: water-light drift, evidence-rail flow or edge sweeps are not running');
+  }
+
+  await page.locator('.reading-value-wrap').hover();
+  await page.waitForTimeout(260);
+  const lens = await page.evaluate(() => ({
+    opacity: getComputedStyle(document.querySelector('.reading-lens')).opacity,
+    tip: getComputedStyle(document.querySelector('.reading-tip')).opacity,
+    tipText: document.querySelector('.reading-tip')?.textContent?.trim() ?? '',
+  }));
+  console.log('home reading lens', JSON.stringify(lens));
+  if (Number(lens.opacity) < 0.9 || Number(lens.tip) < 0.9 || !lens.tipText.includes('阅读量 ÷ 曝光量')) {
+    failures.push('home upgrade: reading lens / formula tooltip did not appear on hover');
+  }
+
+  await page.locator('.home-secondary .entry').first().hover();
+  await page.waitForTimeout(300);
+  const entryHover = await page.evaluate(() => {
+    const button = document.querySelector('.home-secondary .entry');
+    const meta = button?.querySelector('.entry-meta');
+    const cue = button?.querySelector('.entry-cue');
+    return {
+      meta: meta ? getComputedStyle(meta).opacity : null,
+      cue: cue ? getComputedStyle(cue).opacity : null,
+      cueText: cue?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    };
+  });
+  console.log('home entry hover', JSON.stringify(entryHover));
+  if (entryHover.meta !== '0' || entryHover.cue !== '1' || !entryHover.cueText.includes('直接看成品报告')) {
+    failures.push('home upgrade: entry hover did not swap meta for its action label');
+  }
+
+  await page.locator('.entry--primary').click();
+  await page.waitForTimeout(80);
+  const gateOpen = await page.locator('.home-transition').count();
+  await page.waitForFunction(() => window.location.hash === '#/workbench', null, { timeout: 3000 });
+  console.log('home primary transition', JSON.stringify({ gateOpen, hash: '#/workbench' }));
+  if (gateOpen !== 1) failures.push('home upgrade: primary click did not show the authored transition');
+  await context.close();
+
+  const reducedContext = await newOfflinePage({ width: 1440, height: 900 });
+  await reducedContext.page.emulateMedia({ reducedMotion: 'reduce' });
+  await reducedContext.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await reducedContext.page.waitForTimeout(800);
+  const reducedCover = await reducedContext.page.evaluate(() => {
+    const reading = document.querySelector('.reading-cover');
+    const seal = document.querySelector('.reading-seal');
+    const lastPiece = document.querySelector('.home-claim .bit-blur__piece:nth-last-child(1)');
+    const underline = lastPiece ? getComputedStyle(lastPiece, '::after') : null;
+    return {
+      readingOpacity: reading ? getComputedStyle(reading).opacity : null,
+      readingAnimation: reading ? getComputedStyle(reading).animationName : null,
+      sealOpacity: seal ? getComputedStyle(seal).opacity : null,
+      sealAnimation: seal ? getComputedStyle(seal).animationName : null,
+      underlineTransform: underline?.transform ?? null,
+      waterAnimation: getComputedStyle(document.querySelector('.home-water')).animationName,
+      sweepAnimation: getComputedStyle(document.querySelector('.entry-shell'), '::after').animationName,
+      railAnimation: getComputedStyle(document.querySelector('.reading-rail-runner')).animationName,
+    };
+  });
+  console.log('home reduced cover', JSON.stringify(reducedCover));
+  if (reducedCover.readingOpacity !== '1' || reducedCover.readingAnimation !== 'none' ||
+      reducedCover.sealOpacity !== '1' || reducedCover.sealAnimation !== 'none') {
+    failures.push('home upgrade: reduced-motion reading cover is not immediately static');
+  }
+  if (reducedCover.underlineTransform !== 'matrix(1, 0, 0, 1, 0, 0)' && reducedCover.underlineTransform !== 'none') {
+    failures.push(`home upgrade: reduced-motion keyword underline is still animating (${reducedCover.underlineTransform})`);
+  }
+  if (
+    reducedCover.waterAnimation !== 'none' ||
+    reducedCover.sweepAnimation !== 'none' ||
+    reducedCover.railAnimation !== 'none'
+  ) {
+    failures.push('home ambient: reduced-motion water light, rail flow or edge sweep is still animating');
+  }
+  await reducedContext.context.close();
+
+  // Ambient loops pause in place when the main stage scrolls out of view, then
+  // resume when it returns. Interaction motion is not part of this selector.
+  const ambientContext = await newOfflinePage({ width: 1440, height: 600 });
+  await ambientContext.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await ambientContext.page.waitForTimeout(1700);
+  const ambientBefore = await ambientContext.page.evaluate(
+    () => document.querySelector('.home')?.getAttribute('data-ambient-paused') ?? null,
+  );
+  await ambientContext.page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '2000px';
+    document.body.append(spacer);
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await ambientContext.page.waitForFunction(
+    () => document.querySelector('.home')?.getAttribute('data-ambient-paused') === 'true',
+    null,
+    { timeout: 2500 },
+  );
+  const ambientPaused = await ambientContext.page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) =>
+        ['home-water-drift', 'reading-rail-flow', 'home-glass-sweep'].includes(animation.animationName),
+      )
+      .map((animation) => animation.playState),
+  );
+  await ambientContext.page.evaluate(() => window.scrollTo(0, 0));
+  await ambientContext.page.waitForFunction(
+    () => document.querySelector('.home')?.getAttribute('data-ambient-paused') === 'false',
+    null,
+    { timeout: 2500 },
+  );
+  const ambientResumed = await ambientContext.page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) =>
+        ['home-water-drift', 'reading-rail-flow', 'home-glass-sweep'].includes(animation.animationName),
+      )
+      .map((animation) => animation.playState),
+  );
+  console.log('home ambient pause', JSON.stringify({ ambientBefore, ambientPaused, ambientResumed }));
+  if (
+    ambientBefore !== 'false' ||
+    ambientPaused.some((state) => state !== 'paused') ||
+    ambientResumed.some((state) => state !== 'running')
+  ) {
+    failures.push('home ambient: loops did not pause offscreen and resume when visible');
+  }
+  await ambientContext.context.close();
+}
+
+// 16. The homepage evidence deck: five real finding cards, manual navigation,
+//     keyboard arrows, touch swipe, focus retention and a static reduced state.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(1900);
+  const deckState = () =>
+    page.evaluate(() => ({
+      value: document.querySelector('.reading-value')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      valueDone: Boolean(document.querySelector('.reading-value [data-countup-done="true"]')),
+      chart: document.querySelector('.reading-figure svg')?.getAttribute('class') ?? '',
+      activePage: document.querySelector('.reading-page.is-active')?.textContent?.trim() ?? '',
+      currentPages: document.querySelectorAll('.reading-page[aria-current="true"]').length,
+      arrowLabels: Array.from(document.querySelectorAll('.reading-arrow')).map(
+        (node) => node.getAttribute('aria-label') ?? '',
+      ),
+      live: document.querySelector('.reading-cover .sr-only[aria-live]')?.textContent?.trim() ?? '',
+      valueAria: document.querySelector('.reading-value-wrap')?.getAttribute('aria-label') ?? '',
+      peeks: Array.from(document.querySelectorAll('.reading-paper')).map((node) => ({
+        index: node.querySelector('.reading-peek__index')?.textContent?.trim() ?? '',
+        label: node.querySelector('.reading-peek__label')?.textContent?.trim() ?? '',
+        aria: node.getAttribute('aria-label') ?? '',
+        display: getComputedStyle(node).display,
+      })),
+      arrowTips: Array.from(document.querySelectorAll('.reading-arrow-tip')).map(
+        (node) => node.textContent?.trim() ?? '',
+      ),
+    }));
+  const waitDeckValue = (value) =>
+    page.waitForFunction(
+      (expected) =>
+        document.querySelector('.reading-value')?.textContent?.includes(expected) &&
+        Boolean(document.querySelector('.reading-value [data-countup-done="true"]')),
+      value,
+      { timeout: 3500 },
+    );
+
+  const pages = await page.locator('.reading-page').count();
+  console.log('home deck navigation', JSON.stringify({ pages }));
+  if (pages !== 5) failures.push(`home deck: expected five pages, found ${pages}`);
+
+  const expectedSlides = [
+    { value: '32.7%', chart: 'reading-chart--trend', page: '01', peek: '趋势' },
+    { value: '67%', chart: 'reading-chart--driver', page: '02', peek: '拆解变化' },
+    { value: '14.6%', chart: 'reading-chart--anomaly', page: '03', peek: '异常' },
+    { value: '31.2%', chart: 'reading-chart--structure', page: '04', peek: '结构' },
+    { value: '¥2.59', chart: 'reading-chart--efficiency', page: '05', peek: '效率' },
+  ];
+  for (let index = 0; index < expectedSlides.length; index += 1) {
+    const expected = expectedSlides[index];
+    await waitDeckValue(expected.value);
+    const state = await deckState();
+    console.log('home deck slide', JSON.stringify({ index: index + 1, ...state }));
+    if (!state.value.includes(expected.value) || !state.chart.includes(expected.chart)) {
+      failures.push(`home deck: slide ${index + 1} did not show ${expected.value} / ${expected.chart}`);
+    }
+    if (state.activePage !== expected.page || state.currentPages !== 1) {
+      failures.push(`home deck: slide ${index + 1} has the wrong active page indicator`);
+    }
+    if (state.arrowLabels.some((label) => !label.trim())) failures.push('home deck: arrow has no accessible label');
+    if (!state.live.includes(expected.page === '01' ? '第 1 张' : `第 ${index + 1} 张`) || !state.valueAria.includes(expected.chart.split('--')[1] === 'efficiency' ? '¥2.59' : expected.value)) {
+      failures.push(`home deck: slide ${index + 1} did not update its spoken slide state`);
+    }
+    const nextPeek = expectedSlides[(index + 1) % expectedSlides.length];
+    const laterPeek = expectedSlides[(index + 2) % expectedSlides.length];
+    const previousPeek = expectedSlides[(index - 1 + expectedSlides.length) % expectedSlides.length];
+    if (
+      state.peeks.length !== 2 ||
+      state.peeks.some((peek) => peek.display === 'none') ||
+      state.peeks[0].index !== nextPeek.page ||
+      state.peeks[0].label !== nextPeek.peek ||
+      state.peeks[1].index !== laterPeek.page ||
+      state.peeks[1].label !== laterPeek.peek ||
+      !state.peeks[0].aria.includes(`打开第 ${Number(nextPeek.page)} 页`) ||
+      !state.arrowTips[0]?.includes(previousPeek.peek) ||
+      !state.arrowTips[1]?.includes(nextPeek.peek)
+    ) {
+      failures.push(`home deck: slide ${index + 1} did not expose the two next-page tabs`);
+    }
+    if (index < expectedSlides.length - 1) {
+      await page.locator('.reading-arrow').last().click();
+    }
+  }
+
+  // Next from the last page wraps to the first; keyboard arrows work while an
+  // arrow button has focus; direct page numbers jump to a chosen slide.
+  await page.locator('.reading-arrow').last().click();
+  await waitDeckValue('32.7%');
+  await page.keyboard.press('ArrowRight');
+  await waitDeckValue('67%');
+  if ((await deckState()).activePage !== '02') failures.push('home deck: keyboard ArrowRight did not advance');
+  await page.keyboard.press('ArrowLeft');
+  await waitDeckValue('32.7%');
+  if ((await deckState()).activePage !== '01') failures.push('home deck: keyboard ArrowLeft did not return');
+  await page.locator('.reading-page').nth(4).click();
+  await waitDeckValue('¥2.59');
+  if ((await deckState()).activePage !== '05') failures.push('home deck: page number did not jump to slide 05');
+
+  // A touch swipe left advances to the next finding.
+  await page.locator('.reading-cover').dispatchEvent('pointerdown', {
+    pointerId: 7,
+    pointerType: 'touch',
+    clientX: 300,
+    clientY: 420,
+    bubbles: true,
+  });
+  await page.locator('.reading-cover').dispatchEvent('pointerup', {
+    pointerId: 7,
+    pointerType: 'touch',
+    clientX: 236,
+    clientY: 423,
+    bubbles: true,
+  });
+  await waitDeckValue('32.7%');
+  if ((await deckState()).activePage !== '01') failures.push('home deck: touch swipe did not advance to slide 01');
+
+  // Arrow keys while the reading itself is focused replace the keyed slide
+  // without dropping focus to <body>.
+  await page.locator('.reading-value-wrap').focus();
+  await page.keyboard.press('ArrowRight');
+  await waitDeckValue('67%');
+  const focusAfterSlide = await page.evaluate(
+    () => document.activeElement?.classList.contains('reading-value-wrap') ?? false,
+  );
+  console.log('home deck focus after slide', JSON.stringify({ focusAfterSlide }));
+  if (!focusAfterSlide) failures.push('home deck: keyboard navigation dropped focus from the reading');
+
+  // Clicking the visible strip of the next sheet opens that page.
+  const nextPeekBox = await page.locator('.reading-paper--next').boundingBox();
+  if (nextPeekBox) {
+    await page.mouse.click(
+      nextPeekBox.x + nextPeekBox.width - 20,
+      nextPeekBox.y + 64,
+    );
+  }
+  await waitDeckValue('14.6%');
+  if ((await deckState()).activePage !== '03') {
+    failures.push('home deck: clicking the exposed next-page tab did not open page 03');
+  }
+  await context.close();
+
+  // All five slides must also fit the narrow layout without sideways scroll.
+  const mobileDeck = await newOfflinePage({ width: 390, height: 844 });
+  await mobileDeck.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await mobileDeck.page.waitForTimeout(1900);
+  for (let index = 0; index < expectedSlides.length; index += 1) {
+    const expected = expectedSlides[index];
+    await mobileDeck.page.waitForFunction(
+      (value) => document.querySelector('.reading-value')?.textContent?.includes(value),
+      expected.value,
+      { timeout: 3500 },
+    );
+    const narrow = await mobileDeck.page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      activePage: document.querySelector('.reading-page.is-active')?.textContent?.trim() ?? '',
+      arrowsVisible: Array.from(document.querySelectorAll('.reading-arrow')).filter(
+        (node) => node.getClientRects().length > 0,
+      ).length,
+      chartVisible: Boolean(document.querySelector('.reading-figure svg')),
+      nextButton: document.querySelector('.reading-mobile-next')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      nextButtonVisible: document.querySelector('.reading-mobile-next')
+        ? getComputedStyle(document.querySelector('.reading-mobile-next')).display !== 'none'
+        : false,
+      peeksVisible: Array.from(document.querySelectorAll('.reading-paper')).filter(
+        (node) => node.getClientRects().length > 0,
+      ).length,
+    }));
+    if (
+      narrow.overflow > 1 ||
+      narrow.activePage !== expected.page ||
+      narrow.arrowsVisible !== 0 ||
+      !narrow.nextButtonVisible ||
+      !narrow.nextButton.includes('下一张') ||
+      narrow.peeksVisible !== 0 ||
+      !narrow.chartVisible
+    ) {
+      failures.push(`home deck mobile: slide ${index + 1} is not contained (${JSON.stringify(narrow)})`);
+    }
+    if (index < expectedSlides.length - 1) {
+      await mobileDeck.page.locator('.reading-mobile-next').click();
+      await mobileDeck.page.waitForTimeout(950);
+    }
+  }
+  console.log('home deck mobile', JSON.stringify({ slides: expectedSlides.length }));
+  await mobileDeck.context.close();
+
+  const reducedDeck = await newOfflinePage({ width: 1440, height: 900 });
+  await reducedDeck.page.emulateMedia({ reducedMotion: 'reduce' });
+  await reducedDeck.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await reducedDeck.page.waitForTimeout(700);
+  await reducedDeck.page.locator('.reading-arrow').last().click();
+  await reducedDeck.page.waitForTimeout(120);
+  const reducedDeckState = await reducedDeck.page.evaluate(() => ({
+    value: document.querySelector('.reading-value')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    slideAnimation: getComputedStyle(document.querySelector('.reading-slide')).animationName,
+    chartBarAnimation: getComputedStyle(document.querySelector('.reading-chart__bar')).animationName,
+  }));
+  console.log('home deck reduced', JSON.stringify(reducedDeckState));
+  if (
+    !reducedDeckState.value.includes('67%') ||
+    reducedDeckState.slideAnimation !== 'none' ||
+    reducedDeckState.chartBarAnimation !== 'none'
+  ) {
+    failures.push('home deck: reduced-motion slide change is not immediately static');
+  }
+  await reducedDeck.context.close();
 }
 
 console.log('external requests', external.length ? external : 'none');

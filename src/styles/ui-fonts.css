@@ -24,3 +24,13 @@
   font-display: swap;
   src: url('../assets/fonts/manrope-latin-600-normal.woff2') format('woff2');
 }
+
+/* Display numerals — Anton (SIL OFL 1.1, see anton-OFL.txt). Latin only:
+   Chinese display copy falls back to the local Noto Serif SC subset below. */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/anton-latin-400-normal.woff2') format('woff2');
+}

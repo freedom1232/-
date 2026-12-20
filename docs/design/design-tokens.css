@@ -140,12 +140,12 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* radius — near-square: control 2 / card 4 / shell 6 */
+  /* radius — soft editorial: chip 6 / control 16 / card 24 / shell 28 */
   --radius-none: 0px;
-  --radius-chip: 2px;
-  --radius-control: 2px;
-  --radius-card: 4px;
-  --radius-shell: 6px;
+  --radius-chip: 6px;
+  --radius-control: 16px;
+  --radius-card: 24px;
+  --radius-shell: 28px;
   --radius-pill: 9999px;
 
   /* border / motion */

@@ -167,10 +167,10 @@
 
   /* radius — near-square: control 2 / card 4 / shell 6 */
   --radius-none: 0px;
-  --radius-chip: 2px;
-  --radius-control: 2px;
-  --radius-card: 4px;
-  --radius-shell: 6px;
+  --radius-chip: 6px;
+  --radius-control: 16px;
+  --radius-card: 24px;
+  --radius-shell: 28px;
   --radius-pill: 9999px;
 
   /* border / motion */
@@ -355,7 +355,7 @@ h4 {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
 }
 
 /* Small sentence-case label — never tracked capitals. */
@@ -477,7 +477,7 @@ h4 {
   border-radius: var(--radius-pill);
   color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: 0;
 }
@@ -490,7 +490,7 @@ h4 {
   padding: 0 8px;
   border-radius: var(--radius-pill);
   color: inherit;
-  opacity: 0.62;
+  opacity: 0.82;
   transition: color var(--motion-duration-short) var(--motion-easing-standard),
     background var(--motion-duration-short) var(--motion-easing-standard),
     opacity var(--motion-duration-short) var(--motion-easing-standard);

@@ -2,24 +2,26 @@
 
 The app's Chinese copy is fixed for the design draft (user-uploaded content
 will fall back to system fonts). We collect every non-ASCII character that
-appears in the rendered source, ask Google Fonts for a variable-weight subset
-of Noto Sans SC and emit @font-face rules that point at local woff2 files. The
-production build inlines these assets. Only the sans family is shipped: the
-serif subset is no longer referenced by any stylesheet.
+appears in the source, subset the upstream Noto variable fonts to those
+characters, and emit @font-face rules that point at local woff2 files. The
+production build inlines these assets. Noto Sans SC is the body voice; Noto
+Serif SC is reserved for editorial display copy.
 
+Requirements: ``python -m pip install fonttools brotli``.
 Run this again whenever UI copy changes.
 """
 
 from __future__ import annotations
 
-import re
-import urllib.parse
 import urllib.request
 from pathlib import Path
+
+from fontTools import subset
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = ROOT / "src" / "assets" / "fonts"
 CSS_OUT = ROOT / "src" / "styles" / "cjk-fonts.css"
+CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "noto-fonts"
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -46,25 +48,34 @@ def collect_non_ascii() -> str:
     return "".join(sorted(chars))
 
 
-def fetch(family: str, weights: str, text: str) -> str:
-    url = (
-        "https://fonts.googleapis.com/css2?"
-        f"family={urllib.parse.quote(family, safe='')}:wght@{weights}"
-        f"&text={urllib.parse.quote(text, safe='')}&display=swap"
-    )
+def download(url: str, target: Path) -> None:
+    if target.exists() and target.stat().st_size > 1_000_000:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(
         url,
         headers={"User-Agent": UA, "Accept-Encoding": "identity"},
     )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return response.read().decode("utf-8")
+    with urllib.request.urlopen(request, timeout=180) as response:
+        data = response.read()
+    temp = target.with_suffix(target.suffix + ".part")
+    temp.write_bytes(data)
+    temp.replace(target)
 
 
-def extract_src(css: str) -> str:
-    match = re.search(r"src:\s*url\((https://[^)]+)\)\s*format\('woff2'\)", css)
-    if not match:
-        raise RuntimeError(f"Could not find woff2 URL in Google Fonts CSS:\n{css[:800]}")
-    return match.group(1)
+def make_subset(source: Path, text: str, target: Path) -> None:
+    options = subset.Options()
+    options.flavor = "woff2"
+    options.layout_features = ["*"]
+    options.name_IDs = ["*"]
+    font = subset.load_font(str(source), options)
+    try:
+        subsetter = subset.Subsetter(options=options)
+        subsetter.populate(text=text)
+        subsetter.subset(font)
+        subset.save_font(font, str(target), options)
+    finally:
+        font.close()
 
 
 def main() -> None:
@@ -72,23 +83,35 @@ def main() -> None:
     FONT_DIR.mkdir(parents=True, exist_ok=True)
     print(f"{len(text)} non-ASCII characters collected")
 
+    # Upstream variable fonts from the Google Fonts repository. They are large
+    # inputs only and stay out of the app bundle; the generated subsets are
+    # what ships in src/assets/fonts.
     families = [
-        ("Noto Sans SC", "100..900", "noto-sans-sc-subset.woff2", "Noto Sans SC", "100 900"),
+        (
+            "Noto Sans SC",
+            "noto-sans-sc-subset.woff2",
+            "Noto Sans SC",
+            "100 900",
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+            "NotoSansSC-VF.ttf",
+        ),
+        (
+            "Noto Serif SC",
+            "noto-serif-sc-subset.woff2",
+            "Noto Serif SC",
+            "200 900",
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+            "NotoSerifSC-VF.ttf",
+        ),
     ]
 
     rules: list[str] = []
-    for family, weight_range, filename, css_family, css_weight in families:
-        css = fetch(family, weight_range, text)
-        source = extract_src(css)
-        request = urllib.request.Request(
-            source,
-            headers={"User-Agent": UA, "Accept-Encoding": "identity"},
-        )
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = response.read()
+    for family, filename, css_family, css_weight, url, cache_name in families:
+        source = CACHE_DIR / cache_name
+        download(url, source)
         target = FONT_DIR / filename
-        target.write_bytes(data)
-        print(f"{family}: {len(data):,} bytes -> {target.relative_to(ROOT)}")
+        make_subset(source, text, target)
+        print(f"{family}: {target.stat().st_size:,} bytes -> {target.relative_to(ROOT)}")
         rules.append(
             "@font-face {\n"
             f"  font-family: '{css_family}';\n"
