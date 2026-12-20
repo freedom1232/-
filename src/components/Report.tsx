@@ -218,6 +218,42 @@ export default function Report({
       ),
       '',
     );
+    // What this file actually is: how many findings were kept, which window and
+    // which report format — the .md never carries charts, so the format is named.
+    lines.push(
+      t(
+        lang,
+        `_${selected.length} of ${analysis.insights.length} findings selected · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
+        `_已选 ${selected.length}/${analysis.insights.length} 条发现 · ${tx(analysis.window.reportNote, lang)} · ${tx(modeOption.label, lang)}_`,
+      ),
+      '',
+    );
+    if (presetSelection) {
+      lines.push(
+        t(
+          lang,
+          '> Sample selection: these findings were pre-ticked by the sample, not chosen by you.',
+          '> 示例预选：这些发现由示例预先勾选，不是你本人的选择。',
+        ),
+        '',
+      );
+    }
+    if (dirtyTitle || dirtyStandfirst) {
+      const editedParts =
+        dirtyTitle && dirtyStandfirst
+          ? t(lang, 'title and summary', '标题与导语')
+          : dirtyTitle
+            ? t(lang, 'title', '标题')
+            : t(lang, 'summary', '导语');
+      lines.push(
+        t(
+          lang,
+          `> Edited by you: ${editedParts}. The rest is generated from the table.`,
+          `> 已由你改写：${editedParts}。其余内容由数据表自动生成。`,
+        ),
+        '',
+      );
+    }
     for (const insight of selected) {
       lines.push(
         `## ${insight.index} · ${tx(insight.typeLabel, lang)} — ${tx(insight.title, lang)}`,
@@ -245,6 +281,10 @@ export default function Report({
     selected.forEach((insight, index) => {
       lines.push(`${index + 1}. ${tx(insight.action, lang)}`);
     });
+    // Same order as the printed page: next steps, closing, then the method note.
+    if (showClosing) {
+      lines.push('', `> ${tx(reportCopy.closing, lang)}`);
+    }
     if (showMethod) {
       lines.push('', t(lang, '## Method', '## 方法'), '', tx(reportCopy.method, lang), '');
     }

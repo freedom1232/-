@@ -480,6 +480,14 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (report.figures !== 5) failures.push('working brief should keep all five charts');
   if (report.closings !== 1) failures.push('working brief should keep its closing');
   if (report.method) failures.push('working brief should not render the method note');
+  const briefDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出 .md' }).click();
+  const briefMd = fs.readFileSync(await (await briefDownload).path(), 'utf8');
+  if (!briefMd.includes('工作简报') || !briefMd.includes('四周复盘')) {
+    failures.push('exported brief markdown did not name its window and format');
+  }
+  if (briefMd.includes('## 方法')) failures.push('exported brief markdown should not carry the method section');
+  if (!briefMd.includes('> ')) failures.push('exported brief markdown lost its closing paragraph');
   await context.close();
 }
 
@@ -1419,6 +1427,82 @@ for (const [label, width, height] of [
     if (height < 44) failures.push(`narrow hit target: ${name} is only ${height}px tall`);
   }
   await narrow.context.close();
+}
+
+// 11. The exported .md names its own provenance: counts, format, preset and manual edits.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  const readExport = async () => {
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: '导出 .md' }).click();
+    const download = await downloadPromise;
+    const filePath = await download.path();
+    return filePath ? fs.readFileSync(filePath, 'utf8') : '';
+  };
+
+  await page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await page.waitForTimeout(600);
+  const pageCopy = await page.evaluate(() => ({
+    closing: document.querySelector('.paper-closing')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    method: document.querySelector('.paper-footer p')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+  }));
+  const presetMd = await readExport();
+  console.log('export preset', JSON.stringify(presetMd.split('\n').slice(0, 12).join(' | ')));
+  if (!presetMd.includes('已选 5/5 条发现')) failures.push('exported markdown is missing the selected/total count');
+  if (!presetMd.includes('四周复盘') || !presetMd.includes('完整报告')) {
+    failures.push('exported markdown did not name its window and report format');
+  }
+  if (!presetMd.includes('示例预选')) failures.push('exported preset markdown did not flag the sample pre-selection');
+  if (presetMd.includes('已由你改写')) failures.push('un-edited export claims a manual edit');
+  if (!presetMd.includes('## 方法')) failures.push('exported full report is missing its method section');
+  if (!pageCopy.closing || !presetMd.includes(pageCopy.closing)) {
+    failures.push('exported full report is missing its closing paragraph');
+  }
+  if (!pageCopy.method || !presetMd.includes(pageCopy.method)) {
+    failures.push('exported full report method text does not match the page');
+  }
+
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  const titleInput = page.locator('.paper-title-input');
+  await titleInput.fill('我把标题改成了这一句');
+  await titleInput.blur();
+  const editedMd = await readExport();
+  console.log('export edited', JSON.stringify(editedMd.split('\n').slice(0, 12).join(' | ')));
+  if (!editedMd.includes('我把标题改成了这一句')) failures.push('exported markdown did not use the edited title');
+  if (!editedMd.includes('已由你改写') || !editedMd.includes('标题')) {
+    failures.push('exported markdown did not flag the hand-edited title');
+  }
+  if (!editedMd.includes('示例预选')) failures.push('edited export dropped its preset note');
+  await context.close();
+}
+
+// 11b. The decision memo export keeps the same provenance line but drops method and closing.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/configure`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.locator('.cf-step-tab').nth(3).click();
+  await page.waitForTimeout(350);
+  await page.locator('.cf-option', { hasText: '决策备忘' }).click();
+  await page.getByRole('button', { name: '重新分析', exact: true }).click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    window.location.hash = '#/report';
+  });
+  await page.waitForSelector('.report-stage');
+  await page.waitForTimeout(500);
+  const closings = await page.locator('.paper-closing').count();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '导出 .md' }).click();
+  const memoMd = fs.readFileSync(await (await downloadPromise).path(), 'utf8');
+  console.log('export memo', JSON.stringify(memoMd.split('\n').slice(0, 12).join(' | ')));
+  if (!memoMd.includes('决策备忘')) failures.push('exported memo markdown did not name its format');
+  if (memoMd.includes('## 方法')) failures.push('exported memo markdown should not carry the method section');
+  if (memoMd.includes('已由你改写')) failures.push('memo export claimed a manual edit that never happened');
+  if (closings !== 0) failures.push('decision memo page should not render a closing');
+  if (memoMd.includes('\n> ')) failures.push('exported memo markdown should not carry a closing paragraph');
+  await context.close();
 }
 
 console.log('external requests', external.length ? external : 'none');
