@@ -29,7 +29,7 @@
 - **macOS 浅色水玻璃**：暖白画布 + 环境色场（青柠 / 暖沙 / 森林绿径向色晕、28px 点阵、三枚缓慢漂移的色球）；玻璃面板用 `backdrop-filter` + 1px 折光细边；关键读数落在深态黑锚点上，只有顶部 1px 微光边，不发光。
 - **20% 色场**：青柠 `#E0F48A` 只给主操作与高亮，森林绿 `#335952` 给正向、暗红给负向。
 - **Token 化**：颜色 / 字体 / 间距 / 动效全部来自 `:root` 变量，单一事实源 `docs/design/design-tokens.json` 与 `.css`；组件不写死色值。
-- **动效**：开场路径、多层视差、滚动柔焦、吸顶磨砂导航、粒子思考球（Three.js 动态导入 + CSS 回退）；`prefers-reduced-motion` 全部降级。
+- **动效**：React Bits B 档 9 组件源码移植（`src/components/bits/`：BlurText、ScrollReveal、CountUp、SpotlightCard、Magnet、GlassSurface、AnimatedList、SplitText、RotatingText）；另有开场路径、多层视差、吸顶磨砂导航、粒子思考球（Three.js 动态导入 + CSS 回退）；`prefers-reduced-motion` 与打印全部降级为静态最终态。
 - **字体本地化**：Manrope（界面）、Atkinson Hyperlegible Mono（读数与元信息）、Noto Sans SC 子集，全部随包离线可用。
 - **图标**：Phosphor Icons 一套，全站无 emoji 图标。
 
@@ -40,9 +40,10 @@
 - 规则模式：无 Key、离线或模型调用失败时用确定性意图路由回答（同问题同答案）；中英双语示例问题
 - 模型模式（可选）：OpenAI 兼容 `/chat/completions` + function calling；预设智谱 GLM-4-Flash、Google Gemini、Groq、OpenRouter、Ollama（本地）与自定义；Base URL 与模型可编辑；最多 4 轮工具调用、25s 超时；任何失败自动回落规则模式并标注原因
 - 只读边界：不写数据、不改采纳、不改报告、不触发保存；会话只在内存，刷新即清
-- 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,260.6 kB（gzip 946.3 kB）
+- 界面：React Bits B 档 9 组件源码移植（首页主/副标题模糊与滚动入场、读数与 KPI 计数、入口卡光斑与磁吸、读数卡玻璃折射、工作台列表入场、报告标题拆分入场、助手空态轮播引导句），颜色/圆角/阴影全部 Token 化；无 emoji、无紫粉渐变；reduce-motion 与打印下保持静态完整文本
+- 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,295.6 kB（gzip 958.6 kB，其中 React Bits 移植约 +33 kB）
 
-完整决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)。
+Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)。
 
 ## v0.2.0 打磨版做了什么
 
@@ -71,9 +72,9 @@ pnpm preview
 
 ```bash
 ./node_modules/.bin/tsc --noEmit
-node scripts/qa.mjs               # 离线基线、配置流程、上传与导入问题、存储、焦点触达、导出、灵敏度联动、打印、响应式、助手抽屉
+node scripts/qa.mjs               # 离线基线、配置流程、上传与导入问题、存储、焦点触达、导出、灵敏度联动、打印、响应式、助手抽屉、React Bits 组件（含 reduced-motion）
 node scripts/qa-p0.mjs            # 首页入口、示例核对、工作台与报告状态
-node scripts/shoot-redesign.mjs   # 六页 + 抽屉截图 → shots/redesign/
+node scripts/shoot-redesign.mjs   # 六页 + 抽屉 + 首页 bits（10-home-bits.png）截图 → shots/redesign/
 ```
 
 `qa.mjs` 全程断言 console error 为 0、外部请求为 0（单文件离线可用）。
@@ -83,19 +84,21 @@ node scripts/shoot-redesign.mjs   # 六页 + 抽屉截图 → shots/redesign/
 ```
 src/
   components/   页面与功能组件（Home / Configurator / Workbench / Report / Guide / CaseStudy …）
+    bits/       React Bits B 档 9 组件源码移植（.tsx + .css，MIT + Commons Clause，可整体删除回退）
   lib/          确定性分析引擎（analysis.ts）、只读工具层（tools.ts）、规则问答（rule-agent.ts）、模型接入（agent.ts）、数据集解析（dataset.ts）、请求模型（configurator.ts）、持久化、i18n
   styles/       Token 与各页面样式（global.css 为 :root 入口，agent.css 为助手抽屉）
   assets/       本地字体与指南图片
 docs/
   design/       design-tokens.{json,css}、aqua-glass-design.md、page-prompts.md
-  decisions/    ADR-001 架构、ADR-002 异常门槛、ADR-003 Agent 工具层、OPEN-DECISIONS
+  decisions/    ADR-001 架构、ADR-002 异常门槛、ADR-003 Agent 工具层、ADR-004 React Bits 组件、OPEN-DECISIONS
 scripts/        qa / qa-p0 / 截图 / 字体与指南图生成脚本
 data/           合成样本 CSV 与样例分析
 ```
 
 ## 素材与依赖
 
-- Three.js（粒子球）、GSAP + ScrollTrigger（滚动动效）、React 19 + Vite + TypeScript、Phosphor Icons
+- Three.js（粒子球）、GSAP + SplitText + ScrollTrigger（滚动与拆字动效）、React 19 + Vite + TypeScript、Phosphor Icons
+- React Bits 组件（DavidHDev/react-bits，MIT + Commons Clause）：9 个组件为源码移植到 `src/components/bits/`，**未新增 npm 依赖**
 - 模型接入为原生 `fetch` 直连 OpenAI 兼容端点，无新增 npm 依赖；无 Key 时全部功能离线可用
 - 字体：Manrope、Atkinson Hyperlegible Mono、Noto Sans SC 子集（均本地打包）
 - 指南截图来自本项目自身界面；项目不包含个人信息与账号系统

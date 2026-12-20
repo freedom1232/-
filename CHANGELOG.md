@@ -5,7 +5,7 @@
 
 ## [0.3.0] — Agent 版 · 页面内工具层（2026-12-20）
 
-主题：在页面内加一层只读的分析工具与助手抽屉。默认流程（不配置 Key）仍完全离线、确定性、零外部请求。
+主题：在页面内加一层只读的分析工具与助手抽屉，并把界面动效换成 React Bits B 档 9 个组件（源码移植、Token 化）。默认流程（不配置 Key）仍完全离线、确定性、零外部请求。
 
 ### 新增
 
@@ -22,16 +22,35 @@
 - 会话只在内存，刷新即清；发给模型的历史只带最近 6 条文本
 - 浏览器直连受服务商 CORS 约束；默认流程零外部请求
 
+### 界面：React Bits B 档组件
+
+9 个组件全部落地，源码移植到 `src/components/bits/`（MIT + Commons Clause，文件头保留署名），**未新增 npm 依赖**（去 `motion/react` → CSS keyframes / rAF / IntersectionObserver；去 `@gsap/react` → `useLayoutEffect` + `gsap.context()`；去 `@hugeicons/*`）。
+
+- **BlurText** → 首页主标题 `h1.home-claim`（按字符/词模糊入场，view 触发；根 `aria-label` 整句）
+- **ScrollReveal** → 首页副标题 `p.home-claim-support`（gsap + ScrollTrigger，按词上升，去掉父级二次淡入）
+- **CountUp** → 首页读数 `32.7%` 与工作台 4 个 KPI（rAF + easeOut，≤1.1s，结束态文本与原格式化结果一致）
+- **SpotlightCard** → 首页三个入口卡（Token 化光斑，intensity ≤0.12 / borderGlow ≤0.3，光层不吃指针）
+- **Magnet** → 首页主入口外包（位移 ≤8px，不拦截点击与键盘焦点）
+- **GlassSurface** → 首页读数卡（仅 SVG 折射引擎简化移植；reduce-motion 回落普通 `.glass`）
+- **AnimatedList** → 工作台洞察列表（用其入场引擎包住现有 `InsightEntry`，保留 audit 展开与采纳按钮）
+- **SplitText** → 报告封面标题（gsap SplitText + ScrollTrigger，按 `draftTitle` 重建，编辑时销毁/完成时重建）
+- **RotatingText** → 助手抽屉空态「可以问我」轮播引导句（2.8s，hover/focus 暂停，4 个示例 chips 保留）
+- 降级：`prefers-reduced-motion` 下全部 bits 静态最终态（文本完整、无位移/模糊）；`@media print` 下报告标题与页面 bits 还原 `transform / filter / opacity`
+- 配色：颜色 / 圆角 / 阴影全部走 `:root` Token 与 `color-mix()`，组件文件无 hex / rgba；无 emoji 图标、无紫粉渐变
+- QA：`qa.mjs` 新增第 14 段（九组件挂载、文本完整、计数结束、spotlight/magnet、audit 与 adopt 仍可用、SplitText 重建、RotatingText 轮播、chips 4）与第 14b 段（reduced-motion 静态）；第 6 段读取 KPI 前等待计数结束；第 8 段打印补标题完整断言；`shoot-redesign.mjs` 新增 `10-home-bits.png`
+
 ### 工程
 
 - 新增 `src/lib/tools.ts`、`src/lib/rule-agent.ts`、`src/lib/agent.ts`、`src/components/AgentDrawer.tsx`、`src/styles/agent.css`
 - `analysis.ts` 仅导出 `MetricKey` / `Dimension` 并新增 `buildBreakdown`（复用现有 `groupTotals`，不改算法、不改现有输出）
 - 抽屉 `role=dialog aria-modal`、打开焦点入内、Esc / 遮罩关闭、焦点归还触发按钮、背景 `.app-shell` `inert`；`prefers-reduced-motion` 关闭滑入与淡入；≤60rem 全宽
 - `qa.mjs` 新增第 13 段（抽屉语义、规则问答与依据展开、设置保存/清除、报告页入口、遮罩关闭）；`shoot-redesign.mjs` 新增 `08-agent-drawer.png`、`09-agent-settings.png`；无新增 npm 依赖
+- 新增 `src/components/bits/`（9 组件 + `env.ts` / `split.ts` / `gsap.ts`）；包体 `dist/index.html` 2,260.61 kB → 2,295.65 kB（gzip 946.35 kB → 958.59 kB），无新增依赖；决策见 ADR-004
 
 ### 未做（留 0.3.1）
 
 - MCP stdio server、流式输出、长期记忆、自动改写报告、后端代理
+- React Bits 原版的 webgl GlassSurface、滚动容器版 AnimatedList、motion 弹簧/roll 未移植（按设计裁剪）
 
 ## [0.2.0] — 打磨版（2026-12-20）
 
