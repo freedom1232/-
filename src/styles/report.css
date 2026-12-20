@@ -692,6 +692,68 @@
     border: 0 !important;
     border-radius: 0 !important;
     background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  /* The dark anchor loses its fill on paper. Without this, browsers that skip
+     background graphics print light ink on white — the key readings vanish. */
+  .ambient,
+  .anchor-dark::before {
+    display: none !important;
+  }
+
+  .anchor-dark.anchor-dark {
+    padding: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--color-text-primary) !important;
+    border-bottom: 1px solid var(--color-text-primary) !important;
+    border-radius: 0 !important;
+    background: none !important;
+    color: var(--color-text-primary) !important;
+    box-shadow: none !important;
+  }
+
+  .anchor-dark.anchor-dark .micro,
+  .anchor-dark.anchor-dark .kpi-label,
+  .anchor-dark.anchor-dark dt,
+  .anchor-dark.anchor-dark .kpi-delta--neutral,
+  .anchor-dark.anchor-dark .kpi-delta--flat {
+    color: var(--color-text-secondary) !important;
+  }
+
+  .anchor-dark.anchor-dark .kpi-value,
+  .anchor-dark.anchor-dark dd {
+    color: var(--color-text-primary) !important;
+  }
+
+  .anchor-dark.anchor-dark .kpi-delta--good,
+  .anchor-dark.anchor-dark .fact-delta:not(.is-bad) {
+    color: var(--color-semantic-ok) !important;
+  }
+
+  .anchor-dark.anchor-dark .kpi-delta--bad,
+  .anchor-dark.anchor-dark .fact-delta.is-bad {
+    color: var(--color-semantic-bad) !important;
+  }
+
+  .anchor-dark.anchor-dark .kpi,
+  .anchor-dark.anchor-dark > div {
+    border-left-color: var(--color-border-default) !important;
+  }
+
+  .paper-facts {
+    border-top-color: var(--color-text-primary) !important;
+    border-bottom-color: var(--color-text-primary) !important;
+  }
+
+  .fact-delta {
+    color: var(--color-semantic-ok) !important;
+  }
+
+  .fact-delta.is-bad {
+    color: var(--color-semantic-bad) !important;
   }
 
   .paper-finding,

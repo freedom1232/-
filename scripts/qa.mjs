@@ -1035,6 +1035,72 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 8. Print styles: the dark anchor must not print light ink on white paper, and
+//    the ambient canvas must stay out of the printout.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(500);
+  await page.locator('.entry').nth(1).click();
+  await page.waitForSelector('.report-paper', { timeout: 8000 });
+  await page.waitForTimeout(400);
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(150);
+  const printStyles = await page.evaluate(() => {
+    const style = (selector) => {
+      const node = document.querySelector(selector);
+      if (!node) return null;
+      const computed = getComputedStyle(node);
+      return { background: computed.backgroundColor, color: computed.color, display: computed.display };
+    };
+    const facts = document.querySelector('.paper-facts');
+    return {
+      facts: style('.paper-facts'),
+      dd: style('.paper-facts dd'),
+      dt: style('.paper-facts dt'),
+      delta: style('.paper-facts .fact-delta'),
+      deltaBad: style('.paper-facts .fact-delta.is-bad'),
+      factsBefore: facts ? getComputedStyle(facts, '::before').display : null,
+      ambient: style('.ambient'),
+      topbar: style('.report-topbar'),
+      toolbar: style('.report-toolbar'),
+      paperBg: style('.report-paper'),
+    };
+  });
+  console.log('print styles', JSON.stringify(printStyles));
+  if (!printStyles.facts) {
+    failures.push('print styles: paper facts strip is missing');
+  } else {
+    if (printStyles.facts.background !== 'rgba(0, 0, 0, 0)') {
+      failures.push(`print styles: facts strip still has a dark fill (${printStyles.facts.background})`);
+    }
+    if (printStyles.dd?.color !== 'rgb(23, 23, 23)' || printStyles.dt?.color !== 'rgb(74, 74, 74)') {
+      failures.push(`print styles: facts text is still light (dd ${printStyles.dd?.color}, dt ${printStyles.dt?.color})`);
+    }
+    if (printStyles.delta?.color === 'rgb(134, 192, 171)' || printStyles.delta?.color?.startsWith('rgba(246')) {
+      failures.push(`print styles: positive delta still uses the light anchor green (${printStyles.delta?.color})`);
+    }
+    if (printStyles.deltaBad?.color === 'rgb(224, 105, 91)') {
+      failures.push('print styles: negative delta still uses the light anchor red');
+    }
+    if (printStyles.factsBefore !== 'none') {
+      failures.push(`print styles: facts highlight line is still printed (${printStyles.factsBefore})`);
+    }
+  }
+  if (printStyles.ambient?.display !== 'none') failures.push('print styles: ambient canvas is still printed');
+  if (printStyles.topbar?.display !== 'none') failures.push('print styles: report top bar is still printed');
+  if (printStyles.toolbar?.display !== 'none') failures.push('print styles: report toolbar is still printed');
+  if (printStyles.paperBg?.background !== 'rgb(255, 255, 255)') {
+    failures.push(`print styles: paper background is not white (${printStyles.paperBg?.background})`);
+  }
+  try {
+    await page.pdf({ path: path.join(outDir, 'print-report.pdf'), format: 'A4', printBackground: false });
+  } catch {
+    // PDF export is best-effort; the computed-style assertions above are the gate.
+  }
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');
