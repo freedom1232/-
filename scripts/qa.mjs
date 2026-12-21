@@ -2111,6 +2111,19 @@ for (const [label, width, height] of [
   if (focusedSuggest.cards !== 1 || !focusedSuggest.titles[0]?.includes('成本') || !focusedSuggest.intro.includes('按你的要求')) {
     failures.push('assistant suggestions: the “只看成本” follow-up did not narrow the cards');
   }
+  await page.locator('[data-agent-tab="review"]').click();
+  await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(100);
+  const restoredSuggest = await page.evaluate(() => ({
+    cards: document.querySelectorAll('[data-agent-task="suggest"] [data-agent-card]').length,
+    user: document.querySelector('[data-agent-role="user"]')?.textContent?.trim() ?? '',
+    active: document.querySelector('[data-agent-tab][aria-selected="true"]')?.getAttribute('data-agent-tab') ?? null,
+  }));
+  if (restoredSuggest.cards !== 1 || restoredSuggest.user !== '只看成本' || restoredSuggest.active !== 'suggest') {
+    failures.push('assistant modes: switching away and back did not restore the filtered suggestion thread');
+  }
 
   await page.locator('[data-agent-tab="review"]').click();
   await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });

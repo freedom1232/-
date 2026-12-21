@@ -57,6 +57,28 @@ type AgentDrawerProps = {
 
 const AGENT_MODES: AgentMode[] = ['ask', 'suggest', 'report', 'review', 'plan'];
 
+type AgentThread = {
+  messages: ChatEntry[];
+  proposalStates: Record<string, ProposalState>;
+  applyNote: string;
+  /** Data/report snapshot the result was computed from. Empty for ask chat. */
+  sourceKey: string;
+};
+
+function emptyThread(): AgentThread {
+  return { messages: [], proposalStates: {}, applyNote: '', sourceKey: '' };
+}
+
+function emptyThreads(): Record<AgentMode, AgentThread> {
+  return {
+    ask: emptyThread(),
+    suggest: emptyThread(),
+    report: emptyThread(),
+    review: emptyThread(),
+    plan: emptyThread(),
+  };
+}
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -100,21 +122,46 @@ export default function AgentDrawer({
   reportCopy,
 }: AgentDrawerProps) {
   const [agentMode, setAgentMode] = useState<AgentMode>('ask');
-  const [messages, setMessages] = useState<ChatEntry[]>([]);
+  const [threads, setThreads] = useState<Record<AgentMode, AgentThread>>(emptyThreads);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<AgentSettings>(() => loadAgentSettings());
   const [draft, setDraft] = useState<AgentSettings>(settings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedNote, setSavedNote] = useState('');
-  const [proposalStates, setProposalStates] = useState<Record<string, ProposalState>>({});
-  const [applyNote, setApplyNote] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const idRef = useRef(0);
+
+  const { messages, proposalStates, applyNote } = threads[agentMode];
+
+  const patchThread = (
+    mode: AgentMode,
+    patch: Partial<AgentThread> | ((thread: AgentThread) => Partial<AgentThread>),
+  ) => {
+    setThreads((previous) => {
+      const current = previous[mode];
+      return {
+        ...previous,
+        [mode]: { ...current, ...(typeof patch === 'function' ? patch(current) : patch) },
+      };
+    });
+  };
+
+  const updateThreadMessages = (
+    mode: AgentMode,
+    updater: ChatEntry[] | ((previous: ChatEntry[]) => ChatEntry[]),
+  ) => {
+    setThreads((previous) => {
+      const current = previous[mode];
+      const nextMessages =
+        typeof updater === 'function' ? updater(current.messages) : updater;
+      return { ...previous, [mode]: { ...current, messages: nextMessages } };
+    });
+  };
 
   const provider = agentProviders.find((item) => item.id === settings.provider) ?? agentProviders[0];
   const modelReady = !provider.keyRequired || settings.apiKey.trim() !== '';
@@ -187,7 +234,7 @@ export default function AgentDrawer({
       }
     }
     idRef.current += 1;
-    setMessages((previous) => [
+    updateThreadMessages('ask', (previous) => [
       ...previous,
       { id: idRef.current, role: 'user' as const, text: question },
     ]);
@@ -197,8 +244,9 @@ export default function AgentDrawer({
     controllerRef.current = controller;
     try {
       const answer = await askAgent(question, ctx, settings, history, controller.signal);
+      if (controller.signal.aborted) return;
       idRef.current += 1;
-      setMessages((previous) => [
+      updateThreadMessages('ask', (previous) => [
         ...previous,
         { id: idRef.current, role: 'assistant' as const, answer },
       ]);
@@ -234,26 +282,52 @@ export default function AgentDrawer({
     };
   };
 
+  const taskSignature = (state: AgentTaskState) =>
+    JSON.stringify({
+      lang,
+      selected: state.selected.map((insight) => insight.id),
+      all: state.all.map((insight) => [
+        insight.id,
+        tx(insight.title, lang),
+        tx(insight.summary, lang),
+        tx(insight.caveat, lang),
+        tx(insight.action, lang),
+        ...insight.evidence.flatMap((item) => [tx(item.label, lang), tx(item.value, lang)]),
+      ]),
+      report: [
+        state.reportTitle,
+        state.reportStandfirst,
+        state.reportAutoTitle,
+        state.reportAutoStandfirst,
+        state.reportEditable,
+      ],
+    });
+
+  const currentTaskSignature = () => taskSignature(buildTaskState());
+
   const runTask = async (taskMode: TaskMode, instruction = '') => {
     const controller = new AbortController();
     controllerRef.current?.abort();
     controllerRef.current = controller;
-    setProposalStates({});
-    setApplyNote('');
     setBusy(true);
     const trimmed = instruction.trim();
-    setMessages(
-      trimmed
-        ? (() => {
-            idRef.current += 1;
-            return [{ id: idRef.current, role: 'user' as const, text: trimmed }];
-          })()
-        : [],
-    );
+    const taskState = buildTaskState();
+    const sourceKey = taskSignature(taskState);
+    let userMessage: ChatEntry | null = null;
+    if (trimmed) {
+      idRef.current += 1;
+      userMessage = { id: idRef.current, role: 'user', text: trimmed };
+    }
+    patchThread(taskMode, {
+      messages: userMessage ? [userMessage] : [],
+      proposalStates: {},
+      applyNote: '',
+      sourceKey,
+    });
     try {
       const result = await runAgentTask(
         taskMode,
-        buildTaskState(),
+        taskState,
         settings,
         trimmed,
         controller.signal,
@@ -261,14 +335,14 @@ export default function AgentDrawer({
       if (controller.signal.aborted) return;
       idRef.current += 1;
       const taskId = idRef.current;
-      setMessages((previous) => [
+      updateThreadMessages(taskMode, (previous) => [
         ...previous,
         { id: taskId, role: 'task' as const, result },
       ]);
     } catch (error) {
       if (error instanceof AgentError && error.code === 'aborted') return;
       idRef.current += 1;
-      setMessages((previous) => [
+      updateThreadMessages(taskMode, (previous) => [
         ...previous,
         {
           id: idRef.current,
@@ -294,17 +368,54 @@ export default function AgentDrawer({
     }
   };
 
+  // Reopening the drawer is also a new look at the live report: keep a cached
+  // sheet only while the data and report wording it was computed from match.
+  // If there is no sheet (for example after arriving on the report page from
+  // the workbench guidance), start the task now.
+  useEffect(() => {
+    if (!open || busy || agentMode === 'ask') return;
+    if (agentMode === 'report' && route !== 'report') return;
+    const thread = threads[agentMode];
+    if (thread.messages.length === 0) {
+      void runTask(agentMode, '');
+      return;
+    }
+    if (thread.sourceKey !== currentTaskSignature()) {
+      patchThread(agentMode, emptyThread());
+      void runTask(agentMode, '');
+    }
+    // Only re-validate when the drawer opens; mode switches and applies handle
+    // their own invalidation paths above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const switchMode = (nextMode: AgentMode) => {
     if (nextMode === agentMode) return;
+    const wasBusy = busy;
     controllerRef.current?.abort();
-    setAgentMode(nextMode);
-    setMessages([]);
-    setInput('');
-    setApplyNote('');
-    setProposalStates({});
     setBusy(false);
+    if (wasBusy) {
+      if (agentMode === 'ask') {
+        // Drop an unanswered question when the user leaves mid-request.
+        updateThreadMessages('ask', (previous) => {
+          const last = previous[previous.length - 1];
+          return last?.role === 'user' ? previous.slice(0, -1) : previous;
+        });
+      } else {
+        patchThread(agentMode, emptyThread());
+      }
+    }
+    setAgentMode(nextMode);
+    setInput('');
+    setSettingsOpen(false);
+    if (nextMode === 'ask') return;
     if (nextMode === 'report' && route !== 'report') return;
-    if (nextMode !== 'ask') void runTask(nextMode, '');
+    const cached = threads[nextMode];
+    const fresh = cached.messages.length > 0 && cached.sourceKey === currentTaskSignature();
+    if (!fresh) {
+      patchThread(nextMode, emptyThread());
+      void runTask(nextMode, '');
+    }
   };
 
   const applyReportPatch = (patch: ReportPatch) => {
@@ -329,25 +440,29 @@ export default function AgentDrawer({
       (proposal.patch.title !== undefined || proposal.patch.standfirst !== undefined) &&
       !getReportBridge()
     ) {
-      setApplyNote(
-        t(
+      patchThread(agentMode, {
+        applyNote: t(
           lang,
           'Open the report page to apply title or standfirst edits.',
           '请到报告页应用标题或导语修改。',
         ),
-      );
+      });
       return;
     }
     applyReportPatch(proposal.patch);
-    setProposalStates((previous) => ({ ...previous, [proposal.id]: 'applied' }));
-    setApplyNote(t(lang, 'Applied. You can undo it here.', '已应用，可在这里撤销。'));
+    patchThread(agentMode, (thread) => ({
+      proposalStates: { ...thread.proposalStates, [proposal.id]: 'applied' },
+      applyNote: t(lang, 'Applied. You can undo it here.', '已应用，可在这里撤销。'),
+    }));
     window.requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
   };
 
   const undoProposal = (proposal: ReportProposal) => {
     applyReportPatch(proposal.undoPatch);
-    setProposalStates((previous) => ({ ...previous, [proposal.id]: 'undone' }));
-    setApplyNote(t(lang, 'Undone.', '已撤销。'));
+    patchThread(agentMode, (thread) => ({
+      proposalStates: { ...thread.proposalStates, [proposal.id]: 'undone' },
+      applyNote: t(lang, 'Undone.', '已撤销。'),
+    }));
     window.requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
   };
 
@@ -355,9 +470,7 @@ export default function AgentDrawer({
     if (busy) return;
     controllerRef.current?.abort();
     setAgentMode('ask');
-    setMessages([]);
-    setProposalStates({});
-    setApplyNote('');
+    patchThread('ask', emptyThread());
     setSettingsOpen(false);
     setInput('');
     void send(question, []);
