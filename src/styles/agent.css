@@ -510,6 +510,49 @@
   min-width: 0;
 }
 
+.agent-task-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-bottom: calc(var(--space-2) * -1);
+}
+
+.agent-task-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-hit-target);
+  padding: 0 10px;
+  border: var(--border-hair) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-short) var(--motion-easing-standard),
+    border-color var(--motion-duration-short) var(--motion-easing-standard),
+    color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.agent-task-tool:hover {
+  border-color: var(--color-border-default);
+  background: var(--color-surface-raised);
+  color: var(--color-fg-primary);
+}
+
+.agent-task-tool[data-copy-state='copied'] {
+  color: var(--color-accent-ink);
+}
+
+.agent-task-tool[data-copy-state='error'] {
+  color: var(--color-semantic-bad);
+}
+
 .agent-task .agent-task-intro {
   margin: 0;
   color: var(--color-fg-primary);

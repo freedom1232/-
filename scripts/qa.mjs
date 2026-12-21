@@ -2072,6 +2072,37 @@ for (const [label, width, height] of [
   if (suggest.scroll > 1) failures.push('assistant suggestions: the first suggestion was scrolled out of view');
   if (suggest.tasks !== 1) failures.push('assistant suggestions: switching modes did not start from a clean task sheet');
   if (suggest.width > suggest.view + 1) failures.push('assistant suggestions: mode tabs overflow their container');
+  const toolLabels = await page.locator('.agent-task-tool').allTextContents();
+  if (toolLabels.join('|') !== '重新生成|复制结果') failures.push(`assistant suggestions: unexpected result tools ${JSON.stringify(toolLabels)}`);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          window.__copiedAgentText = String(text);
+        },
+      },
+    });
+  });
+  await page.locator('[data-agent-copy]').click();
+  await page.waitForTimeout(120);
+  const copiedResult = await page.evaluate(() => ({
+    state: document.querySelector('[data-agent-copy]')?.getAttribute('data-copy-state') ?? null,
+    label: document.querySelector('[data-agent-copy]')?.textContent ?? '',
+    text: window.__copiedAgentText ?? '',
+  }));
+  console.log('assistant copy', JSON.stringify({ state: copiedResult.state, label: copiedResult.label, head: copiedResult.text.slice(0, 80) }));
+  if (copiedResult.state !== 'copied' || copiedResult.label !== '已复制') {
+    failures.push('assistant suggestions: copying the result did not show its copied state');
+  }
+  if (
+    !copiedResult.text.startsWith('给建议') ||
+    !copiedResult.text.includes('核对那一周推荐渠道') ||
+    !copiedResult.text.includes('依据：') ||
+    copiedResult.text.includes('复制结果')
+  ) {
+    failures.push('assistant suggestions: copied text is not a clean, readable suggestion sheet');
+  }
   const followUps = await page.locator('[data-agent-followup]').count();
   if (followUps !== suggest.cards.length) failures.push('assistant suggestions: a card is missing its follow-up action');
   await page.locator('[data-agent-followup]').first().click();
@@ -2110,6 +2141,16 @@ for (const [label, width, height] of [
   });
   if (focusedSuggest.cards !== 1 || !focusedSuggest.titles[0]?.includes('成本') || !focusedSuggest.intro.includes('按你的要求')) {
     failures.push('assistant suggestions: the “只看成本” follow-up did not narrow the cards');
+  }
+  await page.locator('[data-agent-refresh]').click();
+  await page.waitForTimeout(250);
+  const refreshedSuggest = await page.evaluate(() => ({
+    cards: document.querySelectorAll('[data-agent-task="suggest"] [data-agent-card]').length,
+    user: document.querySelector('[data-agent-role="user"]')?.textContent?.trim() ?? '',
+    label: document.querySelector('[data-agent-copy]')?.textContent ?? '',
+  }));
+  if (refreshedSuggest.cards !== 1 || refreshedSuggest.user !== '只看成本' || refreshedSuggest.label !== '复制结果') {
+    failures.push('assistant suggestions: refresh did not re-run with the last instruction or reset the result state');
   }
   await page.locator('[data-agent-tab="review"]').click();
   await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });

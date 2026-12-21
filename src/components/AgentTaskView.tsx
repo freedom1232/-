@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { copyPlainText } from '../lib/clipboard';
 import { t, type Lang } from '../lib/i18n';
 import {
+  agentModeLabel,
   taskToneLabel,
   type AgentTaskResult,
   type ReportProposal,
@@ -8,6 +11,39 @@ import {
 import AgentReceipts from './AgentReceipts';
 
 export type ProposalState = 'applied' | 'undone';
+
+function taskAsText(result: AgentTaskResult, lang: Lang): string {
+  const lines: string[] = [agentModeLabel(result.mode, lang)];
+  if (result.verdict) {
+    lines.push(
+      result.verdict === 'clear'
+        ? t(lang, 'Verdict: clear', '结论：通过')
+        : t(lang, 'Verdict: needs a look', '结论：需要核对'),
+    );
+  }
+  if (result.intro) lines.push(result.intro);
+  for (const card of result.cards) {
+    lines.push('');
+    lines.push(`${card.eyebrow} · ${taskToneLabel(card.tone, lang)}`);
+    lines.push(card.title);
+    if (card.body) lines.push(card.body);
+    if (card.fix) lines.push(`${t(lang, 'How to fix', '怎么改')}: ${card.fix}`);
+    if (card.evidence.length > 0) {
+      lines.push(t(lang, 'Evidence:', '依据：'));
+      for (const item of card.evidence) lines.push(`- ${item.label}: ${item.value}`);
+    }
+  }
+  for (const proposal of result.proposals) {
+    lines.push('');
+    lines.push(proposal.label);
+    lines.push(proposal.summary);
+    for (const change of proposal.changes) {
+      const values = [change.before, change.after].filter((value) => value !== undefined);
+      lines.push(`${change.label}: ${values.join(' → ')}`);
+    }
+  }
+  return lines.join('\n').trim();
+}
 
 function TaskCardView({
   card,
@@ -156,6 +192,7 @@ export default function AgentTaskView({
   onApply,
   onUndo,
   onFollowUp,
+  onRefresh,
 }: {
   result: AgentTaskResult;
   lang: Lang;
@@ -164,13 +201,42 @@ export default function AgentTaskView({
   onApply: (proposal: ReportProposal) => void;
   onUndo: (proposal: ReportProposal) => void;
   onFollowUp: (question: string) => void;
+  onRefresh: () => void;
 }) {
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copyResult = async () => {
+    const ok = await copyPlainText(taskAsText(result, lang));
+    setCopyState(ok ? 'copied' : 'error');
+  };
   return (
     <div
       className={`agent-task agent-task--${result.mode}`}
       data-agent-task={result.mode}
       data-agent-channel={result.channel}
     >
+      <div className="agent-task-tools">
+        <button
+          type="button"
+          className="agent-task-tool"
+          data-agent-refresh
+          onClick={onRefresh}
+        >
+          {t(lang, 'Regenerate', '重新生成')}
+        </button>
+        <button
+          type="button"
+          className="agent-task-tool"
+          data-agent-copy
+          data-copy-state={copyState}
+          onClick={() => void copyResult()}
+        >
+          {copyState === 'copied'
+            ? t(lang, 'Copied', '已复制')
+            : copyState === 'error'
+              ? t(lang, 'Copy failed', '复制失败')
+              : t(lang, 'Copy result', '复制结果')}
+        </button>
+      </div>
       {result.intro && <p className="agent-task-intro">{result.intro}</p>}
       {fallbackText && (
         <p

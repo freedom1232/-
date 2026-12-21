@@ -61,12 +61,14 @@ type AgentThread = {
   messages: ChatEntry[];
   proposalStates: Record<string, ProposalState>;
   applyNote: string;
+  /** The user's refinement for the current structured result; '' is the default run. */
+  instruction: string;
   /** Data/report snapshot the result was computed from. Empty for ask chat. */
   sourceKey: string;
 };
 
 function emptyThread(): AgentThread {
-  return { messages: [], proposalStates: {}, applyNote: '', sourceKey: '' };
+  return { messages: [], proposalStates: {}, applyNote: '', instruction: '', sourceKey: '' };
 }
 
 function emptyThreads(): Record<AgentMode, AgentThread> {
@@ -322,6 +324,7 @@ export default function AgentDrawer({
       messages: userMessage ? [userMessage] : [],
       proposalStates: {},
       applyNote: '',
+      instruction: trimmed,
       sourceKey,
     });
     try {
@@ -862,6 +865,12 @@ export default function AgentDrawer({
                     onApply={applyProposal}
                     onUndo={undoProposal}
                     onFollowUp={followUpFromCard}
+                    onRefresh={() =>
+                      void runTask(
+                        entry.result.mode,
+                        threads[entry.result.mode].instruction,
+                      )
+                    }
                   />
                 </div>
               );
