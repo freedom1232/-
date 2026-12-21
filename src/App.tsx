@@ -9,6 +9,12 @@ import Report from './components/Report';
 import PrdWorkspace from './components/PrdWorkspace';
 import Workbench from './components/Workbench';
 import WorkbenchBoundary from './components/WorkbenchBoundary';
+import { prefersReducedMotion } from './components/bits/env';
+import {
+  ENTRY_TRANSITION,
+  type EntryTransitionKind,
+  type EntryTransitionPhase,
+} from './lib/entryTransition';
 import { LanguageProvider, t, useLanguage } from './lib/i18n';
 import { buildAnalysis, buildReportCopyWithAdopted } from './lib/analysis';
 import {
@@ -73,6 +79,12 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
   });
   const [storageFailed, setStorageFailed] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [entryTransition, setEntryTransition] = useState<{
+    kind: EntryTransitionKind;
+    phase: EntryTransitionPhase;
+  } | null>(null);
+  const entryTransitionRef = useRef(false);
+  const entryTransitionTimers = useRef<number[]>([]);
   // The first render keeps the browser's own focus (deep link / reload); every
   // later route change hands focus to the new page's <main>.
   const routeSettled = useRef(false);
@@ -147,6 +159,39 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     setCustomQuestions([]);
     setAdopted(new Set());
     window.location.hash = '#/configure?upload=1';
+  };
+  const waitForEntry = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = window.setTimeout(() => {
+        entryTransitionTimers.current = entryTransitionTimers.current.filter((item) => item !== timer);
+        resolve();
+      }, ms);
+      entryTransitionTimers.current.push(timer);
+    });
+  const beginEntryTransition = (kind: EntryTransitionKind, action: () => void | Promise<void>) => {
+    if (entryTransitionRef.current) return;
+    if (prefersReducedMotion()) {
+      void action();
+      return;
+    }
+    entryTransitionRef.current = true;
+    setEntryTransition({ kind, phase: 'covering' });
+    void (async () => {
+      await waitForEntry(ENTRY_TRANSITION.coverMs);
+      // The destination mounts under the full-screen gate at the cover point.
+      setEntryTransition({ kind, phase: 'holding' });
+      try {
+        await action();
+      } catch {
+        // Destination state owners report their own errors; still complete the reveal.
+      }
+      await waitForEntry(ENTRY_TRANSITION.holdMs);
+      setEntryTransition({ kind, phase: 'revealing' });
+      await waitForEntry(ENTRY_TRANSITION.revealMs);
+      setEntryTransition(null);
+      entryTransitionRef.current = false;
+      entryTransitionTimers.current = [];
+    })();
   };
 
   const finishConfigurator = async (next: AnalysisRequest, nextDataset: Dataset) => {
@@ -272,6 +317,32 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
     document.title = titles[route][lang];
   }, [route, lang]);
 
+  useEffect(
+    () => () => {
+      entryTransitionTimers.current.forEach((timer) => window.clearTimeout(timer));
+      entryTransitionTimers.current = [];
+    },
+    [],
+  );
+
+  const entryTransitionCopy =
+    entryTransition?.kind === 'sample'
+      ? {
+          title: t(lang, 'Preparing the sample workbench…', '正在打开样例工作台…'),
+          detail: t(lang, 'Sample data ready · 12 weeks · 768 rows · 5 candidate findings', '样例数据已准备好 · 12 周 · 768 行 · 5 条候选发现'),
+        }
+      : entryTransition?.kind === 'prefilled'
+        ? {
+            title: t(lang, 'Opening the prefilled decision brief…', '正在打开决策简报…'),
+            detail: t(lang, 'Sample evidence ready · 5 findings already written', '样例已载入 · 5 条发现已写入'),
+          }
+        : entryTransition?.kind === 'upload'
+          ? {
+              title: t(lang, 'Opening the data setup…', '正在打开数据配置…'),
+              detail: t(lang, 'Next: upload a CSV or check the required columns', '下一步：上传 CSV 或核对所需字段'),
+            }
+          : null;
+
   return (
     <>
       <div
@@ -289,9 +360,10 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         </a>
         {route === 'home' && (
           <Home
-            onStartSample={() => void startSample(false)}
-            onStartPrefilled={() => void startSample(true)}
-            onStartUpload={startUpload}
+            onStartSample={() => beginEntryTransition('sample', () => startSample(false))}
+            onStartPrefilled={() => beginEntryTransition('prefilled', () => startSample(true))}
+            onStartUpload={() => beginEntryTransition('upload', startUpload)}
+            entryTransitionKind={entryTransition?.kind ?? null}
           />
         )}
         {route === 'configure' && (
@@ -351,6 +423,20 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           />
         )}
       </div>
+      {entryTransition && entryTransitionCopy && (
+        <div
+          className="home-transition"
+          data-entry-transition={entryTransition.kind}
+          data-entry-transition-phase={entryTransition.phase}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="home-transition-card">
+            <p className="home-transition-title">{entryTransitionCopy.title}</p>
+            <p className="home-transition-detail">{entryTransitionCopy.detail}</p>
+          </div>
+        </div>
+      )}
       <AgentDrawer
         open={agentOpen}
         onClose={closeAgent}

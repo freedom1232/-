@@ -1271,6 +1271,34 @@ html[lang='en'] .home-claim .bit-blur__piece:nth-last-child(1)::after {
   color: var(--color-fg-on-accent);
 }
 
+/* The two secondary entries are real actions, not metadata rows: give them a
+   stronger paper-white surface, ink label and a visible edge at rest. */
+.home-secondary .entry {
+  border-color: color-mix(in srgb, var(--color-fg-primary) 20%, var(--color-neutral-3));
+  background: color-mix(in srgb, var(--color-neutral-3) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 0 0 1px color-mix(in srgb, var(--color-fg-primary) 5%, transparent),
+    0 16px 30px -24px rgba(23, 23, 23, 0.46);
+}
+
+.home-secondary .entry .entry-label {
+  color: var(--color-fg-primary);
+  font-weight: 600;
+}
+
+.home-secondary .entry .entry-label svg {
+  color: var(--color-accent-ink);
+  width: 22px;
+  height: 22px;
+}
+
+.home-secondary .entry:hover,
+.home-secondary .entry:focus-visible {
+  border-color: color-mix(in srgb, var(--color-accent-ink) 58%, var(--color-border-strong));
+  background: color-mix(in srgb, var(--color-accent-soft) 52%, var(--color-neutral-3));
+}
+
 .entry:hover .entry-meta,
 .entry:focus-visible .entry-meta {
   opacity: 0;
@@ -1383,10 +1411,13 @@ html[lang='en'] .home-claim .bit-blur__piece:nth-last-child(1)::after {
   color: var(--color-fg-tertiary);
 }
 
-/* Entry transition: the lime gate opens, holds a short status line so the
-   change reads as intentional, then the route hands over at ~1s. Reduced
-   motion skips the overlay and calls the action immediately. */
+/* Entry transition: the lime gate opens, holds a short status line while the
+   destination mounts underneath, then shrinks from the outside inward to
+   reveal that mounted page. Reduced motion skips the overlay entirely. */
 .home-transition {
+  /* The overlay lives outside the .home subtree, so it carries the same
+     easing token instead of relying on inheritance from .home. */
+  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -1394,10 +1425,26 @@ html[lang='en'] .home-claim .bit-blur__piece:nth-last-child(1)::after {
   place-items: center;
   padding: var(--space-6);
   background: var(--color-accent-base);
-  clip-path: inset(50% 0 50% 0);
+  clip-path: inset(0);
   pointer-events: all;
   text-align: center;
+}
+
+.home-transition[data-entry-transition-phase='covering'] {
   animation: home-gate-open 300ms var(--home-ease) both;
+}
+
+.home-transition[data-entry-transition-phase='holding'] {
+  clip-path: inset(0);
+}
+
+.home-transition[data-entry-transition-phase='revealing'] {
+  pointer-events: none;
+  animation: home-gate-close 340ms var(--home-ease) both;
+}
+
+.home-transition[data-entry-transition-phase='revealing'] .home-transition-card {
+  opacity: 0;
 }
 
 .home-transition-card {
@@ -1610,6 +1657,15 @@ html[lang='en'] .home-claim .bit-blur__piece:nth-last-child(1)::after {
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes home-gate-close {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(50% 50% 50% 50%);
   }
 }
 

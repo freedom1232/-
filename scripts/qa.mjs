@@ -247,12 +247,13 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   if (homeEntry.canvas || homeEntry.loader) failures.push('home still mounts the removed loader/canvas');
 
   await page.locator('.entry--primary').click();
-  await page.waitForFunction(
-    () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
-    null,
-    { timeout: 6000 },
-  );
-  const started = await page.evaluate(() => ({
+await page.waitForFunction(
+  () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
+  null,
+  { timeout: 6000 },
+);
+await page.waitForSelector('.home-transition', { state: 'detached', timeout: 2500 });
+const started = await page.evaluate(() => ({
     selected: document.querySelectorAll('.adopt-button[aria-pressed="true"]').length,
     cards: document.querySelectorAll('.insight').length,
     hint: document.querySelectorAll('.audit-annotation').length,
@@ -4655,6 +4656,29 @@ for (const [label, width, height] of [
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
   await page.waitForSelector('.entry--primary');
   await page.waitForTimeout(750);
+  const secondaryButtons = await page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('.home-secondary .entry'));
+    return buttons.map((button) => {
+      const label = button.querySelector('.entry-label');
+      const style = getComputedStyle(button);
+      const icon = label?.querySelector('svg');
+      return {
+        text: label?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        fontWeight: label ? getComputedStyle(label).fontWeight : '',
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        cursor: style.cursor,
+        iconColor: icon ? getComputedStyle(icon).color : '',
+      };
+    });
+  });
+  console.log('home secondary buttons', JSON.stringify(secondaryButtons));
+  if (secondaryButtons.length !== 2 ||
+      secondaryButtons.some((button) => button.fontWeight !== '600' || button.cursor !== 'pointer' ||
+        button.background === 'rgba(0, 0, 0, 0)' || button.border === 'rgba(0, 0, 0, 0)' || !button.iconColor) ||
+      !secondaryButtons[1].text.includes('上传自己的数据')) {
+    failures.push('home entries: the secondary/upload buttons do not read as clear, enabled actions');
+  }
   const clickedAt = Date.now();
   await page.locator('.entry--primary').click();
   await page.waitForTimeout(80);
@@ -4668,35 +4692,78 @@ for (const [label, width, height] of [
     detail: document.querySelector('.home-transition-detail')?.textContent ?? '',
     copyOpacity: document.querySelector('.home-transition-card') ? getComputedStyle(document.querySelector('.home-transition-card')).opacity : null,
     overlayMs: document.querySelector('.home-transition') ? getComputedStyle(document.querySelector('.home-transition')).animationDuration : null,
+    phase: document.querySelector('.home-transition')?.getAttribute('data-entry-transition-phase') ?? '',
   }));
   console.log('entry transition early', JSON.stringify(early));
   if (early.hash !== '#/' || !early.overlay || early.kind !== 'sample' || !early.disabled ||
       !early.button.includes('正在打开样例工作台') || !early.title.includes('正在打开样例工作台') ||
       !early.detail.includes('12 周') || !early.detail.includes('768 行') || !early.detail.includes('5 条候选发现') ||
-      early.copyOpacity !== '1' || early.overlayMs !== '0.3s') {
+      early.copyOpacity !== '1' || early.overlayMs !== '0.3s' || early.phase !== 'covering') {
     failures.push('entry transition: the first 80ms does not give clear pressed/loading feedback and visible status copy');
   }
-  await page.waitForTimeout(360);
-  const hold = await page.evaluate(() => ({
-    hash: location.hash,
-    overlay: Boolean(document.querySelector('.home-transition')),
-    title: document.querySelector('.home-transition-title')?.textContent ?? '',
-    clip: document.querySelector('.home-transition') ? getComputedStyle(document.querySelector('.home-transition')).clipPath : '',
-  }));
-  console.log('entry transition hold', JSON.stringify(hold));
-  if (hold.hash !== '#/' || !hold.overlay || !hold.title.includes('正在打开样例工作台') ||
-      (hold.clip !== 'none' && hold.clip.includes('50%'))) {
-    failures.push('entry transition: the gate closes or navigates before the status has time to be read');
-  }
-  await page.screenshot({ path: path.join(outDir, 'home-transition-hold.png') });
+  await page.waitForSelector('.home-transition[data-entry-transition-phase="holding"]', { timeout: 2000 });
   await page.waitForFunction(
     () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
     null,
-    { timeout: 4000 },
+    { timeout: 2000 },
   );
+  const hold = await page.evaluate(() => ({
+    hash: location.hash,
+    overlay: Boolean(document.querySelector('.home-transition')),
+    phase: document.querySelector('.home-transition')?.getAttribute('data-entry-transition-phase') ?? '',
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    clip: document.querySelector('.home-transition') ? getComputedStyle(document.querySelector('.home-transition')).clipPath : '',
+    destinationMounted: Boolean(document.querySelector('.wb-main')),
+    prefaceMounted: Boolean(document.querySelector('[data-wb-preface]')),
+  }));
+  console.log('entry transition hold', JSON.stringify(hold));
+  if (hold.hash !== '#/workbench' || !hold.overlay || hold.phase !== 'holding' || !hold.destinationMounted ||
+      !hold.prefaceMounted || !hold.title.includes('正在打开样例工作台') ||
+      (hold.clip !== 'none' && hold.clip.includes('50%'))) {
+    failures.push('entry transition: the destination should mount under a fully covering gate during the holding phase');
+  }
+  await page.screenshot({ path: path.join(outDir, 'home-transition-hold.png') });
+  await page.waitForFunction(
+    () => {
+      const overlay = document.querySelector('.home-transition');
+      if (!overlay || overlay.getAttribute('data-entry-transition-phase') !== 'revealing') return false;
+      const match = getComputedStyle(overlay).clipPath.match(/([0-9.]+)%/);
+      const inset = match ? Number(match[1]) : 0;
+      return inset > 5 && inset < 45;
+    },
+    null,
+    { timeout: 2500, polling: 20 },
+  );
+  const revealing = await page.evaluate(() => {
+    const overlay = document.querySelector('.home-transition');
+    const style = overlay ? getComputedStyle(overlay) : null;
+    return {
+      hash: location.hash,
+      overlay: Boolean(overlay),
+      phase: overlay?.getAttribute('data-entry-transition-phase') ?? '',
+      destinationMounted: Boolean(document.querySelector('.wb-main')),
+      animation: style?.animationName ?? '',
+      duration: style?.animationDuration ?? '',
+      clip: style?.clipPath ?? '',
+      pointerEvents: style?.pointerEvents ?? '',
+      titleOpacity: document.querySelector('.home-transition-card') ? getComputedStyle(document.querySelector('.home-transition-card')).opacity : '',
+      title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    };
+  });
+  console.log('entry transition revealing', JSON.stringify(revealing));
+  const revealInset = Number(revealing.clip.match(/([0-9.]+)%/)?.[1]);
+  if (revealing.hash !== '#/workbench' || !revealing.overlay || revealing.phase !== 'revealing' ||
+      !revealing.destinationMounted || revealing.animation !== 'home-gate-close' ||
+      revealing.duration !== '0.34s' || revealing.pointerEvents !== 'none' ||
+      revealing.titleOpacity !== '0' || !revealing.title.includes('正在打开样例工作台') ||
+      !(revealInset > 5 && revealInset < 50)) {
+    failures.push('entry transition: the outgoing gate does not shrink inward over the already-mounted destination');
+  }
+  await page.screenshot({ path: path.join(outDir, 'home-transition-reveal.png') });
+  await page.waitForSelector('.home-transition', { state: 'detached', timeout: 2500 });
   const elapsed = Date.now() - clickedAt;
-  console.log('entry transition arrived', JSON.stringify({ elapsed, preface: await page.locator('[data-wb-preface]').isVisible() }));
-  if (elapsed < 900 || elapsed > 2600) failures.push(`entry transition: expected a deliberate ~1s handoff, got ${elapsed}ms`);
+  console.log('entry transition arrived', JSON.stringify({ elapsed, preface: await page.locator('[data-wb-preface]').isVisible(), overlay: await page.locator('.home-transition').count() }));
+  if (elapsed < 900 || elapsed > 2600 || (await page.locator('.home-transition').count()) !== 0) failures.push(`entry transition: expected a deliberate ~1s handoff, got ${elapsed}ms`);
   await page.waitForTimeout(350);
   const preface = await page.evaluate(() => ({
     visible: Boolean(document.querySelector('[data-wb-preface]')),
@@ -4733,6 +4800,7 @@ for (const [label, width, height] of [
     failures.push('entry transition: the prefilled-report entry does not share the readable pacing');
   }
   await page.waitForFunction(() => location.hash === '#/report' && Boolean(document.querySelector('.report-topbar')), null, { timeout: 4000 });
+  await page.waitForSelector('.home-transition', { state: 'detached', timeout: 2500 });
   await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
   await page.waitForTimeout(700);
   await page.locator('.home-secondary .entry').nth(1).click();
@@ -4746,6 +4814,7 @@ for (const [label, width, height] of [
     failures.push('entry transition: the upload entry does not share the readable pacing');
   }
   await page.waitForFunction(() => location.hash.includes('#/configure?upload=1'), null, { timeout: 4000 });
+  await page.waitForSelector('.home-transition', { state: 'detached', timeout: 2500 });
   await context.close();
 
   const reduced = await newOfflinePage({ width: 1440, height: 900 });
@@ -4783,12 +4852,15 @@ for (const [label, width, height] of [
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     title: document.querySelector('.home-transition-title')?.textContent ?? '',
     detail: document.querySelector('.home-transition-detail')?.textContent ?? '',
+    phase: document.querySelector('.home-transition')?.getAttribute('data-entry-transition-phase') ?? '',
+    destinationMounted: Boolean(document.querySelector('.wb-main')),
   }));
-  if (mobileGate.overflow > 1 || !mobileGate.title.includes('正在打开样例工作台') || !mobileGate.detail.includes('768 行')) {
+  if (mobileGate.overflow > 1 || !mobileGate.title.includes('正在打开样例工作台') || !mobileGate.detail.includes('768 行') ||
+      mobileGate.phase !== 'holding' || !mobileGate.destinationMounted) {
     failures.push('entry transition: the status gate is missing or overflows on mobile');
   }
   await mobile.page.screenshot({ path: path.join(outDir, 'home-transition-hold-mobile.png') });
-  await mobile.page.waitForFunction(() => location.hash === '#/workbench', null, { timeout: 4000 });
+  await mobile.page.waitForSelector('.home-transition', { state: 'detached', timeout: 2500 });
   await mobile.context.close();
 }
 
