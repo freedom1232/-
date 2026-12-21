@@ -2018,6 +2018,305 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 13b. Assistant task modes: one drawer, five jobs. Rules produce grounded
+// suggestion cards (2–4 with proof), a review verdict, and an ordered plan.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(700);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  const modes = await page.evaluate(() => ({
+    tabs: Array.from(document.querySelectorAll('[data-agent-tab]')).map((node) => node.textContent?.trim()),
+    tablist: document.querySelector('[data-agent-tabs], .agent-mode-tabs')?.getAttribute('role') ?? null,
+    selected: document.querySelector('[data-agent-tab][aria-selected="true"]')?.getAttribute('data-agent-tab') ?? null,
+    role: document.querySelector('[data-agent-tab]')?.getAttribute('role') ?? null,
+  }));
+  console.log('assistant task modes', JSON.stringify(modes));
+  if (modes.tabs.length !== 5) failures.push(`assistant modes: expected 5 tabs, got ${modes.tabs.length}`);
+  if (modes.role !== 'tab' || modes.tablist !== 'tablist') failures.push('assistant modes: tabs are missing tab semantics');
+  if (modes.selected !== 'ask') failures.push('assistant modes: the drawer should open in the ask mode');
+
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(150);
+  const suggest = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="suggest"]');
+    return {
+      channel: task?.getAttribute('data-agent-channel') ?? null,
+      fallback: task?.querySelector('[data-agent-fallback]')?.getAttribute('data-agent-fallback') ?? null,
+      intro: task?.querySelector('.agent-task-intro')?.textContent ?? '',
+      cards: Array.from(task?.querySelectorAll('[data-agent-card]') ?? []).map((card) => ({
+        title: card.querySelector('.agent-card-title')?.textContent?.trim() ?? '',
+        tone: card.getAttribute('data-agent-tone'),
+        proof: card.querySelectorAll('[data-agent-proof] > div').length,
+        receipts: card.querySelectorAll('[data-agent-receipts]').length,
+      })),
+      tasks: document.querySelectorAll('[data-agent-task]').length,
+      scroll: document.querySelector('[data-agent-messages]')?.scrollTop ?? -1,
+      width: document.querySelector('.agent-mode-tabs')?.scrollWidth ?? 0,
+      view: document.querySelector('.agent-mode-tabs')?.clientWidth ?? 0,
+    };
+  });
+  console.log('assistant suggestions', JSON.stringify(suggest));
+  if (suggest.cards.length < 2 || suggest.cards.length > 4) {
+    failures.push(`assistant suggestions: expected 2–4 cards, got ${suggest.cards.length}`);
+  }
+  if (suggest.channel !== 'rule' || suggest.fallback !== 'no-key') {
+    failures.push('assistant suggestions: missing the local rule/no-key channel');
+  }
+  if (!suggest.cards.every((card) => card.title && card.proof > 0 && card.receipts > 0)) {
+    failures.push('assistant suggestions: a card is missing its title, proof or tool receipt');
+  }
+  if (suggest.scroll > 1) failures.push('assistant suggestions: the first suggestion was scrolled out of view');
+  if (suggest.tasks !== 1) failures.push('assistant suggestions: switching modes did not start from a clean task sheet');
+  if (suggest.width > suggest.view + 1) failures.push('assistant suggestions: mode tabs overflow their container');
+
+  await page.locator('[data-agent-tab="review"]').click();
+  await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });
+  await page.waitForTimeout(120);
+  const review = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="review"]');
+    return {
+      verdict: task?.querySelector('[data-agent-verdict]')?.getAttribute('data-agent-verdict') ?? null,
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      ok: task?.querySelectorAll('[data-agent-card][data-agent-tone="ok"]').length ?? 0,
+      tasks: document.querySelectorAll('[data-agent-task]').length,
+    };
+  });
+  console.log('assistant evidence review', JSON.stringify(review));
+  if (review.verdict !== 'clear') failures.push('assistant review: a clean report should get a clear verdict');
+  if (review.cards < 1 || review.ok < 1) failures.push('assistant review: no passing check card was rendered');
+  if (review.tasks !== 1) failures.push('assistant review: the previous mode card was not replaced');
+
+  await page.locator('[data-agent-tab="plan"]').click();
+  await page.waitForSelector('[data-agent-task="plan"]', { timeout: 5000 });
+  await page.waitForTimeout(120);
+  const plan = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="plan"]');
+    return {
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      eyebrows: Array.from(task?.querySelectorAll('.agent-card-eyebrow') ?? []).map((node) => node.textContent?.trim()),
+      receipts: task?.querySelectorAll('[data-agent-receipts]').length ?? 0,
+    };
+  });
+  console.log('assistant investigation plan', JSON.stringify(plan));
+  if (plan.cards < 3) failures.push('assistant plan: expected an ordered plan with at least 3 steps');
+  if (!plan.eyebrows[0]?.includes('步骤 01') || !plan.eyebrows[1]?.includes('步骤 02')) {
+    failures.push('assistant plan: steps are not numbered in execution order');
+  }
+  if (plan.receipts !== plan.cards) failures.push('assistant plan: a step is missing its evidence receipt');
+  await page.screenshot({ path: path.join(outDir, 'agent-plan.png') });
+
+  await page.locator('[data-agent-tab="report"]').click();
+  await page.waitForTimeout(120);
+  const reportGuidance = await page.evaluate(() => ({
+    tasks: document.querySelectorAll('[data-agent-task]').length,
+    href: document.querySelector('.agent-empty--task a.agent-chip')?.getAttribute('href') ?? null,
+    text: document.querySelector('.agent-empty--task')?.textContent ?? '',
+  }));
+  if (
+    reportGuidance.tasks !== 0 ||
+    reportGuidance.href !== '#/report' ||
+    !reportGuidance.text.includes('报告页')
+  ) {
+    failures.push('assistant report: the workbench mode should point to the live report instead of proposing blind edits');
+  }
+  await context.close();
+}
+
+// 13c. Report co-writer: proposes before/after changes, never edits until Apply,
+// and Undo restores the exact previous draft.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await page.waitForSelector('.paper-title');
+  await page.waitForTimeout(800);
+  const originalTitle = (await page.locator('.paper-title').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="report"]').click();
+  await page.waitForSelector('[data-agent-task="report"]', { timeout: 5000 });
+  await page.waitForTimeout(180);
+  const reportProposals = await page.evaluate(() => ({
+    count: document.querySelectorAll('[data-agent-proposal]').length,
+    labels: Array.from(document.querySelectorAll('.agent-proposal-label')).map((node) => node.textContent?.trim()),
+    states: Array.from(document.querySelectorAll('[data-agent-proposal]')).map((node) => node.getAttribute('data-agent-proposal-state')),
+    title: document.querySelector('.paper-title')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+  }));
+  console.log('assistant report proposals', JSON.stringify(reportProposals));
+  if (reportProposals.count < 1) failures.push('assistant report: no edit proposal was rendered');
+  if (reportProposals.title !== originalTitle) failures.push('assistant report: a proposal changed the title before Apply');
+  if (!reportProposals.states.every((state) => state === 'idle')) failures.push('assistant report: proposals should start un-applied');
+  const titleProposal = page.locator('[data-agent-proposal]').filter({ hasText: '主文标题' });
+  if ((await titleProposal.count()) !== 1) {
+    failures.push('assistant report: no proposal using the lead finding title was found');
+  } else {
+    await titleProposal.locator('[data-agent-apply]').click();
+    await page.waitForTimeout(220);
+    const applied = await page.evaluate(() => ({
+      title: document.querySelector('.paper-title')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      state: document.querySelector('[data-agent-proposal]')?.getAttribute('data-agent-proposal-state'),
+      undo: Boolean(document.querySelector('[data-agent-undo]')),
+      note: document.querySelector('.agent-apply-note')?.textContent ?? '',
+    }));
+    console.log('assistant report applied', JSON.stringify(applied));
+    if (applied.title === originalTitle) failures.push('assistant report: Apply did not change the report title');
+    if (applied.state !== 'applied' || !applied.undo) failures.push('assistant report: Apply did not expose an Undo control');
+    if (!applied.note.includes('撤销')) failures.push('assistant report: Apply gave no undo status message');
+    await page.locator('[data-agent-undo]').click();
+    await page.waitForTimeout(220);
+    const undoneTitle = (await page.locator('.paper-title').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+    if (undoneTitle !== originalTitle) failures.push('assistant report: Undo did not restore the previous title');
+  }
+
+  // A live, edited draft is what evidence review reads. Causal wording and a
+  // number absent from the selected evidence should both be caught.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(220);
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  await page.waitForSelector('.paper-title-input');
+  await page.locator('.paper-title-input').fill('因为视频下降，阅读率只剩 99.9%。');
+  await page.locator('.paper-title-input').blur();
+  await page.getByRole('button', { name: '完成', exact: true }).click();
+  await page.waitForTimeout(200);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="review"]').click();
+  await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });
+  await page.waitForTimeout(160);
+  const flaggedReview = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="review"]');
+    return {
+      verdict: task?.querySelector('[data-agent-verdict]')?.getAttribute('data-agent-verdict') ?? null,
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      text: task?.textContent ?? '',
+    };
+  });
+  console.log('assistant review flagged', JSON.stringify({ verdict: flaggedReview.verdict, cards: flaggedReview.cards }));
+  if (flaggedReview.verdict !== 'check' || flaggedReview.cards < 2) {
+    failures.push('assistant review: edited causal wording and an unsupported number were not flagged');
+  }
+  if (!flaggedReview.text.includes('因为') || !flaggedReview.text.includes('99.9')) {
+    failures.push('assistant review: the flagged cards did not name the offending wording/number');
+  }
+  await context.close();
+}
+
+// 13d. Report co-writer can also put an un-adopted finding back, and undo that.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(600);
+  await page.locator('.adopt-button').last().click();
+  await page.waitForTimeout(200);
+  await page.goto(`${fileUrl}#/report`, { waitUntil: 'load' });
+  await page.waitForSelector('.paper-title');
+  await page.waitForTimeout(700);
+  const before = await page.locator('.paper-finding').count();
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="report"]').click();
+  await page.waitForSelector('[data-agent-task="report"]', { timeout: 5000 });
+  await page.waitForTimeout(180);
+  const addProposal = page.locator('[data-agent-proposal]').filter({ has: page.locator('.agent-change--add') });
+  console.log('assistant report add proposals', await addProposal.count(), 'before findings', before);
+  if ((await addProposal.count()) !== 1) {
+    failures.push('assistant report: an un-adopted finding produced no Add proposal');
+  } else {
+    await addProposal.locator('[data-agent-apply]').click();
+    await page.waitForTimeout(260);
+    const after = await page.locator('.paper-finding').count();
+    if (after !== before + 1) failures.push(`assistant report: Add proposal changed findings ${before} -> ${after}`);
+    await page.locator('[data-agent-undo]').click();
+    await page.waitForTimeout(260);
+    const undone = await page.locator('.paper-finding').count();
+    if (undone !== before) failures.push(`assistant report: Undo did not restore findings ${before} -> ${undone}`);
+  }
+  await context.close();
+}
+
+// 13e. Model channel: with a configured key and a mocked OpenAI-compatible
+// reply, the suggestion cards are rewritten by the model while their proof and
+// tool receipts stay bound to the deterministic candidates.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'corollary:agent-settings',
+      JSON.stringify({
+        provider: 'zhipu',
+        baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+        model: 'glm-4-flash',
+        apiKey: 'sk-qa-mock',
+      }),
+    ),
+  );
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    window.fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const prompt = (body.messages || [])
+        .filter((message) => message.role === 'user')
+        .map((message) => String(message.content || ''))
+        .join('\n');
+      const ids = [
+        ...new Set(
+          Array.from(prompt.matchAll(/"id":"(suggest-[^"]+)"/g), (match) => match[1]),
+        ),
+      ].slice(0, 4);
+      const content = JSON.stringify({
+        intro: 'MOCK MODEL INTRO.',
+        cards: ids.map((id) => ({
+          id,
+          title: 'MOCK REFINED TITLE',
+          body: 'MOCK GROUNDED WHY',
+        })),
+      });
+      return new Response(
+        JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+  });
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(160);
+  const modelTask = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="suggest"]');
+    return {
+      badge: document.querySelector('[data-agent-mode]')?.getAttribute('data-agent-mode') ?? null,
+      channel: task?.getAttribute('data-agent-channel') ?? null,
+      fallback: task?.querySelector('[data-agent-fallback]')?.getAttribute('data-agent-fallback') ?? null,
+      intro: task?.querySelector('.agent-task-intro')?.textContent ?? '',
+      cards: Array.from(task?.querySelectorAll('[data-agent-card]') ?? []).map((card) => ({
+        title: card.querySelector('.agent-card-title')?.textContent?.trim() ?? '',
+        proof: card.querySelectorAll('[data-agent-proof] > div').length,
+        receipts: card.querySelectorAll('[data-agent-receipts]').length,
+      })),
+    };
+  });
+  console.log('assistant model channel', JSON.stringify(modelTask));
+  if (modelTask.badge !== 'model' || modelTask.channel !== 'model') {
+    failures.push('assistant model: a configured key did not use the model channel');
+  }
+  if (modelTask.fallback) failures.push('assistant model: the mocked model reply unexpectedly fell back');
+  if (modelTask.intro !== 'MOCK MODEL INTRO.') failures.push('assistant model: the model intro was not shown');
+  if (modelTask.cards.length < 2 || modelTask.cards.length > 4) {
+    failures.push('assistant model: the model channel lost the 2–4 card limit');
+  }
+  if (!modelTask.cards.every((card) => card.title === 'MOCK REFINED TITLE' && card.proof > 0 && card.receipts > 0)) {
+    failures.push('assistant model: model wording lost its local proof or tool receipts');
+  }
+  await context.close();
+}
+
 // 14. React Bits components (BlurText, ScrollReveal, CountUp, SpotlightCard, Magnet,
 //     GlassSurface, AnimatedList, SplitText, RotatingText): text stays whole, the
 //     entries keep their button semantics, and every surface settles to a static

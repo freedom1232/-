@@ -329,7 +329,17 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         {route === 'guide' && <Guide />}
         {route === 'case-study' && <CaseStudy />}
       </div>
-      <AgentDrawer open={agentOpen} onClose={closeAgent} ctx={agentCtx} lang={lang} />
+      <AgentDrawer
+        open={agentOpen}
+        onClose={closeAgent}
+        ctx={agentCtx}
+        lang={lang}
+        route={route}
+        adopted={adopted}
+        setAdopted={setAdopted}
+        customInsights={customInsights}
+        reportCopy={reportCopy}
+      />
     </>
   );
 }

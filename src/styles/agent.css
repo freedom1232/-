@@ -448,6 +448,314 @@
   overflow-wrap: anywhere;
 }
 
+/* Mode tabs — one drawer, five jobs; no extra floating buttons. */
+.agent-mode-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 8px 14px;
+  overflow-x: auto;
+  border-bottom: var(--border-hair) solid var(--color-border-default);
+  background: var(--color-surface-panel);
+}
+
+.agent-mode-tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--control-hit-target);
+  padding: 5px 3px;
+  border: var(--border-hair) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-short) var(--motion-easing-standard),
+    border-color var(--motion-duration-short) var(--motion-easing-standard),
+    color var(--motion-duration-short) var(--motion-easing-standard);
+}
+
+.agent-mode-tab:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-fg-primary);
+}
+
+.agent-mode-tab.is-active {
+  border-color: var(--color-accent-base);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+}
+
+/* Structured mode results. */
+.agent-msg--task {
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.agent-task {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.agent-task .agent-task-intro {
+  margin: 0;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.agent-verdict {
+  width: fit-content;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+.agent-verdict--clear {
+  background: var(--color-semantic-ok-soft);
+  color: var(--color-semantic-ok);
+}
+
+.agent-verdict--check {
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+}
+
+.agent-cards,
+.agent-proposals {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.agent-card,
+.agent-proposal {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+
+.agent-card--high {
+  border-color: color-mix(in srgb, var(--color-accent-base) 72%, var(--color-border-default));
+}
+
+.agent-card--risk {
+  border-color: color-mix(in srgb, var(--color-semantic-bad) 28%, var(--color-border-default));
+}
+
+.agent-card--ok {
+  border-color: color-mix(in srgb, var(--color-semantic-ok) 28%, var(--color-border-default));
+}
+
+.agent-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 5px;
+  color: var(--color-fg-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.agent-card-eyebrow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-family-mono);
+  letter-spacing: 0.01em;
+}
+
+.agent-card-tone {
+  flex: 0 0 auto;
+  color: var(--color-fg-secondary);
+  white-space: nowrap;
+}
+
+.agent-card--high .agent-card-tone {
+  color: var(--color-accent-ink);
+}
+
+.agent-card--risk .agent-card-tone {
+  color: var(--color-semantic-bad);
+}
+
+.agent-card--ok .agent-card-tone {
+  color: var(--color-semantic-ok);
+}
+
+.agent-card-title,
+.agent-proposal-label {
+  margin: 0;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.agent-task .agent-card-body,
+.agent-task .agent-proposal-summary {
+  margin: 6px 0 0;
+  color: var(--color-fg-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.agent-task .agent-card-fix {
+  margin: 9px 0 0;
+  padding: 7px 9px;
+  border-radius: var(--radius-chip);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.agent-card-fix > span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+
+.agent-card-proof {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-bg);
+}
+
+.agent-card-proof > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.agent-card-proof dt {
+  color: var(--color-fg-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.agent-card-proof dd {
+  margin: 0;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.agent-card .agent-receipts,
+.agent-proposal .agent-receipts {
+  margin-top: 8px;
+}
+
+.agent-changes {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.agent-change {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agent-change-label {
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.agent-change-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.agent-change-before,
+.agent-change-after {
+  display: block;
+  padding: 5px 8px;
+  border-radius: var(--radius-chip);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.agent-change-before {
+  background: color-mix(in srgb, var(--color-semantic-bad-soft) 62%, transparent);
+  color: var(--color-fg-secondary);
+}
+
+.agent-change-after {
+  background: color-mix(in srgb, var(--color-accent-soft) 76%, transparent);
+  color: var(--color-fg-primary);
+}
+
+.agent-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+
+.agent-proposal-state {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.agent-apply-note {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 10px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.agent-empty--task .agent-chips {
+  margin-top: var(--space-1);
+}
+
 /* Composer */
 .agent-compose {
   display: flex;

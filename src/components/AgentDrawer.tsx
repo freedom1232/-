@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type SetStateAction,
+} from 'react';
 import { CaretDown, GearSix, PaperPlaneRight, X } from '@phosphor-icons/react';
 import {
   agentProviders,
@@ -9,27 +16,54 @@ import {
   saveAgentSettings,
   type AgentSettings,
 } from '../lib/agent';
-import { t, type Lang } from '../lib/i18n';
+import { t, tx, type Lang } from '../lib/i18n';
 import { suggestedQuestions, type AgentAnswer } from '../lib/rule-agent';
 import RotatingText from './bits/RotatingText';
 import type { ToolContext } from '../lib/tools';
+import type { Route } from '../lib/useHashRoute';
+import type { CustomInsight } from '../lib/customQuestions';
+import { getReportBridge } from '../lib/reportBridge';
+import {
+  agentModeIntro,
+  agentModeLabel,
+  runAgentTask,
+  type AgentMode,
+  type AgentTaskResult,
+  type AgentTaskState,
+  type ReportPatch,
+  type ReportProposal,
+  type TaskMode,
+} from '../lib/agentTasks';
+import AgentReceipts from './AgentReceipts';
+import AgentTaskView, { type ProposalState } from './AgentTaskView';
 import '../styles/agent.css';
 
 type ChatEntry =
   | { id: number; role: 'user'; text: string }
-  | { id: number; role: 'assistant'; answer: AgentAnswer };
+  | { id: number; role: 'assistant'; answer: AgentAnswer }
+  | { id: number; role: 'task'; result: AgentTaskResult };
 
 type AgentDrawerProps = {
   open: boolean;
   onClose: () => void;
   ctx: ToolContext;
   lang: Lang;
+  route: Route;
+  adopted: Set<string>;
+  setAdopted: Dispatch<SetStateAction<Set<string>>>;
+  customInsights: CustomInsight[];
+  reportCopy: ToolContext['analysis']['reportCopy'];
 };
+
+const AGENT_MODES: AgentMode[] = ['ask', 'suggest', 'report', 'review', 'plan'];
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
-function fallbackNote(answer: AgentAnswer, lang: Lang): string {
+function fallbackNote(
+  answer: Pick<AgentAnswer, 'fallbackReason' | 'fallbackDetail'>,
+  lang: Lang,
+): string {
   if (answer.fallbackReason === 'error') {
     const reason = answer.fallbackDetail?.trim();
     return reason
@@ -54,7 +88,18 @@ function fallbackNote(answer: AgentAnswer, lang: Lang): string {
   return '';
 }
 
-export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerProps) {
+export default function AgentDrawer({
+  open,
+  onClose,
+  ctx,
+  lang,
+  route,
+  adopted,
+  setAdopted,
+  customInsights,
+  reportCopy,
+}: AgentDrawerProps) {
+  const [agentMode, setAgentMode] = useState<AgentMode>('ask');
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,6 +107,8 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
   const [draft, setDraft] = useState<AgentSettings>(settings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedNote, setSavedNote] = useState('');
+  const [proposalStates, setProposalStates] = useState<Record<string, ProposalState>>({});
+  const [applyNote, setApplyNote] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -72,7 +119,7 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
   const provider = agentProviders.find((item) => item.id === settings.provider) ?? agentProviders[0];
   const modelReady = !provider.keyRequired || settings.apiKey.trim() !== '';
   const modelName = settings.model.trim() || provider.defaultModel;
-  const mode = modelReady ? 'model' : 'rule';
+  const channel = modelReady ? 'model' : 'rule';
   const badge = modelReady
     ? t(lang, `Model · ${modelName}`, `模型 · ${modelName}`)
     : t(lang, 'Rule mode · no key', '规则模式 · 未配置 Key');
@@ -96,20 +143,41 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
     };
   }, [open]);
 
+  // A clicked Apply / Undo button can be replaced by a status span, so keep
+  // Escape working even if focus momentarily falls back to the document.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      closeRef.current();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [open, messages, busy]);
+    if (!list) return;
+    // Chat follows the latest answer. Task results are a short report-like
+    // sheet, so keep the prompt and first card in view instead of jumping to
+    // the bottom card.
+    list.scrollTop = agentMode === 'ask' ? list.scrollHeight : 0;
+  }, [agentMode, open, messages, busy]);
 
   const send = async (preset?: string) => {
     const question = (preset ?? input).trim();
     if (!question || busy) return;
-    const history = messages.map((entry) =>
-      entry.role === 'user'
-        ? { role: 'user' as const, text: entry.text }
-        : { role: 'assistant' as const, text: entry.answer.text },
-    );
+    const history: { role: 'user' | 'assistant'; text: string }[] = [];
+    for (const entry of messages) {
+      if (entry.role === 'user') history.push({ role: 'user', text: entry.text });
+      else if (entry.role === 'assistant') {
+        history.push({ role: 'assistant', text: entry.answer.text });
+      }
+    }
     idRef.current += 1;
     setMessages((previous) => [
       ...previous,
@@ -132,10 +200,177 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
         // Nothing else is expected here: every other failure already fell back to rules.
       }
     } finally {
-      if (controllerRef.current === controller) controllerRef.current = null;
-      setBusy(false);
-      inputRef.current?.focus();
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        setBusy(false);
+        inputRef.current?.focus();
+      }
     }
+  };
+
+  const buildTaskState = (): AgentTaskState => {
+    const bridge = getReportBridge();
+    const draft = bridge?.getDraft();
+    const all = [...ctx.analysis.insights, ...customInsights];
+    return {
+      ctx,
+      lang,
+      analysis: ctx.analysis,
+      all,
+      selected: all.filter((insight) => adopted.has(insight.id)),
+      reportTitle: draft?.title || tx(reportCopy.title, lang),
+      reportStandfirst: draft?.standfirst || tx(reportCopy.standfirst, lang),
+      reportAutoTitle: tx(reportCopy.title, lang),
+      reportAutoStandfirst: tx(reportCopy.standfirst, lang),
+      reportEditable: Boolean(draft),
+    };
+  };
+
+  const runTask = async (taskMode: TaskMode, instruction = '') => {
+    const controller = new AbortController();
+    controllerRef.current?.abort();
+    controllerRef.current = controller;
+    setProposalStates({});
+    setApplyNote('');
+    setBusy(true);
+    const trimmed = instruction.trim();
+    setMessages(
+      trimmed
+        ? (() => {
+            idRef.current += 1;
+            return [{ id: idRef.current, role: 'user' as const, text: trimmed }];
+          })()
+        : [],
+    );
+    try {
+      const result = await runAgentTask(
+        taskMode,
+        buildTaskState(),
+        settings,
+        trimmed,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      idRef.current += 1;
+      const taskId = idRef.current;
+      setMessages((previous) => [
+        ...previous,
+        { id: taskId, role: 'task' as const, result },
+      ]);
+    } catch (error) {
+      if (error instanceof AgentError && error.code === 'aborted') return;
+      idRef.current += 1;
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: idRef.current,
+          role: 'task',
+          result: {
+            mode: taskMode,
+            channel: 'rule',
+            fallbackReason: 'error',
+            fallbackDetail: error instanceof Error ? error.message : undefined,
+            intro: t(lang, 'The request could not be completed. Try again.', '这次没有完成，请再试一次。'),
+            cards: [],
+            proposals: [],
+            receipts: [],
+          },
+        },
+      ]);
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        setBusy(false);
+        inputRef.current?.focus();
+      }
+    }
+  };
+
+  const switchMode = (nextMode: AgentMode) => {
+    if (nextMode === agentMode) return;
+    controllerRef.current?.abort();
+    setAgentMode(nextMode);
+    setMessages([]);
+    setInput('');
+    setApplyNote('');
+    setProposalStates({});
+    setBusy(false);
+    if (nextMode === 'report' && route !== 'report') return;
+    if (nextMode !== 'ask') void runTask(nextMode, '');
+  };
+
+  const applyReportPatch = (patch: ReportPatch) => {
+    if (patch.add?.length || patch.remove?.length) {
+      setAdopted((previous) => {
+        const next = new Set(previous);
+        for (const id of patch.remove ?? []) next.delete(id);
+        for (const id of patch.add ?? []) next.add(id);
+        return next;
+      });
+    }
+    if (patch.title !== undefined || patch.standfirst !== undefined) {
+      getReportBridge()?.applyPatch({
+        title: patch.title,
+        standfirst: patch.standfirst,
+      });
+    }
+  };
+
+  const applyProposal = (proposal: ReportProposal) => {
+    if (
+      (proposal.patch.title !== undefined || proposal.patch.standfirst !== undefined) &&
+      !getReportBridge()
+    ) {
+      setApplyNote(
+        t(
+          lang,
+          'Open the report page to apply title or standfirst edits.',
+          '请到报告页应用标题或导语修改。',
+        ),
+      );
+      return;
+    }
+    applyReportPatch(proposal.patch);
+    setProposalStates((previous) => ({ ...previous, [proposal.id]: 'applied' }));
+    setApplyNote(t(lang, 'Applied. You can undo it here.', '已应用，可在这里撤销。'));
+    window.requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+  };
+
+  const undoProposal = (proposal: ReportProposal) => {
+    applyReportPatch(proposal.undoPatch);
+    setProposalStates((previous) => ({ ...previous, [proposal.id]: 'undone' }));
+    setApplyNote(t(lang, 'Undone.', '已撤销。'));
+    window.requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+  };
+
+  const onModeTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    );
+    if (tabs.length === 0) return;
+    const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    let next = current;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+    else next = (current - 1 + tabs.length) % tabs.length;
+    const nextMode = tabs[next].dataset.agentTab as AgentMode;
+    tabs[next].focus();
+    switchMode(nextMode);
+  };
+
+  const submitComposer = () => {
+    if (busy) return;
+    if (agentMode === 'ask') {
+      void send();
+      return;
+    }
+    const instruction = input.trim();
+    if (!instruction) return;
+    setInput('');
+    void runTask(agentMode, instruction);
   };
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -169,7 +404,7 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
   const onInputKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    void send();
+    submitComposer();
   };
 
   const patchDraft = (patch: Partial<AgentSettings>) => {
@@ -210,10 +445,20 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
     setSavedNote(t(lang, 'Key cleared — back to rule mode.', '已清除 Key，回到规则模式。'));
   };
 
+  const allTaskInsights = [...ctx.analysis.insights, ...customInsights];
+  const missingTaskInsights = allTaskInsights.filter((insight) => !adopted.has(insight.id));
+  const reportChips = [
+    t(lang, 'Try the main finding as the title', '用主文标题做报告标题'),
+    t(lang, 'Tighten the standfirst to one sentence', '把导语收紧成一句'),
+    ...(missingTaskInsights.length > 0
+      ? [t(lang, 'Add a missing finding back', '把漏掉的发现补进报告')]
+      : []),
+  ];
+
   if (!open) return null;
 
   return (
-    <div className="agent-root" data-agent-root>
+    <div className="agent-root" data-agent-root data-agent-route={route}>
       <div className="agent-scrim" data-agent-scrim onClick={onClose} aria-hidden="true" />
       <div
         className="agent-drawer"
@@ -229,7 +474,7 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
             <h2 id="agent-title" className="agent-title">
               {t(lang, 'Corollary assistant', '明析助手')}
             </h2>
-            <span className="agent-mode" data-agent-mode={mode}>
+            <span className="agent-mode" data-agent-mode={channel}>
               {badge}
             </span>
           </div>
@@ -261,6 +506,30 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
             </button>
           </div>
         </header>
+
+        <div
+          className="agent-mode-tabs"
+          role="tablist"
+          aria-label={t(lang, 'Assistant mode', '助手模式')}
+          onKeyDown={onModeTabKeyDown}
+        >
+          {AGENT_MODES.map((item) => (
+            <button
+              key={item}
+              id={`agent-tab-${item}`}
+              type="button"
+              role="tab"
+              className={`agent-mode-tab${agentMode === item ? ' is-active' : ''}`}
+              data-agent-tab={item}
+              aria-selected={agentMode === item}
+              aria-controls="agent-task-panel"
+              tabIndex={agentMode === item ? 0 : -1}
+              onClick={() => switchMode(item)}
+            >
+              {agentModeLabel(item, lang)}
+            </button>
+          ))}
+        </div>
 
         {settingsOpen && (
           <section
@@ -352,10 +621,13 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
         <div
           className="agent-messages"
           ref={listRef}
+          id="agent-task-panel"
+          role="tabpanel"
+          aria-labelledby={`agent-tab-${agentMode}`}
           aria-live="polite"
           data-agent-messages
         >
-          {messages.length === 0 && (
+          {messages.length === 0 && agentMode === 'ask' && (
             <div className="agent-empty">
               <p className="agent-empty-title">
                 {t(lang, 'Ask the table a question.', '就这张表问一句。')}
@@ -391,17 +663,76 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
               </div>
             </div>
           )}
-          {messages.map((entry) =>
-            entry.role === 'user' ? (
-              <div
-                key={entry.id}
-                className="agent-msg agent-msg--user"
-                data-agent-message
-                data-agent-role="user"
-              >
-                <p>{entry.text}</p>
-              </div>
-            ) : (
+          {messages.length === 0 && agentMode !== 'ask' && (
+            <div className="agent-empty agent-empty--task">
+              <p className="agent-empty-title">{agentModeIntro(agentMode, lang).title}</p>
+              {agentMode === 'report' && route !== 'report' ? (
+                <>
+                  <p className="agent-empty-note">
+                    {t(
+                      lang,
+                      'Report co-writer reads the live title and standfirst on the report page. Open the report, then reopen the assistant there.',
+                      '报告协作要读取报告页的当前标题和导语。请先去报告页，再从右上角打开助手。',
+                    )}
+                  </p>
+                  <a className="agent-chip" href="#/report" onClick={onClose}>
+                    {t(lang, 'Open the report', '去报告页')}
+                  </a>
+                </>
+              ) : (
+                <>
+                  <p className="agent-empty-note">{agentModeIntro(agentMode, lang).note}</p>
+                  {agentMode === 'report' && (
+                    <div className="agent-chips">
+                      {reportChips.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          className="agent-chip"
+                          onClick={() => void runTask('report', chip)}
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {messages.map((entry) => {
+            if (entry.role === 'user') {
+              return (
+                <div
+                  key={entry.id}
+                  className="agent-msg agent-msg--user"
+                  data-agent-message
+                  data-agent-role="user"
+                >
+                  <p>{entry.text}</p>
+                </div>
+              );
+            }
+            if (entry.role === 'task') {
+              return (
+                <div
+                  key={entry.id}
+                  className="agent-msg agent-msg--assistant agent-msg--task"
+                  data-agent-message
+                  data-agent-role="assistant"
+                >
+                  <AgentTaskView
+                    result={entry.result}
+                    lang={lang}
+                    fallbackText={fallbackNote(entry.result, lang)}
+                    proposalStates={proposalStates}
+                    onApply={applyProposal}
+                    onUndo={undoProposal}
+                  />
+                </div>
+              );
+            }
+            return (
               <div
                 key={entry.id}
                 className="agent-msg agent-msg--assistant"
@@ -417,30 +748,14 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
                     {fallbackNote(entry.answer, lang)}
                   </p>
                 )}
-                {entry.answer.receipts.length > 0 && (
-                  <details className="agent-receipts" data-agent-receipts>
-                    <summary>
-                      {t(
-                        lang,
-                        `Evidence · ${entry.answer.receipts.length}`,
-                        `依据 · ${entry.answer.receipts.length} 条`,
-                      )}
-                    </summary>
-                    <ul>
-                      {entry.answer.receipts.map((receipt, index) => (
-                        <li key={`${entry.id}-${receipt.tool}-${index}`}>
-                          <code className="agent-receipt-tool">{receipt.tool}</code>
-                          <p className="agent-receipt-summary">{receipt.summary}</p>
-                          <code className="agent-receipt-args">
-                            {JSON.stringify(receipt.args)}
-                          </code>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
+                <AgentReceipts receipts={entry.answer.receipts} lang={lang} idPrefix={`${entry.id}`} />
               </div>
-            ),
+            );
+          })}
+          {applyNote && (
+            <p className="agent-apply-note" role="status">
+              {applyNote}
+            </p>
           )}
           {busy && (
             <p className="agent-pending" role="status">
@@ -453,7 +768,7 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
           className="agent-compose"
           onSubmit={(event) => {
             event.preventDefault();
-            void send();
+            submitComposer();
           }}
         >
           <textarea
@@ -463,12 +778,24 @@ export default function AgentDrawer({ open, onClose, ctx, lang }: AgentDrawerPro
             ref={inputRef}
             rows={2}
             value={input}
-            aria-label={t(lang, 'Ask a question about this table', '就这张表问一个问题')}
-            placeholder={t(
-              lang,
-              'Ask about a week, a channel or a metric…',
-              '问问哪一周、哪个渠道或某个指标…',
-            )}
+            aria-label={
+              agentMode === 'ask'
+                ? t(lang, 'Ask a question about this table', '就这张表问一个问题')
+                : t(
+                    lang,
+                    `Add an instruction for ${agentModeLabel(agentMode, lang).toLowerCase()}`,
+                    `给「${agentModeLabel(agentMode, lang)}」补充要求`,
+                  )
+            }
+            placeholder={
+              agentMode === 'ask'
+                ? t(lang, 'Ask about a week, a channel or a metric…', '问问哪一周、哪个渠道或某个指标…')
+                : t(
+                    lang,
+                    'Add an instruction or refinement…',
+                    '补充一个要求，或让它重点看某处…',
+                  )
+            }
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={onInputKeyDown}
           />

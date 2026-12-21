@@ -26,6 +26,7 @@ import {
 } from '../lib/format';
 import { t, tx, useLanguage } from '../lib/i18n';
 import { reportGuide } from '../lib/guide';
+import { registerReportBridge } from '../lib/reportBridge';
 import '../styles/report.css';
 
 function actionText(value: string) {
@@ -178,6 +179,28 @@ export default function Report({
       element.style.height = `${element.scrollHeight}px`;
     }
   }, [editing, draftTitle, draftStandfirst]);
+
+  // The assistant may propose a title or standfirst edit. It can only call
+  // applyPatch after the reader accepts that proposal in the drawer, and the
+  // normal dirty-state/session-draft rules then apply exactly as for typing.
+  useEffect(
+    () =>
+      registerReportBridge({
+        getDraft: () => ({ title: draftTitle, standfirst: draftStandfirst, dirtyTitle, dirtyStandfirst }),
+        applyPatch: (patch) => {
+          if (typeof patch.title === 'string' && patch.title.trim()) {
+            setDraftTitle(patch.title);
+            setDirtyTitle(patch.title !== tx(reportCopy.title, lang));
+          }
+          if (typeof patch.standfirst === 'string' && patch.standfirst.trim()) {
+            setDraftStandfirst(patch.standfirst);
+            setDirtyStandfirst(patch.standfirst !== tx(reportCopy.standfirst, lang));
+          }
+          setCopyStatus('idle');
+        },
+      }),
+    [dirtyStandfirst, dirtyTitle, draftStandfirst, draftTitle, lang, reportCopy],
+  );
 
   const edited =
     draftTitle !== tx(reportCopy.title, lang) ||
