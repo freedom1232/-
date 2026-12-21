@@ -71,6 +71,9 @@ const workflowSteps = [
   },
 ];
 
+type LeavingKind = 'sample' | 'prefilled' | 'upload';
+const TRANSITION_HOLD_MS = 1000;
+
 type ReadingSlide = {
   kind: ReadingChartKind;
   title: string;
@@ -558,7 +561,8 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
     'Read what moved, decide in a decision brief, write the evidence into an AI feature PRD, then check quality with evaluation, feedback and red-team tests.',
     '读懂变化，用决策简报判断优先级，把依据写进 AI 功能 PRD，再用评测、反馈和红队验证质量。',
   );
-  const [leaving, setLeaving] = useState(false);
+  const [leavingKind, setLeavingKind] = useState<LeavingKind | null>(null);
+  const leaving = leavingKind !== null;
   const leaveTimer = useRef<number | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [cueDismissed, setCueDismissed] = useState(false);
@@ -628,23 +632,46 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
     };
   }, []);
 
-  const handleStartSample = () => {
-    if (leaving) return;
+  const beginLeaving = (kind: LeavingKind, action: () => void) => {
+    if (leavingKind) return;
     if (prefersReducedMotion()) {
-      onStartSample();
+      action();
       return;
     }
-    setLeaving(true);
+    setLeavingKind(kind);
     leaveTimer.current = window.setTimeout(() => {
       leaveTimer.current = null;
-      onStartSample();
-    }, 320);
+      setLeavingKind(null);
+      action();
+    }, TRANSITION_HOLD_MS);
   };
+  const handleStartSample = () => beginLeaving('sample', onStartSample);
+  const handleStartPrefilled = () => beginLeaving('prefilled', onStartPrefilled);
+  const handleStartUpload = () => beginLeaving('upload', onStartUpload);
+  const transitionCopy =
+    leavingKind === 'sample'
+      ? {
+          title: t(lang, 'Preparing the sample workbench…', '正在打开样例工作台…'),
+          detail: t(lang, 'Sample data ready · 12 weeks · 768 rows · 5 candidate findings', '样例数据已准备好 · 12 周 · 768 行 · 5 条候选发现'),
+        }
+      : leavingKind === 'prefilled'
+        ? {
+            title: t(lang, 'Opening the prefilled decision brief…', '正在打开决策简报…'),
+            detail: t(lang, 'Sample evidence ready · 5 findings already written', '样例已载入 · 5 条发现已写入'),
+          }
+        : leavingKind === 'upload'
+          ? {
+              title: t(lang, 'Opening the data setup…', '正在打开数据配置…'),
+              detail: t(lang, 'Next: upload a CSV or check the required columns', '下一步：上传 CSV 或核对所需字段'),
+            }
+          : null;
 
   return (
     <div
       className={`home${leaving ? ' is-leaving' : ''}`}
       data-dataset-source={dataset.sampleLabel.en}
+      data-leaving-kind={leavingKind ?? undefined}
+      aria-busy={leaving}
       ref={homeRef}
     >
       <header className="home-top glass-nav">
@@ -706,10 +733,18 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
               borderGlow={0.24}
               softness={0.8}
             >
-              <button type="button" className="entry entry--primary" onClick={handleStartSample}>
+              <button
+                type="button"
+                className="entry entry--primary"
+                onClick={handleStartSample}
+                disabled={leaving}
+                aria-busy={leavingKind === 'sample'}
+              >
                 <span className="entry-label">
                   <Play size={20} weight="fill" aria-hidden="true" />
-                  {t(lang, 'Start with the sample', '用样例数据开始')}
+                  {leavingKind === 'sample'
+                    ? t(lang, 'Preparing the sample workbench…', '正在打开样例工作台…')
+                    : t(lang, 'Start with the sample', '用样例数据开始')}
                 </span>
                 <span className="entry-tail" aria-hidden="true">
                   <span className="entry-meta">{t(lang, '768 rows', '768 行')}</span>
@@ -730,10 +765,18 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
               borderGlow={0.3}
               softness={0.8}
             >
-              <button type="button" className="entry" onClick={onStartPrefilled}>
+              <button
+                type="button"
+                className="entry"
+                onClick={handleStartPrefilled}
+                disabled={leaving}
+                aria-busy={leavingKind === 'prefilled'}
+              >
                 <span className="entry-label">
                   <FileText size={20} aria-hidden="true" />
-                  {t(lang, 'Read the prefilled report', '查看预填样例报告')}
+                  {leavingKind === 'prefilled'
+                    ? t(lang, 'Opening the prefilled decision brief…', '正在打开决策简报…')
+                    : t(lang, 'Read the prefilled report', '查看预填样例报告')}
                 </span>
                 <span className="entry-tail" aria-hidden="true">
                   <span className="entry-meta">{t(lang, `${insights.length} findings`, `${insights.length} 条发现`)}</span>
@@ -752,10 +795,18 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
               borderGlow={0.3}
               softness={0.8}
             >
-              <button type="button" className="entry" onClick={onStartUpload}>
+              <button
+                type="button"
+                className="entry"
+                onClick={handleStartUpload}
+                disabled={leaving}
+                aria-busy={leavingKind === 'upload'}
+              >
                 <span className="entry-label">
                   <UploadSimple size={20} aria-hidden="true" />
-                  {t(lang, 'Upload your own data', '上传自己的数据')}
+                  {leavingKind === 'upload'
+                    ? t(lang, 'Opening the data setup…', '正在打开数据配置…')
+                    : t(lang, 'Upload your own data', '上传自己的数据')}
                 </span>
                 <span className="entry-tail" aria-hidden="true">
                   <span className="entry-meta">{t(lang, 'CSV · local', 'CSV · 本地')}</span>
@@ -831,7 +882,19 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
         </nav>
       </footer>
 
-      {leaving ? <div className="home-transition" aria-hidden="true" /> : null}
+      {leaving && transitionCopy ? (
+        <div
+          className="home-transition"
+          role="status"
+          aria-live="polite"
+          data-home-transition-kind={leavingKind ?? undefined}
+        >
+          <div className="home-transition-card">
+            <p className="home-transition-title">{transitionCopy.title}</p>
+            <p className="home-transition-detail">{transitionCopy.detail}</p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

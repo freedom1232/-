@@ -1383,20 +1383,54 @@ html[lang='en'] .home-claim .bit-blur__piece:nth-last-child(1)::after {
   color: var(--color-fg-tertiary);
 }
 
-/* Primary-click gate: the lime line opens from the button to the viewport in
-   320ms. The home content beneath stays mounted; reduced motion skips it. */
+/* Entry transition: the lime gate opens, holds a short status line so the
+   change reads as intentional, then the route hands over at ~1s. Reduced
+   motion skips the overlay and calls the action immediately. */
 .home-transition {
   position: fixed;
   inset: 0;
   z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
   background: var(--color-accent-base);
   clip-path: inset(50% 0 50% 0);
   pointer-events: all;
-  animation: home-gate-open 280ms var(--home-ease) 40ms both;
+  text-align: center;
+  animation: home-gate-open 300ms var(--home-ease) both;
+}
+
+.home-transition-card {
+  display: grid;
+  gap: 10px;
+  max-width: 600px;
+}
+
+.home-transition-title {
+  margin: 0;
+  color: var(--color-fg-on-accent);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(1.45rem, 2.7vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.home-transition-detail {
+  margin: 0;
+  color: var(--color-fg-on-accent);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.01em;
+  line-height: 1.65;
 }
 
 .home.is-leaving .entry--primary {
   transform: scale(0.97);
+}
+
+.home.is-leaving .entry {
+  cursor: progress;
 }
 
 /* Opening / authored motion. Every effect has a static final state below. */

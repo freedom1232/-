@@ -6,6 +6,7 @@ import InsightAudit from './InsightAudit';
 import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
 import WorkspaceBar from './WorkspaceBar';
+import WorkbenchPreface from './WorkbenchPreface';
 import AnimatedList from './bits/AnimatedList';
 import CountUp from './bits/CountUp';
 import { prefersCoarsePointer, prefersReducedMotion } from './bits/env';
@@ -588,6 +589,8 @@ export default function Workbench({
         allInsights={allInsights}
         adopted={adopted}
       />
+
+      <WorkbenchPreface analysis={analysis} lang={lang} insightCount={allInsights.length} />
 
       <StorageNotice kind={storageNotice} />
 

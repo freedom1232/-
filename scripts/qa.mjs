@@ -4648,6 +4648,150 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 27. Workbench orientation and a deliberate entry transition: the same gate
+// pacing for all three home entries, with readable status copy in the hold.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForSelector('.entry--primary');
+  await page.waitForTimeout(750);
+  const clickedAt = Date.now();
+  await page.locator('.entry--primary').click();
+  await page.waitForTimeout(80);
+  const early = await page.evaluate(() => ({
+    hash: location.hash,
+    overlay: Boolean(document.querySelector('.home-transition')),
+    kind: document.querySelector('.home')?.getAttribute('data-leaving-kind'),
+    button: document.querySelector('.entry--primary .entry-label')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    disabled: document.querySelector('.entry--primary')?.hasAttribute('disabled') ?? false,
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    detail: document.querySelector('.home-transition-detail')?.textContent ?? '',
+    copyOpacity: document.querySelector('.home-transition-card') ? getComputedStyle(document.querySelector('.home-transition-card')).opacity : null,
+    overlayMs: document.querySelector('.home-transition') ? getComputedStyle(document.querySelector('.home-transition')).animationDuration : null,
+  }));
+  console.log('entry transition early', JSON.stringify(early));
+  if (early.hash !== '#/' || !early.overlay || early.kind !== 'sample' || !early.disabled ||
+      !early.button.includes('正在打开样例工作台') || !early.title.includes('正在打开样例工作台') ||
+      !early.detail.includes('12 周') || !early.detail.includes('768 行') || !early.detail.includes('5 条候选发现') ||
+      early.copyOpacity !== '1' || early.overlayMs !== '0.3s') {
+    failures.push('entry transition: the first 80ms does not give clear pressed/loading feedback and visible status copy');
+  }
+  await page.waitForTimeout(360);
+  const hold = await page.evaluate(() => ({
+    hash: location.hash,
+    overlay: Boolean(document.querySelector('.home-transition')),
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    clip: document.querySelector('.home-transition') ? getComputedStyle(document.querySelector('.home-transition')).clipPath : '',
+  }));
+  console.log('entry transition hold', JSON.stringify(hold));
+  if (hold.hash !== '#/' || !hold.overlay || !hold.title.includes('正在打开样例工作台') ||
+      (hold.clip !== 'none' && hold.clip.includes('50%'))) {
+    failures.push('entry transition: the gate closes or navigates before the status has time to be read');
+  }
+  await page.screenshot({ path: path.join(outDir, 'home-transition-hold.png') });
+  await page.waitForFunction(
+    () => location.hash === '#/workbench' && Boolean(document.querySelector('.wb-main')),
+    null,
+    { timeout: 4000 },
+  );
+  const elapsed = Date.now() - clickedAt;
+  console.log('entry transition arrived', JSON.stringify({ elapsed, preface: await page.locator('[data-wb-preface]').isVisible() }));
+  if (elapsed < 900 || elapsed > 2600) failures.push(`entry transition: expected a deliberate ~1s handoff, got ${elapsed}ms`);
+  await page.waitForTimeout(350);
+  const preface = await page.evaluate(() => ({
+    visible: Boolean(document.querySelector('[data-wb-preface]')),
+    title: document.querySelector('.wb-preface-title')?.textContent ?? '',
+    text: document.querySelector('[data-wb-preface]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    items: document.querySelectorAll('.wb-preface-item').length,
+    beforeHero: Boolean(document.querySelector('[data-wb-preface]')?.compareDocumentPosition(document.querySelector('.wb-lead')) & Node.DOCUMENT_POSITION_FOLLOWING),
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  console.log('workbench preface', JSON.stringify({ title: preface.title, items: preface.items, beforeHero: preface.beforeHero, overflow: preface.overflow }));
+  if (!preface.visible || preface.items !== 3 || !preface.beforeHero || !preface.title.includes('有证据的内容复盘') ||
+      !preface.text.includes('内容增长复盘的业务负责人') || !preface.text.includes('12 周') || !preface.text.includes('768 行') ||
+      !preface.text.includes('5 条候选发现') || !preface.text.includes('最近 4 周对比前 4 周') ||
+      !preface.text.includes('算清') || !preface.text.includes('核实') || !preface.text.includes('交付') ||
+      !preface.text.includes('不替你拍板') || !preface.text.includes('数据留在浏览器里') || preface.overflow > 1) {
+    failures.push('workbench preface: the context/role/task/site-capability orientation is incomplete or misplaced');
+  }
+  await page.locator('[data-wb-preface]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: path.join(outDir, 'workbench-preface.png') });
+
+  // The two secondary entries use the same readable transition instead of snapping.
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(700);
+  await page.locator('.home-secondary .entry').first().click();
+  await page.waitForTimeout(80);
+  const prefilled = await page.evaluate(() => ({
+    kind: document.querySelector('.home')?.getAttribute('data-leaving-kind'),
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    detail: document.querySelector('.home-transition-detail')?.textContent ?? '',
+    label: document.querySelector('.home-secondary .entry .entry-label')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+  }));
+  if (prefilled.kind !== 'prefilled' || !prefilled.title.includes('正在打开决策简报') || !prefilled.detail.includes('5 条发现') || !prefilled.label.includes('正在打开决策简报')) {
+    failures.push('entry transition: the prefilled-report entry does not share the readable pacing');
+  }
+  await page.waitForFunction(() => location.hash === '#/report' && Boolean(document.querySelector('.report-topbar')), null, { timeout: 4000 });
+  await page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await page.waitForTimeout(700);
+  await page.locator('.home-secondary .entry').nth(1).click();
+  await page.waitForTimeout(80);
+  const upload = await page.evaluate(() => ({
+    kind: document.querySelector('.home')?.getAttribute('data-leaving-kind'),
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    label: document.querySelectorAll('.home-secondary .entry .entry-label')[1]?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+  }));
+  if (upload.kind !== 'upload' || !upload.title.includes('正在打开数据配置') || !upload.label.includes('正在打开数据配置')) {
+    failures.push('entry transition: the upload entry does not share the readable pacing');
+  }
+  await page.waitForFunction(() => location.hash.includes('#/configure?upload=1'), null, { timeout: 4000 });
+  await context.close();
+
+  const reduced = await newOfflinePage({ width: 1440, height: 900 });
+  await reduced.page.emulateMedia({ reducedMotion: 'reduce' });
+  await reduced.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await reduced.page.waitForSelector('.entry--primary');
+  await reduced.page.locator('.entry--primary').click();
+  await reduced.page.waitForFunction(() => location.hash === '#/workbench', null, { timeout: 1500 });
+  if ((await reduced.page.locator('.home-transition').count()) !== 0) {
+    failures.push('entry transition: reduced-motion still shows the full-screen gate');
+  }
+  await reduced.context.close();
+
+  const mobile = await newOfflinePage({ width: 390, height: 844 });
+  await mobile.page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await mobile.page.waitForSelector('[data-wb-preface]');
+  await mobile.page.waitForTimeout(350);
+  const mobilePreface = await mobile.page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    items: document.querySelectorAll('.wb-preface-item').length,
+    height: Math.round(document.querySelector('.wb-preface-card')?.getBoundingClientRect().height ?? 0),
+  }));
+  console.log('workbench preface mobile', JSON.stringify(mobilePreface));
+  if (mobilePreface.overflow > 1 || mobilePreface.items !== 3 || mobilePreface.height <= 0) {
+    failures.push('workbench preface: the mobile orientation overflows or is incomplete');
+  }
+  await mobile.page.locator('[data-wb-preface]').scrollIntoViewIfNeeded();
+  await mobile.page.waitForTimeout(100);
+  await mobile.page.screenshot({ path: path.join(outDir, 'workbench-preface-mobile.png') });
+  await mobile.page.goto(`${fileUrl}#/`, { waitUntil: 'load' });
+  await mobile.page.waitForTimeout(700);
+  await mobile.page.locator('.entry--primary').click();
+  await mobile.page.waitForTimeout(420);
+  const mobileGate = await mobile.page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    title: document.querySelector('.home-transition-title')?.textContent ?? '',
+    detail: document.querySelector('.home-transition-detail')?.textContent ?? '',
+  }));
+  if (mobileGate.overflow > 1 || !mobileGate.title.includes('正在打开样例工作台') || !mobileGate.detail.includes('768 行')) {
+    failures.push('entry transition: the status gate is missing or overflows on mobile');
+  }
+  await mobile.page.screenshot({ path: path.join(outDir, 'home-transition-hold-mobile.png') });
+  await mobile.page.waitForFunction(() => location.hash === '#/workbench', null, { timeout: 4000 });
+  await mobile.context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');
