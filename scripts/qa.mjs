@@ -3105,9 +3105,15 @@ for (const [label, width, height] of [
       leadFont: lead ? getComputedStyle(lead.querySelector('h2')).fontFamily : '',
       reportTitleFont: getComputedStyle(document.querySelector('.paper-title')).fontFamily,
       bandRadius: band ? getComputedStyle(band).borderRadius : '',
+      bandClass: band?.className ?? '',
+      bandBackground: band ? getComputedStyle(band).backgroundColor : '',
       briefsHead: document.querySelector('.paper-briefs-head h2')?.textContent?.trim() ?? '',
       inlineCaveats: document.querySelectorAll('.paper-finding .paper-caveat').length,
       limitsCaveats: document.querySelectorAll('.paper-limits .paper-caveat').length,
+      leadEvidence: document.querySelectorAll('.paper-finding--lead .paper-evidence > div').length,
+      briefEvidenceInline: document.querySelectorAll('.paper-finding:not(.paper-finding--lead) .paper-evidence').length,
+      appendixItems: document.querySelectorAll('.paper-evidence-appendix .paper-appendix-item').length,
+      appendixEvidence: document.querySelectorAll('.paper-evidence-appendix .paper-evidence > div').length,
       nextItems: document.querySelectorAll('.paper-next li').length,
       nextTypeSize: parseFloat(getComputedStyle(document.querySelector('.next-type')).fontSize),
       nextActionSize: parseFloat(getComputedStyle(document.querySelector('.next-action')).fontSize),
@@ -3149,6 +3155,16 @@ for (const [label, width, height] of [
     !initial.nextBeforeLimits
   ) {
     failures.push(`report stage: the report still reads as repeated templates rather than lead, signals, actions and limits (${JSON.stringify({ briefsHead: initial.briefsHead, inlineCaveats: initial.inlineCaveats, typeSize: initial.nextTypeSize, actionSize: initial.nextActionSize })})`);
+  }
+  if (
+    initial.bandClass.includes('anchor-dark') ||
+    initial.bandBackground !== 'rgba(0, 0, 0, 0)' ||
+    initial.leadEvidence < 1 ||
+    initial.briefEvidenceInline !== 0 ||
+    initial.appendixItems !== 4 ||
+    initial.appendixEvidence < 1
+  ) {
+    failures.push(`report stage: the paper readout strip or the evidence appendix is not in its intended form (${JSON.stringify({ bandClass: initial.bandClass, bandBackground: initial.bandBackground, leadEvidence: initial.leadEvidence, briefEvidenceInline: initial.briefEvidenceInline, appendixItems: initial.appendixItems, appendixEvidence: initial.appendixEvidence })})`);
   }
 
   await page.locator('.report-guide-note .guide-note-toggle').click();

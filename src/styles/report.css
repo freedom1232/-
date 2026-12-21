@@ -337,14 +337,14 @@
 .paper-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: var(--space-8) 0 0;
+  margin: var(--space-6) 0 0;
   border-top: var(--border-hair) solid var(--color-border-default);
   border-bottom: var(--border-hair) solid var(--color-border-default);
 }
 
 .paper-facts > div {
   min-width: 0;
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
   border-left: var(--border-hair) solid var(--color-border-default);
 }
 
@@ -354,8 +354,9 @@
 }
 
 .paper-facts dt {
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--font-tracking-label);
   line-height: 1.4;
 }
@@ -364,7 +365,7 @@
   margin: var(--space-2) 0 0;
   color: var(--color-fg-primary);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xl);
+  font-size: clamp(1.55rem, 2.1vw, 1.9rem);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--font-tracking-measured);
   line-height: 1;
@@ -624,20 +625,6 @@
   margin: var(--space-2) auto var(--space-5);
 }
 
-/* On the report the readout is a flush data band, not a second rounded card
-   nested inside the paper. Its gutter follows the paper's own padding. */
-.report-paper {
-  --paper-gutter: var(--space-10);
-}
-
-.report-paper .paper-facts.anchor-dark.anchor-dark {
-  margin-right: calc(-1 * var(--paper-gutter));
-  margin-left: calc(-1 * var(--paper-gutter));
-  padding-right: var(--paper-gutter);
-  padding-left: var(--paper-gutter);
-  border-radius: 0;
-}
-
 .paper-finding--lead {
   padding-top: var(--space-5);
   padding-bottom: var(--space-10);
@@ -748,7 +735,8 @@
 }
 
 .paper-next > .paper-group-head,
-.paper-limits > .paper-group-head {
+.paper-limits > .paper-group-head,
+.paper-evidence-appendix > .paper-group-head {
   padding-top: 0;
 }
 
@@ -828,6 +816,65 @@
   line-height: inherit;
 }
 
+.paper-evidence-appendix {
+  margin-top: 0;
+  padding-top: var(--space-6);
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.paper-appendix-list {
+  margin-top: var(--space-4);
+}
+
+.paper-appendix-item {
+  padding: var(--space-5) 0;
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.paper-appendix-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--font-tracking-label);
+  line-height: 1.4;
+}
+
+.paper-appendix-item h3 {
+  max-width: 640px;
+  margin: var(--space-2) 0 0;
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.paper-appendix-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);
+  align-items: start;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.paper-appendix-body.is-text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.paper-appendix-body .paper-evidence > div {
+  padding: 8px 0;
+}
+
+.paper-appendix-body .paper-figure {
+  justify-self: end;
+  max-width: 280px;
+  padding-top: 0;
+}
+
 /* Responsive. */
 @media (max-width: 900px) {
   .report-topbar {
@@ -839,7 +886,6 @@
   }
 
   .report-paper {
-    --paper-gutter: var(--space-6);
     padding: var(--space-6) var(--space-6);
   }
 
@@ -857,6 +903,11 @@
   }
 
   .paper-finding-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .paper-appendix-body {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
@@ -880,7 +931,6 @@
   }
 
   .report-paper {
-    --paper-gutter: var(--space-4);
     padding: var(--space-5) var(--space-4);
   }
 
@@ -1019,9 +1069,9 @@
     border-bottom-color: var(--color-text-primary) !important;
   }
 
-  .report-paper .paper-facts.anchor-dark.anchor-dark {
-    margin-right: 0;
-    margin-left: 0;
+  .paper-facts::before {
+    display: none !important;
+    content: none !important;
   }
 
   .fact-delta {
@@ -1033,6 +1083,7 @@
   }
 
   .paper-finding,
+  .paper-appendix-item,
   .paper-masthead,
   .paper-facts,
   .paper-next,

@@ -122,6 +122,7 @@ export default function Report({
     () => allInsights.filter((insight) => adopted.has(insight.id)),
     [adopted, allInsights],
   );
+  const orderedSelected = selected;
   const modeOption =
     reportOptions.find((option) => option.id === request.reportMode) ??
     reportOptions[reportOptions.length - 1];
@@ -546,7 +547,7 @@ export default function Report({
               <p className="paper-standfirst">{draftStandfirst}</p>
             )}
 
-            <dl className="paper-facts anchor-dark">
+            <dl className="paper-facts">
               {facts.map((fact) => (
                 <div key={fact.label}>
                   <dt>{fact.label}</dt>
@@ -559,8 +560,10 @@ export default function Report({
             </dl>
 
             <div className="paper-sections">
-              {selected.map((insight, index) => {
+              {orderedSelected.map((insight, index) => {
                 const custom = isCustomInsight(insight);
+                const lead = index === 0;
+                const showStrength = custom || insight.id === 'anomaly';
                 const evidence =
                   request.evidenceMode === 'headline'
                     ? insight.evidence.slice(0, 1)
@@ -582,19 +585,19 @@ export default function Report({
                     <div className="paper-finding-top">
                       <span className="paper-finding-index">{insight.index}</span>
                       <span className="paper-finding-type">{tx(insight.typeLabel, lang)}</span>
-                      <span className="paper-finding-strength">
-              {custom
-                ? t(lang, 'Added by hand · calculated locally', '手动添加 · 本地计算')
-                : insight.id === 'anomaly'
-                ? analysis.anomaly.significant
-                  ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
-                  : t(
-                      lang,
-                      `No week past the ${anomalySensitivityLabel(analysis.anomalySensitivity).en.toLowerCase()} bar`,
-                      `未达到「${anomalySensitivityLabel(analysis.anomalySensitivity).zh}」门槛`,
-                    )
-                : t(lang, 'Recalculable from the source table', '可由原表复算')}
-                      </span>
+                      {showStrength && (
+                        <span className="paper-finding-strength">
+                          {custom
+                            ? t(lang, 'Added by hand · calculated locally', '手动添加 · 本地计算')
+                            : analysis.anomaly.significant
+                              ? t(lang, 'Single-week anomaly, needs checking', '单周异常，待核查')
+                              : t(
+                                  lang,
+                                  `No week past the ${anomalySensitivityLabel(analysis.anomalySensitivity).en.toLowerCase()} bar`,
+                                  `未达到「${anomalySensitivityLabel(analysis.anomalySensitivity).zh}」门槛`,
+                                )}
+                        </span>
+                      )}
                     </div>
                     {custom && (
                       <p className="paper-finding-question">
@@ -604,23 +607,25 @@ export default function Report({
                     )}
                     <h2>{tx(insight.title, lang)}</h2>
                     <p className="paper-finding-summary">{tx(insight.summary, lang)}</p>
-                    <div
-                      className={`paper-finding-body${showCharts && !custom ? '' : ' is-text-only'}`}
-                    >
-                      <dl className="paper-evidence">
-                        {evidence.map((item) => (
-                          <div key={item.label.en}>
-                            <dt>{tx(item.label, lang)}</dt>
-                            <dd>{tx(item.value, lang)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {showCharts && !custom && (
-                        <figure className="paper-figure">
-                          <InsightChart id={insight.id} lang={lang} analysis={analysis} />
-                        </figure>
-                      )}
-                    </div>
+                    {lead && (
+                      <div
+                        className={`paper-finding-body${showCharts && !custom ? '' : ' is-text-only'}`}
+                      >
+                        <dl className="paper-evidence">
+                          {evidence.map((item) => (
+                            <div key={item.label.en}>
+                              <dt>{tx(item.label, lang)}</dt>
+                              <dd>{tx(item.value, lang)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        {showCharts && !custom && (
+                          <figure className="paper-figure">
+                            <InsightChart id={insight.id} lang={lang} analysis={analysis} />
+                          </figure>
+                        )}
+                      </div>
+                    )}
                     </section>
                   </Fragment>
                 );
@@ -635,7 +640,7 @@ export default function Report({
                 <h2 id="paper-next-title">{t(lang, 'What to verify first', '先核对这几件事')}</h2>
               </header>
               <ol>
-                {selected.map((insight, index) => (
+                {orderedSelected.map((insight, index) => (
                   <li key={insight.id}>
                     <span className="next-index" aria-hidden="true">
                       {String(index + 1).padStart(2, '0')}
@@ -655,7 +660,7 @@ export default function Report({
                 </h2>
               </header>
               <div className="paper-caveat-list">
-                {selected.map((insight) => (
+                {orderedSelected.map((insight) => (
                   <p className="paper-caveat" key={insight.id}>
                     <span className="paper-caveat-type">{tx(insight.typeLabel, lang)}</span>
                     <span>{tx(insight.caveat, lang)}</span>
@@ -663,6 +668,56 @@ export default function Report({
                 ))}
               </div>
             </section>
+
+            {orderedSelected.length > 1 && (
+              <section className="paper-evidence-appendix" aria-labelledby="paper-evidence-title">
+                <header className="paper-group-head">
+                  <p className="paper-section-label">
+                    {t(lang, 'Evidence appendix', '证据附录')}
+                  </p>
+                  <h2 id="paper-evidence-title">
+                    {t(lang, 'The numbers behind the other signals', '其余信号背后的数字')}
+                  </h2>
+                </header>
+                <div className="paper-appendix-list">
+                  {orderedSelected.slice(1).map((insight) => {
+                    const custom = isCustomInsight(insight);
+                    const evidence =
+                      request.evidenceMode === 'headline'
+                        ? insight.evidence.slice(0, 1)
+                        : insight.evidence;
+                    return (
+                      <article className="paper-appendix-item" key={insight.id}>
+                        <header className="paper-appendix-head">
+                          <span className="paper-finding-index">{insight.index}</span>
+                          <span className="paper-finding-type">
+                            {tx(insight.typeLabel, lang)}
+                          </span>
+                        </header>
+                        <h3>{tx(insight.title, lang)}</h3>
+                        <div
+                          className={`paper-appendix-body${showCharts && !custom ? '' : ' is-text-only'}`}
+                        >
+                          <dl className="paper-evidence">
+                            {evidence.map((item) => (
+                              <div key={item.label.en}>
+                                <dt>{tx(item.label, lang)}</dt>
+                                <dd>{tx(item.value, lang)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {showCharts && !custom && (
+                            <figure className="paper-figure">
+                              <InsightChart id={insight.id} lang={lang} analysis={analysis} />
+                            </figure>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {showClosing && (
               <blockquote className="paper-closing">{tx(reportCopy.closing, lang)}</blockquote>
