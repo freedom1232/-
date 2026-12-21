@@ -498,6 +498,17 @@ export default function Report({
           collapsible
         />
 
+        <nav className="wb-lab-links report-lab-links" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
+          <a href="#/prd">
+            <span>{t(lang, 'Write an AI feature PRD', '写 AI 功能 PRD')}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a href="#/eval">
+            <span>{t(lang, 'Agent evaluation & feedback', 'Agent 评测与反馈')}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </nav>
+
         {selected.length === 0 ? (
           <section className="report-empty">
             <p className="micro">{t(lang, 'The report is waiting.', '报告还在等你的判断。')}</p>

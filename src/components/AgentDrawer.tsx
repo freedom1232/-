@@ -23,6 +23,7 @@ import type { ToolContext } from '../lib/tools';
 import type { Route } from '../lib/useHashRoute';
 import type { CustomInsight } from '../lib/customQuestions';
 import { getReportBridge } from '../lib/reportBridge';
+import { recordAgentFeedback } from '../lib/agentFeedback';
 import {
   agentModeIntro,
   agentModeLabel,
@@ -453,6 +454,12 @@ export default function AgentDrawer({
       return;
     }
     applyReportPatch(proposal.patch);
+    recordAgentFeedback({
+      kind: 'apply',
+      mode: 'report',
+      channel,
+      detail: proposal.id,
+    });
     patchThread(agentMode, (thread) => ({
       proposalStates: { ...thread.proposalStates, [proposal.id]: 'applied' },
       applyNote: t(lang, 'Applied. You can undo it here.', '已应用，可在这里撤销。'),
@@ -462,6 +469,12 @@ export default function AgentDrawer({
 
   const undoProposal = (proposal: ReportProposal) => {
     applyReportPatch(proposal.undoPatch);
+    recordAgentFeedback({
+      kind: 'undo',
+      mode: 'report',
+      channel,
+      detail: proposal.id,
+    });
     patchThread(agentMode, (thread) => ({
       proposalStates: { ...thread.proposalStates, [proposal.id]: 'undone' },
       applyNote: t(lang, 'Undone.', '已撤销。'),
@@ -471,6 +484,12 @@ export default function AgentDrawer({
 
   const followUpFromCard = (question: string) => {
     if (busy) return;
+    recordAgentFeedback({
+      kind: 'followup',
+      mode: agentMode,
+      channel,
+      detail: question,
+    });
     controllerRef.current?.abort();
     setAgentMode('ask');
     patchThread('ask', emptyThread());

@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { copyPlainText } from '../lib/clipboard';
+import {
+  recordAgentFeedback,
+  type AgentFeedbackRating,
+} from '../lib/agentFeedback';
 import { t, type Lang } from '../lib/i18n';
 import {
   agentModeLabel,
@@ -204,10 +208,41 @@ export default function AgentTaskView({
   onRefresh: () => void;
 }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [rating, setRating] = useState<AgentFeedbackRating | null>(null);
   const copyResult = async () => {
     const ok = await copyPlainText(taskAsText(result, lang));
     setCopyState(ok ? 'copied' : 'error');
+    if (ok) {
+      recordAgentFeedback({
+        kind: 'copy',
+        mode: result.mode,
+        channel: result.channel,
+      });
+    }
   };
+  const refreshResult = () => {
+    recordAgentFeedback({
+      kind: 'regenerate',
+      mode: result.mode,
+      channel: result.channel,
+    });
+    onRefresh();
+  };
+  const rateResult = (value: AgentFeedbackRating) => {
+    setRating(value);
+    recordAgentFeedback({
+      kind: 'rating',
+      mode: result.mode,
+      channel: result.channel,
+      rating: value,
+    });
+  };
+  const ratingOptions: { value: AgentFeedbackRating; label: string }[] = [
+    { value: 'useful', label: t(lang, 'Useful', '有用') },
+    { value: 'insufficient', label: t(lang, 'Not enough evidence', '证据不足') },
+    { value: 'vague', label: t(lang, 'Too vague', '不具体') },
+    { value: 'irrelevant', label: t(lang, 'Not relevant', '不相关') },
+  ];
   return (
     <div
       className={`agent-task agent-task--${result.mode}`}
@@ -219,7 +254,7 @@ export default function AgentTaskView({
           type="button"
           className="agent-task-tool"
           data-agent-refresh
-          onClick={onRefresh}
+          onClick={refreshResult}
         >
           {t(lang, 'Regenerate', '重新生成')}
         </button>
@@ -283,6 +318,34 @@ export default function AgentTaskView({
       {result.cards.length === 0 && result.proposals.length === 0 && result.verdict === undefined && (
         <AgentReceipts receipts={result.receipts} lang={lang} idPrefix={result.mode} />
       )}
+      <div className="agent-feedback" data-agent-feedback>
+        <span className="agent-feedback-label">
+          {t(lang, 'Was this result useful?', '这条结果有用吗？')}
+        </span>
+        <div
+          className="agent-feedback-options"
+          role="group"
+          aria-label={t(lang, 'Rate this result', '评价这条结果')}
+        >
+          {ratingOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`agent-feedback-option${rating === option.value ? ' is-selected' : ''}`}
+              data-agent-rate={option.value}
+              aria-pressed={rating === option.value}
+              onClick={() => rateResult(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {rating && (
+          <span className="agent-feedback-note" role="status">
+            {t(lang, 'Saved locally. It never leaves this browser.', '已保存在本机，不会上传。')}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

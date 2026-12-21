@@ -850,6 +850,17 @@ export default function Workbench({
             collapsible
           />
 
+          <nav className="wb-lab-links" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
+            <a href="#/prd">
+              <span>{t(lang, 'Write an AI feature PRD', '写 AI 功能 PRD')}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+            <a href="#/eval">
+              <span>{t(lang, 'Agent evaluation & feedback', 'Agent 评测与反馈')}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </nav>
+
           <section className="kpi-grid anchor-dark" aria-label={t(lang, 'Key numbers', '关键数字')}>
               {kpis.map((kpi, index) => {
                 const parts = splitKpiValue(kpi.value);

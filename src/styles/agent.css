@@ -814,6 +814,60 @@
   line-height: 1.5;
 }
 
+.agent-feedback {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.agent-feedback-label {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.agent-feedback-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.agent-feedback-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-hit-target);
+  padding: 0 10px;
+  border: var(--border-hair) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.agent-feedback-option:hover {
+  border-color: var(--color-border-default);
+  background: var(--color-surface-raised);
+  color: var(--color-fg-primary);
+}
+
+.agent-feedback-option.is-selected {
+  border-color: var(--color-accent-base);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+}
+
+.agent-feedback-note {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
 .agent-empty--task .agent-chips {
   margin-top: var(--space-1);
 }

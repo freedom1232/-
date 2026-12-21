@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-export type Route = 'home' | 'configure' | 'workbench' | 'report' | 'guide' | 'case-study';
+export type Route =
+  | 'home'
+  | 'configure'
+  | 'workbench'
+  | 'report'
+  | 'guide'
+  | 'case-study'
+  | 'eval'
+  | 'prd';
 
 function parseHash(): Route {
   if (typeof window === 'undefined') return 'home';
@@ -10,7 +18,9 @@ function parseHash(): Route {
     hash === 'workbench' ||
     hash === 'report' ||
     hash === 'guide' ||
-    hash === 'case-study'
+    hash === 'case-study' ||
+    hash === 'eval' ||
+    hash === 'prd'
   ) {
     return hash;
   }

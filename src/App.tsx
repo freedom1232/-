@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AgentDrawer from './components/AgentDrawer';
 import Configurator from './components/Configurator';
 import CaseStudy from './components/CaseStudy';
+import EvaluationLab from './components/EvaluationLab';
 import Guide from './components/Guide';
 import Home from './components/Home';
 import Report from './components/Report';
+import PrdWorkspace from './components/PrdWorkspace';
 import Workbench from './components/Workbench';
 import WorkbenchBoundary from './components/WorkbenchBoundary';
 import { LanguageProvider, t, useLanguage } from './lib/i18n';
@@ -264,6 +266,8 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
       report: { en: 'Corollary — Report', zh: '明析 Corollary — 报告' },
       guide: { en: 'Corollary — How to use', zh: '明析 Corollary — 使用指南' },
       'case-study': { en: 'Corollary — Product case', zh: '明析 Corollary — 产品案例' },
+      eval: { en: 'Corollary — AI evaluation', zh: '明析 Corollary — AI 评测' },
+      prd: { en: 'Corollary — AI feature PRD', zh: '明析 Corollary — AI 功能 PRD' },
     };
     document.title = titles[route][lang];
   }, [route, lang]);
@@ -331,6 +335,15 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         )}
         {route === 'guide' && <Guide />}
         {route === 'case-study' && <CaseStudy />}
+        {route === 'eval' && <EvaluationLab />}
+        {route === 'prd' && (
+          <PrdWorkspace
+            analysis={analysis}
+            ctx={agentCtx}
+            adopted={adopted}
+            customInsights={customInsights}
+          />
+        )}
       </div>
       <AgentDrawer
         open={agentOpen}

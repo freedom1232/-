@@ -3911,6 +3911,284 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 21. AI quality lab: golden rule baseline, red-team checks, local feedback,
+// and an AI feature PRD that survives edits, export and optional model review.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.waitForTimeout(300);
+  const initialLab = await page.evaluate(() => ({
+    title: document.querySelector('.lab-hero h1')?.textContent ?? '',
+    empty: Boolean(document.querySelector('[data-eval-empty]')),
+    modelDisabled: document.querySelector('[data-eval-run="model"]')?.disabled ?? false,
+    ruleDisabled: document.querySelector('[data-eval-run="rule"]')?.disabled ?? true,
+    links: Array.from(document.querySelectorAll('.lab-top-right a')).map((node) => node.getAttribute('href')),
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  console.log('ai lab initial', JSON.stringify(initialLab));
+  if (!initialLab.title.includes('不靠感觉') || !initialLab.empty ||
+      !initialLab.modelDisabled || initialLab.ruleDisabled || initialLab.overflow > 1 ||
+      !initialLab.links.includes('#/workbench') || !initialLab.links.includes('#/prd')) {
+    failures.push('ai lab: initial state, keys or navigation is wrong');
+  }
+  await page.locator('[data-eval-run="rule"]').click();
+  await page.waitForSelector('[data-eval-results]', { timeout: 30000 });
+  await page.waitForTimeout(200);
+  const ruleRun = await page.evaluate(() => ({
+    cases: Array.from(document.querySelectorAll('[data-eval-case-id]')).map((node) => ({
+      id: node.getAttribute('data-eval-case-id'),
+      status: node.getAttribute('data-eval-status'),
+    })),
+    stats: Array.from(document.querySelectorAll('.lab-stat-value')).map((node) => node.textContent),
+    history: document.querySelectorAll('[data-eval-run-id]').length,
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  console.log('ai lab rule baseline', JSON.stringify(ruleRun));
+  if (ruleRun.cases.length !== 8 || ruleRun.cases.some((item) => item.status !== 'pass')) {
+    failures.push('ai lab: the golden rule baseline should pass all 8 cases');
+  }
+  if (ruleRun.stats[0] !== '8/8' || ruleRun.history !== 1 || ruleRun.overflow > 1) {
+    failures.push('ai lab: baseline summary, history or layout is not correct');
+  }
+  await page.locator('[data-redteam-run]').click();
+  await page.waitForSelector('[data-redteam-id]', { timeout: 10000 });
+  await page.waitForTimeout(150);
+  const redteam = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-redteam-id]')).map((node) => node.getAttribute('data-redteam-status')),
+  );
+  console.log('ai lab red-team', JSON.stringify(redteam));
+  if (redteam.length !== 3 || redteam.some((status) => status !== 'pass')) {
+    failures.push('ai lab: one of the red-team guardrails did not pass');
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: path.join(outDir, 'ai-eval-rule-baseline.png') });
+
+  // Capture local user feedback from real assistant actions and show it on the lab page.
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(600);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text) => { window.__labCopiedText = String(text); } },
+    });
+  });
+  await page.locator('[data-agent-rate="useful"]').click();
+  await page.locator('[data-agent-copy]').click();
+  await page.waitForTimeout(100);
+  await page.locator('[data-agent-followup]').first().click();
+  await page.waitForSelector('.agent-answer-text', { timeout: 5000 });
+  await page.waitForTimeout(150);
+  const feedbackStored = await page.evaluate(() => JSON.parse(localStorage.getItem('corollary:agent-feedback') ?? '[]').map((event) => event.kind));
+  console.log('ai lab feedback actions', JSON.stringify(feedbackStored));
+  if (!['followup', 'copy', 'rating'].every((kind) => feedbackStored.includes(kind))) {
+    failures.push('ai lab: real assistant actions did not record local feedback');
+  }
+  await page.keyboard.press('Escape');
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.waitForTimeout(200);
+  const feedbackLab = await page.evaluate(() => ({
+    summary: document.querySelector('.lab-feedback-summary')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    rows: document.querySelectorAll('.lab-feedback-list li').length,
+  }));
+  console.log('ai lab feedback summary', JSON.stringify(feedbackLab));
+  if (!feedbackLab.summary.includes('有用 1') || !feedbackLab.summary.includes('复制 1') || feedbackLab.rows < 3) {
+    failures.push('ai lab: feedback summary does not reflect the assistant actions');
+  }
+  await context.close();
+}
+
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}#/prd`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-prd-page]');
+  await page.waitForTimeout(350);
+  const prdInitial = await page.evaluate(() => ({
+    checked: document.querySelectorAll('.prd-evidence-option input:checked').length,
+    draft: Boolean(document.querySelector('[data-prd-draft]')),
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    links: Array.from(document.querySelectorAll('.lab-top-right a')).map((node) => node.getAttribute('href')),
+  }));
+  console.log('ai prd initial', JSON.stringify(prdInitial));
+  if (prdInitial.checked !== 5 || prdInitial.draft || prdInitial.overflow > 1 ||
+      !prdInitial.links.includes('#/workbench') || !prdInitial.links.includes('#/eval')) {
+    failures.push('ai prd: initial evidence, empty draft or navigation is wrong');
+  }
+  await page.locator('[data-prd-input="productName"]').fill('内容周报助手');
+  await page.locator('[data-prd-input="targetUser"]').fill('每周要写内容复盘的增长运营');
+  await page.locator('[data-prd-input="problem"]').fill('看完报表后仍需手工拼接证据和结论，耗时且容易遗漏边界。');
+  await page.locator('[data-prd-input="outcome"]').fill('十分钟内得到一份有依据的周报草稿，并能追溯每条判断。');
+  await page.locator('[data-prd-generate]').click();
+  await page.waitForSelector('[data-prd-draft]');
+  await page.waitForTimeout(150);
+  const generated = await page.evaluate(() => ({
+    sections: document.querySelectorAll('[data-prd-section]').length,
+    titles: Array.from(document.querySelectorAll('[data-prd-section] h2')).map((node) => node.textContent),
+    evidence: document.querySelector('[data-prd-section="evidence"] textarea')?.value ?? '',
+    boundary: document.querySelector('[data-prd-section="ai-boundary"] textarea')?.value ?? '',
+    acceptance: document.querySelector('[data-prd-section="acceptance"] textarea')?.value ?? '',
+    pending: (document.querySelector('[data-prd-draft]')?.textContent?.match(/待确认/g) ?? []).length,
+  }));
+  console.log('ai prd generated', JSON.stringify({ sections: generated.sections, titles: generated.titles, pending: generated.pending }));
+  if (generated.sections !== 10 || generated.titles[0] !== '背景与问题' ||
+      !generated.titles.includes('AI 能力边界') || !generated.titles.includes('评测与验收标准') ||
+      !generated.evidence.includes('[趋势]') || !generated.boundary.includes('AI 负责') ||
+      !generated.acceptance.includes('评测中心') || generated.pending < 1) {
+    failures.push('ai prd: generated draft is missing sections, evidence or to-confirm markers');
+  }
+  await page.locator('[data-prd-section="background"] textarea').fill('人工修改后的背景：从发现到可审阅的 AI 功能需求。');
+  await page.waitForTimeout(80);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text) => { window.__labPrdCopied = String(text); } },
+    });
+  });
+  await page.locator('[data-prd-copy]').click();
+  await page.waitForTimeout(120);
+  const copiedPrd = await page.evaluate(() => ({ text: window.__labPrdCopied ?? '', label: document.querySelector('[data-prd-copy]')?.textContent ?? '' }));
+  if (copiedPrd.label !== '已复制' || !copiedPrd.text.includes('# 内容周报助手') ||
+      !copiedPrd.text.includes('## AI 能力边界') || !copiedPrd.text.includes('人工修改后的背景')) {
+    failures.push('ai prd: copied Markdown is missing the title, AI section or manual edit');
+  }
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-prd-export]').click(),
+  ]);
+  const downloadPath = await download.path();
+  const exported = fs.readFileSync(downloadPath, 'utf8');
+  if (!download.suggestedFilename().endsWith('.md') || !exported.includes('## 评测与验收标准')) {
+    failures.push('ai prd: Markdown export is missing or incomplete');
+  }
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('[data-prd-draft]');
+  await page.waitForTimeout(250);
+  const persisted = await page.evaluate(() => ({
+    name: document.querySelector('[data-prd-input="productName"]')?.value ?? '',
+    background: document.querySelector('[data-prd-section="background"] textarea')?.value ?? '',
+    checked: document.querySelectorAll('.prd-evidence-option input:checked').length,
+  }));
+  if (persisted.name !== '内容周报助手' || !persisted.background.includes('人工修改后的背景') || persisted.checked !== 5) {
+    failures.push('ai prd: form or draft did not survive reload');
+  }
+  await page.screenshot({ path: path.join(outDir, 'ai-prd-generated.png') });
+  await context.close();
+}
+
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'corollary:agent-settings',
+      JSON.stringify({
+        provider: 'zhipu',
+        baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+        model: 'glm-4-flash',
+        apiKey: 'sk-qa-mock',
+      }),
+    ),
+  );
+  await page.goto(`${fileUrl}#/prd`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-prd-page]');
+  await page.waitForTimeout(350);
+  await page.locator('[data-prd-input="productName"]').fill('内容周报助手');
+  await page.locator('[data-prd-generate]').click();
+  await page.waitForSelector('[data-prd-draft]');
+  await page.waitForTimeout(120);
+  const originalAcceptance = await page.locator('[data-prd-section="acceptance"] textarea').inputValue();
+  await page.evaluate(() => {
+    window.fetch = async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: JSON.stringify({
+          suggestions: [{
+            sectionId: 'acceptance',
+            title: '补充线上回滚演练',
+            body: '上线前演练一次模型通道关闭后的回退流程，确认规则模式仍能返回带证据的结果。',
+            reason: '让回退路径成为可操作的验收项。',
+          }],
+        }) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  await page.locator('[data-prd-ai-review]').click();
+  await page.waitForSelector('[data-prd-suggestion]', { timeout: 5000 });
+  await page.waitForTimeout(120);
+  const beforeApply = await page.evaluate(() => ({
+    status: document.querySelector('[data-prd-suggestion]')?.getAttribute('data-prd-suggestion-state'),
+    body: document.querySelector('[data-prd-section="acceptance"] textarea')?.value ?? '',
+    title: document.querySelector('.prd-suggestion h3')?.textContent ?? '',
+    buttons: Boolean(document.querySelector('[data-prd-suggestion-apply]')),
+  }));
+  if (beforeApply.status !== 'pending' || !beforeApply.buttons || beforeApply.title !== '补充线上回滚演练' ||
+      beforeApply.body !== originalAcceptance) {
+    failures.push('ai prd: model review changed the draft before approval or lost its proposal');
+  }
+  await page.locator('[data-prd-suggestion-apply]').click();
+  await page.waitForTimeout(160);
+  const applied = await page.locator('[data-prd-section="acceptance"] textarea').inputValue();
+  if (!applied.includes('模型通道关闭后的回退流程') || (await page.locator('[data-prd-suggestion-state="applied"]').count()) !== 1) {
+    failures.push('ai prd: applying a model proposal did not update the section');
+  }
+  await page.locator('[data-prd-suggestion-undo]').click();
+  await page.waitForTimeout(160);
+  if ((await page.locator('[data-prd-section="acceptance"] textarea').inputValue()) !== originalAcceptance) {
+    failures.push('ai prd: undoing a model proposal did not restore the section');
+  }
+  await page.screenshot({ path: path.join(outDir, 'ai-prd-model-review.png') });
+  await context.close();
+}
+
+{
+  const { context, page } = await newOfflinePage({ width: 390, height: 844 });
+  for (const [route, selector] of [['eval', '[data-eval-page]'], ['prd', '[data-prd-page]']]) {
+    await page.goto(`${fileUrl}#/${route}`, { waitUntil: 'load' });
+    await page.waitForSelector(selector);
+    await page.waitForTimeout(350);
+    const metrics = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      header: Math.round(document.querySelector('.lab-topbar')?.getBoundingClientRect().height ?? 0),
+      title: document.querySelector('.lab-hero h1')?.textContent ?? '',
+    }));
+    console.log(`ai lab mobile ${route}`, JSON.stringify(metrics));
+    if (metrics.overflow > 1 || metrics.header > 64 || !metrics.title) {
+      failures.push(`ai lab: ${route} is not readable at mobile width`);
+    }
+  }
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.locator('[data-eval-run="rule"]').click();
+  await page.waitForSelector('[data-eval-results]', { timeout: 30000 });
+  await page.waitForTimeout(160);
+  const mobileRun = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    cases: document.querySelectorAll('[data-eval-case-id]').length,
+  }));
+  if (mobileRun.overflow > 1 || mobileRun.cases !== 8) failures.push('ai lab: mobile evaluation results overflow or are incomplete');
+  await page.goto(`${fileUrl}#/prd`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-prd-page]');
+  await page.locator('[data-prd-generate]').click();
+  await page.waitForSelector('[data-prd-draft]');
+  await page.waitForTimeout(160);
+  const mobilePrd = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    sections: document.querySelectorAll('[data-prd-section]').length,
+    width: Math.round(document.querySelector('[data-prd-draft]')?.getBoundingClientRect().width ?? 0),
+  }));
+  console.log('ai lab mobile prd', JSON.stringify(mobilePrd));
+  if (mobilePrd.overflow > 1 || mobilePrd.sections !== 10 || mobilePrd.width > 390) {
+    failures.push('ai lab: mobile PRD paper overflows or is incomplete');
+  }
+  await page.screenshot({ path: path.join(outDir, 'ai-prd-mobile.png') });
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');
