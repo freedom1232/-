@@ -168,14 +168,22 @@ export default function AgentDrawer({
     list.scrollTop = agentMode === 'ask' ? list.scrollHeight : 0;
   }, [agentMode, open, messages, busy]);
 
-  const send = async (preset?: string) => {
+  const send = async (
+    preset?: string,
+    historyOverride?: { role: 'user' | 'assistant'; text: string }[],
+  ) => {
     const question = (preset ?? input).trim();
     if (!question || busy) return;
-    const history: { role: 'user' | 'assistant'; text: string }[] = [];
-    for (const entry of messages) {
-      if (entry.role === 'user') history.push({ role: 'user', text: entry.text });
-      else if (entry.role === 'assistant') {
-        history.push({ role: 'assistant', text: entry.answer.text });
+    let history: { role: 'user' | 'assistant'; text: string }[];
+    if (historyOverride) {
+      history = historyOverride;
+    } else {
+      history = [];
+      for (const entry of messages) {
+        if (entry.role === 'user') history.push({ role: 'user', text: entry.text });
+        else if (entry.role === 'assistant') {
+          history.push({ role: 'assistant', text: entry.answer.text });
+        }
       }
     }
     idRef.current += 1;
@@ -341,6 +349,18 @@ export default function AgentDrawer({
     setProposalStates((previous) => ({ ...previous, [proposal.id]: 'undone' }));
     setApplyNote(t(lang, 'Undone.', '已撤销。'));
     window.requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+  };
+
+  const followUpFromCard = (question: string) => {
+    if (busy) return;
+    controllerRef.current?.abort();
+    setAgentMode('ask');
+    setMessages([]);
+    setProposalStates({});
+    setApplyNote('');
+    setSettingsOpen(false);
+    setInput('');
+    void send(question, []);
   };
 
   const onModeTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -728,6 +748,7 @@ export default function AgentDrawer({
                     proposalStates={proposalStates}
                     onApply={applyProposal}
                     onUndo={undoProposal}
+                    onFollowUp={followUpFromCard}
                   />
                 </div>
               );

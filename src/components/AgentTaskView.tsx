@@ -9,7 +9,17 @@ import AgentReceipts from './AgentReceipts';
 
 export type ProposalState = 'applied' | 'undone';
 
-function TaskCardView({ card, lang, idPrefix }: { card: TaskCard; lang: Lang; idPrefix: string }) {
+function TaskCardView({
+  card,
+  lang,
+  idPrefix,
+  onFollowUp,
+}: {
+  card: TaskCard;
+  lang: Lang;
+  idPrefix: string;
+  onFollowUp: (question: string) => void;
+}) {
   return (
     <article
       className={`agent-card agent-card--${card.tone}`}
@@ -38,6 +48,21 @@ function TaskCardView({ card, lang, idPrefix }: { card: TaskCard; lang: Lang; id
             </div>
           ))}
         </dl>
+      )}
+      {card.followUp && (
+        <div className="agent-card-actions">
+          <button
+            type="button"
+            className="agent-button agent-card-action"
+            data-agent-followup
+            aria-label={t(lang, `Follow up: ${card.followUp}`, `接着问：${card.followUp}`)}
+            title={card.followUp}
+            onClick={() => onFollowUp(card.followUp!)}
+          >
+            {t(lang, 'Ask this as a follow-up', '接着问这个')}
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
       )}
       <AgentReceipts
         receipts={card.receipts}
@@ -130,6 +155,7 @@ export default function AgentTaskView({
   proposalStates,
   onApply,
   onUndo,
+  onFollowUp,
 }: {
   result: AgentTaskResult;
   lang: Lang;
@@ -137,6 +163,7 @@ export default function AgentTaskView({
   proposalStates: Record<string, ProposalState>;
   onApply: (proposal: ReportProposal) => void;
   onUndo: (proposal: ReportProposal) => void;
+  onFollowUp: (question: string) => void;
 }) {
   return (
     <div
@@ -163,7 +190,13 @@ export default function AgentTaskView({
       {result.cards.length > 0 && (
         <div className="agent-cards">
           {result.cards.map((card) => (
-            <TaskCardView key={card.id} card={card} lang={lang} idPrefix={result.mode} />
+            <TaskCardView
+              key={card.id}
+              card={card}
+              lang={lang}
+              idPrefix={result.mode}
+              onFollowUp={onFollowUp}
+            />
           ))}
         </div>
       )}

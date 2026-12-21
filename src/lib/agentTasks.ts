@@ -29,6 +29,7 @@ export type TaskCard = {
   evidence: TaskEvidence[];
   receipts: ToolReceipt[];
   fix?: string;
+  followUp?: string;
 };
 
 export type ReportPatch = {
@@ -171,6 +172,47 @@ export function taskToneLabel(tone: TaskTone, lang: Lang) {
   }
 }
 
+/**
+ * Safe follow-up questions that the deterministic ask route already knows how
+ * to answer. They turn a recommendation into a next, explainable step.
+ */
+function followUpQuestion(insight: InsightLike, lang: Lang) {
+  switch (insight.id) {
+    case 'anomaly':
+      return t(lang, 'Which week was the most unusual?', '哪一周最异常？');
+    case 'driver':
+      return t(lang, 'Break down what changed by content type.', '按内容类型拆解一下变化。');
+    case 'structure':
+      return t(lang, 'How did the channel mix change?', '渠道结构有什么变化？');
+    case 'efficiency':
+      return t(lang, 'How is cost per lead calculated?', '单次咨询成本怎么算？');
+    case 'trend':
+      return t(lang, 'How is read-through calculated?', '阅读率是怎么算的？');
+    default:
+      return t(lang, 'Which findings are worth writing?', '有哪些值得写的发现？');
+  }
+}
+
+function filterInsightsForInstruction(
+  pool: InsightLike[],
+  instruction: string,
+) {
+  const q = instruction.trim().toLowerCase();
+  if (!q || /全部|所有|\ball\b|\beverything\b/.test(q)) return { pool, filtered: false };
+  const wanted = new Set<string>();
+  const types: { id: string; pattern: RegExp }[] = [
+    { id: 'anomaly', pattern: /异常|离群|单周|anomal|outlier|unusual|worst|spike|dip/ },
+    { id: 'driver', pattern: /拆解|驱动|下降来源|视频|内容类型|content|driver|decline|what changed/ },
+    { id: 'structure', pattern: /结构|搜索|渠道|机会|structure|channel|search|growth/ },
+    { id: 'efficiency', pattern: /成本|花费|投放|效率|单次咨询|获客|cost|spend|efficiency|expensive|budget/ },
+    { id: 'trend', pattern: /趋势|整体|总览|曝光|阅读率|trend|overall|reading/ },
+  ];
+  for (const type of types) if (type.pattern.test(q)) wanted.add(type.id);
+  if (wanted.size === 0) return { pool, filtered: false };
+  const matched = pool.filter((insight) => wanted.has(insight.id));
+  return matched.length > 0 ? { pool: matched, filtered: true } : { pool, filtered: false };
+}
+
 function selectedCard(state: AgentTaskState, insight: InsightLike): TaskCard {
   const lang = state.lang;
   const action = splitAction(tx(insight.action, lang), lang);
@@ -182,6 +224,7 @@ function selectedCard(state: AgentTaskState, insight: InsightLike): TaskCard {
     body: action.rest,
     evidence: evidenceOf(insight, lang),
     receipts: uniqueReceipts([receiptForInsight(state, insight)]),
+    followUp: followUpQuestion(insight, lang),
   };
 }
 
@@ -195,32 +238,36 @@ function missingCard(state: AgentTaskState, insight: InsightLike): TaskCard {
     body: tx(insight.summary, lang),
     evidence: evidenceOf(insight, lang, 1),
     receipts: uniqueReceipts([receiptForInsight(state, insight)]),
+    followUp: followUpQuestion(insight, lang),
   };
 }
 
-function buildSuggestions(state: AgentTaskState): AgentTaskResult {
+function buildSuggestions(state: AgentTaskState, instruction = ''): AgentTaskResult {
   const lang = state.lang;
-  const selectedSorted = [...state.selected].sort(
+  const allFiltered = filterInsightsForInstruction(state.all, instruction);
+  const pool = allFiltered.pool;
+  const selectedIds = new Set(state.selected.map((insight) => insight.id));
+  const scopedSelected = pool.filter((insight) => selectedIds.has(insight.id));
+  const scopedMissing = pool.filter((insight) => !selectedIds.has(insight.id));
+  const selectedSorted = [...scopedSelected].sort(
     (a, b) => insightScore(b, state.analysis) - insightScore(a, state.analysis),
   );
   const chosen = selectedSorted.slice(0, Math.min(4, selectedSorted.length));
   const target =
-    state.selected.length >= 2
-      ? Math.min(4, state.selected.length)
-      : state.selected.length === 1
-        ? Math.min(2, state.all.length)
-        : Math.min(4, state.all.length);
+    scopedSelected.length >= 2
+      ? Math.min(4, scopedSelected.length)
+      : scopedSelected.length === 1
+        ? Math.min(2, pool.length)
+        : Math.min(4, pool.length);
   if (chosen.length < target) {
-    const selectedIds = new Set(state.selected.map((insight) => insight.id));
-    const missing = state.all
-      .filter((insight) => !selectedIds.has(insight.id))
-      .sort((a, b) => insightScore(b, state.analysis) - insightScore(a, state.analysis));
+    const missing = [...scopedMissing].sort(
+      (a, b) => insightScore(b, state.analysis) - insightScore(a, state.analysis),
+    );
     for (const insight of missing) {
       if (chosen.length >= target) break;
       if (!chosen.some((item) => item.id === insight.id)) chosen.push(insight);
     }
   }
-  const selectedIds = new Set(state.selected.map((insight) => insight.id));
   const cards = chosen.slice(0, 4).map((insight) =>
     selectedIds.has(insight.id) ? selectedCard(state, insight) : missingCard(state, insight),
   );
@@ -230,18 +277,24 @@ function buildSuggestions(state: AgentTaskState): AgentTaskResult {
     intro:
       cards.length === 0
         ? t(lang, 'No findings are available to advise on yet.', '现在还没有可用来给出建议的发现。')
-        : t(
-            lang,
-            'Grounded next steps from the findings currently in view:',
-            '根据当前看到的发现，建议按这个顺序处理：',
-          ),
+        : allFiltered.filtered
+          ? t(
+              lang,
+              'Focused on your request — the relevant verified steps:',
+              '按你的要求，先看这些相关的已核对步骤：',
+            )
+          : t(
+              lang,
+              'Grounded next steps from the findings currently in view:',
+              '根据当前看到的发现，建议按这个顺序处理：',
+            ),
     cards,
     proposals: [],
     receipts: uniqueReceipts(...cards.map((card) => card.receipts)),
   };
 }
 
-function buildReview(state: AgentTaskState): AgentTaskResult {
+function buildReview(state: AgentTaskState, instruction = ''): AgentTaskResult {
   const lang = state.lang;
   const cards: TaskCard[] = [];
   const selected = state.selected;
@@ -392,33 +445,79 @@ function buildReview(state: AgentTaskState): AgentTaskResult {
       title: t(lang, 'The current wording stays within the evidence.', '当前表述没有超出证据。'),
       body: t(
         lang,
-        `Checked ${selected.length} selected findings, the report title and standfirst. No causal overclaim was detected.`,
-        `已核对 ${selected.length} 条已选发现的标题、报告标题与导语，没有发现因果越界。`,
+        `Checked ${selected.length} selected findings, the report title and standfirst. No causal overclaim or unsupported number was detected.`,
+        `已核对 ${selected.length} 条已选发现的标题、报告标题与导语，没有发现因果越界或无依据数字。`,
       ),
       evidence: evidenceOf(first, lang, 1),
       receipts: uniqueReceipts([findingsReceipt]),
     });
   }
 
-  const hard = cards.some((card) => card.tone === 'high' || card.tone === 'medium');
+  const q = instruction.trim().toLowerCase();
+  const focusGroups: { key: string; pattern: RegExp; label: string }[] = [
+    { key: 'number', pattern: /数字|数值|number|figure|precision|精确/, label: t(lang, 'numbers', '数字') },
+    { key: 'cause', pattern: /因果|原因|因为|导致|措辞|说法|causal|caus|wording|claim|overclaim|越界/, label: t(lang, 'causal wording', '因果措辞') },
+    { key: 'evidence', pattern: /依据|证据|支撑|无据|evidence|support|proof/, label: t(lang, 'evidence', '证据') },
+    { key: 'coverage', pattern: /覆盖|漏|未写入|missing|coverage/, label: t(lang, 'coverage', '覆盖范围') },
+  ];
+  const focus = focusGroups.filter((group) => group.pattern.test(q));
+  let visibleCards = cards;
+  if (focus.length > 0) {
+    const groupOf = (id: string) => {
+      if (id.startsWith('review-number')) return 'number';
+      if (id.startsWith('review-cause')) return 'cause';
+      if (id.startsWith('review-evidence')) return 'evidence';
+      if (id === 'review-coverage') return 'coverage';
+      return id === 'review-ok' || id === 'review-empty' ? 'general' : '';
+    };
+    const wanted = new Set(focus.map((group) => group.key));
+    visibleCards = cards.filter((card) => wanted.has(groupOf(card.id)) || groupOf(card.id) === 'general');
+    if (visibleCards.length === 0 && selected.length > 0) {
+      visibleCards = [
+        {
+          id: 'review-focus-clear',
+          tone: 'ok',
+          eyebrow: t(lang, 'Checks passed', '核对通过'),
+          title: t(lang, 'Nothing surfaced in the part you asked about.', '你指定的这部分，没有发现问题。'),
+          body: t(
+            lang,
+            `No ${focus.map((group) => group.label).join(' / ')} issue was found in the current draft. This is a focused check, not a clean bill for every dimension.`,
+            `当前草稿没有发现「${focus.map((group) => group.label).join(' / ')}」方面的问题。这只是针对你指定范围的检查。`,
+          ),
+          evidence: [],
+          receipts: uniqueReceipts([findingsReceipt]),
+        },
+      ];
+    }
+  }
+
+  const hard = visibleCards.some((card) => card.tone === 'high' || card.tone === 'medium');
+  const focusLabel = focus.map((group) => group.label).join(' / ');
   return {
     mode: 'review',
     channel: 'rule',
-    intro: hard
-      ? t(lang, 'Review complete — these points need your eye.', '审查完成——这几处需要你看一眼。')
-      : cards.length === 1 && cards[0].tone === 'ok'
-        ? t(lang, 'Review complete — no overclaim found.', '审查完成——没有发现越界表述。')
-        : t(lang, 'Review complete. Notes for context are below.', '审查完成——下面是一些补充提醒。'),
-    cards,
+    intro:
+      focus.length > 0
+        ? hard
+          ? t(lang, `Focused on ${focusLabel} — these points need your eye.`, `按「${focusLabel}」重点检查——有需要看的地方。`)
+          : t(lang, `Focused on ${focusLabel} — nothing surfaced there.`, `按「${focusLabel}」重点检查——这部分没有发现问题。`)
+        : hard
+          ? t(lang, 'Review complete — these points need your eye.', '审查完成——这几处需要你看一眼。')
+          : cards.length === 1 && cards[0].tone === 'ok'
+            ? t(lang, 'Review complete — no overclaim found.', '审查完成——没有发现越界表述。')
+            : t(lang, 'Review complete. Notes for context are below.', '审查完成——下面是一些补充提醒。'),
+    cards: visibleCards,
     proposals: [],
     receipts,
     verdict: hard ? 'check' : 'clear',
   };
 }
 
-function buildPlan(state: AgentTaskState): AgentTaskResult {
+function buildPlan(state: AgentTaskState, instruction = ''): AgentTaskResult {
   const lang = state.lang;
-  const pool = state.selected.length > 0 ? state.selected : state.all;
+  const basePool = state.selected.length > 0 ? state.selected : state.all;
+  const filtered = filterInsightsForInstruction(basePool, instruction);
+  const pool = filtered.pool;
   const sorted = [...pool].sort(
     (a, b) => insightScore(b, state.analysis) - insightScore(a, state.analysis),
   );
@@ -436,19 +535,26 @@ function buildPlan(state: AgentTaskState): AgentTaskResult {
       body: action.rest || tx(insight.summary, lang),
       evidence: evidenceOf(insight, lang),
       receipts: uniqueReceipts([receiptForInsight(state, insight)]),
+      followUp: followUpQuestion(insight, lang),
     };
   });
   return {
     mode: 'plan',
     channel: 'rule',
     intro:
-      state.selected.length === 0
+      filtered.filtered
         ? t(
             lang,
-            'Nothing is in the report yet. This is a proposed investigation order for the available findings.',
-            '报告里还没有发现。先按这个顺序调查当前可用的发现：',
+            'Focused on your request — this is the amended check order:',
+            '按你的要求，先核对这一部分，顺序如下：',
           )
-        : t(lang, 'A proposed order for the checks before the weekly meeting:', '建议按这个顺序核对，再决定周会上怎么改：'),
+        : state.selected.length === 0
+          ? t(
+              lang,
+              'Nothing is in the report yet. This is a proposed investigation order for the available findings.',
+              '报告里还没有发现。先按这个顺序调查当前可用的发现：',
+            )
+          : t(lang, 'A proposed order for the checks before the weekly meeting:', '建议按这个顺序核对，再决定周会上怎么改：'),
     cards,
     proposals: [],
     receipts: uniqueReceipts(...cards.map((card) => card.receipts)),
@@ -668,11 +774,11 @@ export function buildRuleTask(
 ): AgentTaskResult {
   switch (mode) {
     case 'suggest':
-      return buildSuggestions(state);
+      return buildSuggestions(state, instruction);
     case 'review':
-      return buildReview(state);
+      return buildReview(state, instruction);
     case 'plan':
-      return buildPlan(state);
+      return buildPlan(state, instruction);
     case 'report':
       return buildReport(state, instruction);
   }
@@ -740,7 +846,8 @@ function adaptCardRefinement(
     });
   }
   if (mode === 'suggest') {
-    if (cards.length < 2 || cards.length > 4) return null;
+    const minimum = rule.cards.length >= 2 ? 2 : 1;
+    if (cards.length < minimum || cards.length > 4) return null;
   } else if (cards.length === 0) {
     return null;
   }
@@ -897,7 +1004,7 @@ function buildModelPrompt(
     mode === 'report'
       ? 'Return ONLY one JSON object: {"intro":"one short sentence","proposals":[{"label":"short action label","summary":"why","title":"optional new title","standfirst":"optional new standfirst","add":["finding id"],"remove":["finding id"]}]}. Every number in a proposed title or standfirst must already appear in the supplied report, selected findings or evidence. Do not change any finding id. Omit add/remove unless justified.'
       : mode === 'suggest'
-        ? 'Return ONLY one JSON object: {"intro":"one short sentence","cards":[{"id":"candidate id","title":"action headline","body":"reason or next detail"}]}. Select 2 to 4 of the candidate cards below. Every number in your text must already appear in the candidates.'
+        ? `Return ONLY one JSON object: {"intro":"one short sentence","cards":[{"id":"candidate id","title":"action headline","body":"reason or next detail"}]}. Select ${rule.cards.length >= 2 ? '2 to 4' : 'the available'} candidate cards below. Every number in your text must already appear in the candidates.`
         : 'Return ONLY one JSON object: {"intro":"one short sentence","cards":[{"id":"candidate id","title":"short heading","body":"short detail"}]}. Rewrite the candidate cards below without adding new facts, claims or numbers.';
   return [
     'You are the in-page assistant for Corollary. You are read-only: propose, never apply.',

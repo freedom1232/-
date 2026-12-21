@@ -2072,6 +2072,45 @@ for (const [label, width, height] of [
   if (suggest.scroll > 1) failures.push('assistant suggestions: the first suggestion was scrolled out of view');
   if (suggest.tasks !== 1) failures.push('assistant suggestions: switching modes did not start from a clean task sheet');
   if (suggest.width > suggest.view + 1) failures.push('assistant suggestions: mode tabs overflow their container');
+  const followUps = await page.locator('[data-agent-followup]').count();
+  if (followUps !== suggest.cards.length) failures.push('assistant suggestions: a card is missing its follow-up action');
+  await page.locator('[data-agent-followup]').first().click();
+  await page.waitForSelector('[data-agent-message][data-agent-role="assistant"] .agent-answer-text', { timeout: 5000 });
+  await page.waitForTimeout(220);
+  const followedUp = await page.evaluate(() => ({
+    tab: document.querySelector('[data-agent-tab][aria-selected="true"]')?.getAttribute('data-agent-tab') ?? null,
+    question: document.querySelector('[data-agent-role="user"]')?.textContent?.trim() ?? '',
+    text: document.querySelector('.agent-answer-text')?.textContent ?? '',
+    receipts: Array.from(document.querySelectorAll('[data-agent-receipts]')).map((node) => node.textContent ?? '').join(' '),
+  }));
+  console.log('assistant follow-up', JSON.stringify({ tab: followedUp.tab, question: followedUp.question, text: followedUp.text.slice(0, 90) }));
+  if (followedUp.tab !== 'ask') failures.push('assistant suggestions: a card follow-up did not switch to ask mode');
+  if (!followedUp.question.includes('哪一周') || !followedUp.receipts.includes('find_anomaly')) {
+    failures.push('assistant suggestions: the first card follow-up did not ask and answer with the anomaly tool');
+  }
+
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(120);
+  await page.locator('[data-agent-input]').fill('只看成本');
+  await page.locator('[data-agent-send]').click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-agent-task="suggest"] .agent-card-title')?.textContent?.includes('成本'),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(120);
+  const focusedSuggest = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="suggest"]');
+    return {
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      intro: task?.querySelector('.agent-task-intro')?.textContent ?? '',
+      titles: Array.from(task?.querySelectorAll('.agent-card-title') ?? []).map((node) => node.textContent ?? ''),
+    };
+  });
+  if (focusedSuggest.cards !== 1 || !focusedSuggest.titles[0]?.includes('成本') || !focusedSuggest.intro.includes('按你的要求')) {
+    failures.push('assistant suggestions: the “只看成本” follow-up did not narrow the cards');
+  }
 
   await page.locator('[data-agent-tab="review"]').click();
   await page.waitForSelector('[data-agent-task="review"]', { timeout: 5000 });
@@ -2108,6 +2147,26 @@ for (const [label, width, height] of [
   }
   if (plan.receipts !== plan.cards) failures.push('assistant plan: a step is missing its evidence receipt');
   await page.screenshot({ path: path.join(outDir, 'agent-plan.png') });
+
+  await page.locator('[data-agent-input]').fill('只看成本');
+  await page.locator('[data-agent-send]').click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-agent-task="plan"] .agent-card-eyebrow')?.textContent?.includes('效率'),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(120);
+  const focusedPlan = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="plan"]');
+    return {
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      eyebrow: task?.querySelector('.agent-card-eyebrow')?.textContent ?? '',
+      intro: task?.querySelector('.agent-task-intro')?.textContent ?? '',
+    };
+  });
+  if (focusedPlan.cards !== 1 || !focusedPlan.eyebrow.includes('效率') || !focusedPlan.intro.includes('按你的要求')) {
+    failures.push('assistant plan: the “只看成本” follow-up did not narrow the plan');
+  }
 
   await page.locator('[data-agent-tab="report"]').click();
   await page.waitForTimeout(120);
@@ -2201,6 +2260,29 @@ for (const [label, width, height] of [
   if (!flaggedReview.text.includes('因为') || !flaggedReview.text.includes('99.9')) {
     failures.push('assistant review: the flagged cards did not name the offending wording/number');
   }
+  await page.locator('[data-agent-input]').fill('只看数字');
+  await page.locator('[data-agent-send]').click();
+  await page.waitForFunction(
+    () => {
+      const task = document.querySelector('[data-agent-task="review"]');
+      return task?.querySelectorAll('[data-agent-card]').length === 1 && task?.textContent?.includes('99.9');
+    },
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(120);
+  const focusedReview = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="review"]');
+    return {
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      text: task?.textContent ?? '',
+      intro: task?.querySelector('.agent-task-intro')?.textContent ?? '',
+    };
+  });
+  if (focusedReview.cards !== 1 || !focusedReview.text.includes('99.9') || focusedReview.text.includes('因果措辞')) {
+    failures.push('assistant review: the “只看数字” follow-up did not narrow the review to numbers');
+  }
+  if (!focusedReview.intro.includes('数字')) failures.push('assistant review: the focused review did not mention its scope');
   await context.close();
 }
 
@@ -2313,6 +2395,29 @@ for (const [label, width, height] of [
   }
   if (!modelTask.cards.every((card) => card.title === 'MOCK REFINED TITLE' && card.proof > 0 && card.receipts > 0)) {
     failures.push('assistant model: model wording lost its local proof or tool receipts');
+  }
+  await page.locator('[data-agent-input]').fill('只看成本');
+  await page.locator('[data-agent-send]').click();
+  await page.waitForFunction(
+    () => {
+      const task = document.querySelector('[data-agent-task="suggest"]');
+      return task?.querySelectorAll('[data-agent-card]').length === 1 && task?.getAttribute('data-agent-channel') === 'model';
+    },
+    null,
+    { timeout: 5000 },
+  );
+  const filteredModel = await page.evaluate(() => {
+    const task = document.querySelector('[data-agent-task="suggest"]');
+    return {
+      channel: task?.getAttribute('data-agent-channel') ?? null,
+      fallback: task?.querySelector('[data-agent-fallback]')?.getAttribute('data-agent-fallback') ?? null,
+      cards: task?.querySelectorAll('[data-agent-card]').length ?? 0,
+      title: task?.querySelector('.agent-card-title')?.textContent?.trim() ?? '',
+      hasFollowUp: Boolean(task?.querySelector('[data-agent-followup]')),
+    };
+  });
+  if (filteredModel.channel !== 'model' || filteredModel.fallback || filteredModel.cards !== 1 || filteredModel.title !== 'MOCK REFINED TITLE' || !filteredModel.hasFollowUp) {
+    failures.push('assistant model: a one-card focused follow-up lost its model channel, local proof or action');
   }
   await context.close();
 }

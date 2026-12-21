@@ -675,6 +675,25 @@
   text-align: right;
 }
 
+.agent-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+
+.agent-card-action {
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-xs);
+}
+
+.agent-card-action > span {
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-mono);
+}
+
 .agent-card .agent-receipts,
 .agent-proposal .agent-receipts {
   margin-top: 8px;
