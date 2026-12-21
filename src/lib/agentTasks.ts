@@ -1084,7 +1084,7 @@ export function agentModeLabel(mode: AgentMode, lang: Lang) {
     case 'suggest':
       return t(lang, 'Suggest', '给建议');
     case 'report':
-      return t(lang, 'Report co-writer', '报告协作');
+    return t(lang, 'Brief co-writer', '简报协作');
     case 'review':
       return t(lang, 'Evidence review', '证据审查');
     case 'plan':

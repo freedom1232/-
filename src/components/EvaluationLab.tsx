@@ -9,6 +9,7 @@ import {
   clearAgentFeedback,
   exportAgentFeedback,
   loadAgentFeedback,
+  setAgentFeedbackReviewed,
   type AgentFeedbackEvent,
   type AgentFeedbackKind,
   type AgentFeedbackRating,
@@ -113,6 +114,13 @@ export default function EvaluationLab({
     feedback.filter((event) => event.kind === 'rating' && event.rating === rating).length;
   const feedbackKind = (kind: AgentFeedbackKind) =>
     feedback.filter((event) => event.kind === kind).length;
+  const pendingNegative = feedback.filter(
+    (event) =>
+      event.kind === 'rating' &&
+      event.rating &&
+      event.rating !== 'useful' &&
+      !event.reviewed,
+  ).length;
 
   const startRun = async (channel: EvalChannel) => {
     if (running || (channel === 'model' && !modelReady)) return;
@@ -158,6 +166,20 @@ export default function EvaluationLab({
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
+  const downloadActiveRun = () => {
+    if (!activeRun) return;
+    const blob = new Blob([JSON.stringify(activeRun, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `corollary-eval-${activeRun.channel}-${activeRun.at.slice(0, 19).replace(/[:T]/g, '-')}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   useEffect(() => {
     setRuns(loadEvalRuns());
@@ -172,10 +194,9 @@ export default function EvaluationLab({
           <span className="lab-slash" aria-hidden="true">/</span>
           <span className="lab-current">{t(lang, 'AI evaluation', 'AI 评测')}</span>
         </div>
-        <nav className="lab-top-right" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
-          <a href="#/workbench">{t(lang, '← Workbench', '← 工作台')}</a>
+        <div className="lab-top-right">
           <LanguageToggle />
-        </nav>
+        </div>
       </header>
 
       <WorkspaceBar
@@ -184,6 +205,7 @@ export default function EvaluationLab({
         analysis={analysis}
         allInsights={[...analysis.insights, ...customInsights]}
         adopted={adopted}
+        evalMeta={activeRun ? `${activeRun.passed}/${activeRun.total}` : ''}
       />
 
       <main className="lab-main" id="main-content" tabIndex={-1}>
@@ -238,17 +260,27 @@ export default function EvaluationLab({
               {t(lang, 'Run model evaluation', '运行模型评测')}
             </button>
             {runs.length > 0 && (
-              <button
-                type="button"
-                className="lab-button lab-button--quiet"
-                onClick={() => {
-                  clearEvalRuns();
-                  setRuns([]);
-                  setActiveRunId(null);
-                }}
-              >
-                {t(lang, 'Clear history', '清除历史')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="lab-button lab-button--quiet"
+                  data-eval-run-export
+                  onClick={downloadActiveRun}
+                >
+                  {t(lang, 'Export run JSON', '导出本次记录')}
+                </button>
+                <button
+                  type="button"
+                  className="lab-button lab-button--quiet"
+                  onClick={() => {
+                    clearEvalRuns();
+                    setRuns([]);
+                    setActiveRunId(null);
+                  }}
+                >
+                  {t(lang, 'Clear history', '清除历史')}
+                </button>
+              </>
             )}
           </div>
           <p className="lab-help">
@@ -334,7 +366,11 @@ export default function EvaluationLab({
                         {result.checks.map((check) => (
                           <li key={check.id} className={check.passed ? 'is-pass' : 'is-fail'}>
                             <span aria-hidden="true">{check.passed ? '✓' : '×'}</span>
-                            <strong>{check.id}</strong>
+                          <strong>
+                            {check.id === 'channel'
+                              ? t(lang, 'model channel', '模型通道')
+                              : check.id}
+                          </strong>
                             <span>{check.detail}</span>
                           </li>
                         ))}
@@ -383,6 +419,9 @@ export default function EvaluationLab({
               <span>{t(lang, 'Copies', '复制')} {feedbackKind('copy')}</span>
               <span>{t(lang, 'Applied', '应用')} {feedbackKind('apply')}</span>
               <span>{t(lang, 'Undone', '撤销')} {feedbackKind('undo')}</span>
+              <span data-eval-negative-count={pendingNegative}>
+                {t(lang, 'To review', '待复核差评')} {pendingNegative}
+              </span>
             </div>
             {feedback.length === 0 ? (
               <p className="lab-help">
@@ -394,15 +433,39 @@ export default function EvaluationLab({
               </p>
             ) : (
               <ol className="lab-feedback-list">
-                {feedback.slice(0, 12).map((event) => (
-                  <li key={event.id}>
-                    <span className="lab-feedback-kind">{kindLabel(event.kind, lang)}</span>
-                    <span className="lab-feedback-detail">
-                      {ratingLabel(event.rating, lang) || event.detail || event.mode || ''}
-                    </span>
-                    <span className="lab-feedback-meta">{event.mode ?? ''} · {formatRunTime(event.at, lang)}</span>
-                  </li>
-                ))}
+                {feedback.slice(0, 12).map((event) => {
+                  const negative =
+                    event.kind === 'rating' &&
+                    event.rating &&
+                    event.rating !== 'useful';
+                  return (
+                    <li key={event.id}>
+                      <span className="lab-feedback-kind">{kindLabel(event.kind, lang)}</span>
+                      <span className="lab-feedback-detail">
+                        {ratingLabel(event.rating, lang) || event.detail || event.mode || ''}
+                      </span>
+                      <span className="lab-feedback-meta">
+                        {event.mode ?? ''} · {formatRunTime(event.at, lang)}
+                        {negative && (
+                          <button
+                            type="button"
+                            className="lab-feedback-review"
+                            data-feedback-review={event.id}
+                            data-reviewed={event.reviewed ? 'true' : 'false'}
+                            onClick={() => {
+                              setAgentFeedbackReviewed(event.id, !event.reviewed);
+                              setFeedback(loadAgentFeedback());
+                            }}
+                          >
+                            {event.reviewed
+                              ? t(lang, 'Reviewed', '已复核')
+                              : t(lang, 'Mark reviewed', '标记已复核')}
+                          </button>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
             )}
             <div className="lab-run-actions">

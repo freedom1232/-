@@ -156,7 +156,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     failures.push('un-adopted trend finding still appears in the report');
   }
   if (!report.toolbar?.includes('4/5')) failures.push('report toolbar lost the active finding total after adoption');
-  await page.locator('.report-back').click();
+  await page.locator('[data-workspace-tab="workbench"]').click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
   await page.locator('.adopt-button').first().click();
   await page.waitForTimeout(300);
@@ -191,7 +191,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     links: Array.from(document.querySelectorAll('a')).map((element) => element.getAttribute('href') ?? ''),
   }));
   console.log('guide heading', guide.heading, 'images', guide.images);
-  if (!guide.heading.includes('7 步')) failures.push('illustrated guide did not open');
+  if (!guide.heading.includes('9 步')) failures.push('illustrated guide did not open');
   if (guide.images < 6) failures.push('the guide is missing its example images');
   if (guide.links.some((href) => /^(mailto:|tel:)/i.test(href) || href.includes('github.com') || href === '#/about')) {
     failures.push('the guide contains a personal contact link or the removed About entry');
@@ -206,8 +206,8 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
     primerQuestions: document.querySelectorAll('.primer-questions li').length,
   }));
   console.log('product case', JSON.stringify(caseStudy));
-  if (!caseStudy.heading.includes('有证据的结论')) failures.push('the product case page did not open');
-  if (caseStudy.sections < 10 || caseStudy.faqs !== 6) failures.push('the product case is missing its sections or FAQ');
+  if (!caseStudy.heading.includes('AI 产品工作流')) failures.push('the product case page did not open');
+  if (caseStudy.sections < 11 || caseStudy.faqs !== 7) failures.push('the product case is missing its sections or FAQ');
   if (caseStudy.panels !== 4 || caseStudy.primerQuestions !== 3) failures.push('the moved explanation blocks are missing from the product case');
   if (!guide.links.includes('#/case-study')) failures.push('the product case entry link is missing from the guide');
   await context.close();
@@ -725,7 +725,7 @@ async function newOfflinePage(viewport, locale = 'zh-CN') {
   }
   await page.screenshot({ path: path.join(outDir, 'upload-qa-report.png') });
 
-  await page.locator('.report-back').click();
+  await page.locator('[data-workspace-tab="workbench"]').click();
   await page.waitForFunction(() => Boolean(document.querySelector('.wb-main')));
   await page.locator('.wb-top-config').click();
   await page.waitForFunction(() => Boolean(document.querySelector('.cf')));
@@ -1411,7 +1411,7 @@ for (const [label, width, height] of [
     failures.push(`route focus: finishing the analysis did not hand focus to the workbench main (${afterLoading.id})`);
   }
   hits.wbTopHelp = await minHeight('.wb-top-help');
-  hits.wbTopReport = await minHeight('.wb-top-report');
+  hits.wbTopReport = await minHeight('[data-workspace-tab="report"]');
   hits.adoptButton = await minHeight('.adopt-button');
   hits.wbReanalyze = await minHeight('.wb-reanalyze');
 
@@ -1619,7 +1619,7 @@ for (const [label, width, height] of [
       () => document.querySelector('input[name="cf-anomaly-sensitivity"]:checked')?.value ?? null,
     );
   const openConfigFromReport = async () => {
-    await page.locator('.report-back').click();
+    await page.locator('[data-workspace-tab="workbench"]').click();
     await page.waitForSelector('.wb-main');
     await page.waitForTimeout(400);
     await page.locator('.wb-top-config').click();
@@ -2525,14 +2525,14 @@ for (const [label, width, height] of [
     };
   });
   console.log('bits home', JSON.stringify(bitsHome));
-  if (bitsHome.claim !== '给内容运营做周报的分析工具') {
+  if (bitsHome.claim !== '从证据到 AI 功能，一条工作流做完') {
     failures.push(`bits: home claim text changed (${bitsHome.claim})`);
   }
   if (bitsHome.claimTag !== 'H1' || bitsHome.claimPieces < 2) {
     failures.push('bits: home claim is not the split BlurText heading');
   }
   if (bitsHome.claimState !== 'done') failures.push('bits: BlurText never settled to its final state');
-  if (bitsHome.support !== '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。') {
+  if (bitsHome.support !== '读懂变化，用决策简报判断优先级，把依据写进 AI 功能 PRD，再用评测、反馈和红队验证质量。') {
     failures.push(`bits: home support text changed (${bitsHome.support})`);
   }
   if (bitsHome.readingTag !== 'ARTICLE') failures.push('bits: reading block is no longer an article');
@@ -2723,8 +2723,8 @@ for (const [label, width, height] of [
   });
   console.log('bits reduced home', JSON.stringify(reducedHome));
   if (
-    reducedHome.claim !== '给内容运营做周报的分析工具' ||
-    reducedHome.support !== '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。'
+    reducedHome.claim !== '从证据到 AI 功能，一条工作流做完' ||
+    reducedHome.support !== '读懂变化，用决策简报判断优先级，把依据写进 AI 功能 PRD，再用评测、反馈和红队验证质量。'
   ) {
     failures.push('bits: reduced-motion home copy is incomplete');
   }
@@ -4215,6 +4215,8 @@ for (const [label, width, height] of [
         current: bar?.querySelector('[data-workspace-tab][aria-current="page"]')?.getAttribute('data-workspace-tab') ?? null,
         next: bar?.querySelector('[data-workspace-next]')?.getAttribute('href') ?? null,
         bagCount: bar?.querySelector('[data-evidence-bag] summary strong')?.textContent ?? '',
+        reportTab: bar?.querySelector('[data-workspace-tab="report"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+        duplicateNav: document.querySelectorAll('.wb-top-report, .report-back, .lab-top-right a').length,
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
@@ -4225,6 +4227,8 @@ for (const [label, width, height] of [
       state.next !== nextHref ||
       state.tabs.join(',') !== '#/workbench,#/report,#/prd,#/eval' ||
       state.bagCount !== '5' ||
+      !state.reportTab.includes('决策简报') ||
+      state.duplicateNav !== 0 ||
       state.overflow > 1
     ) {
       failures.push(`workspace flow: ${stage} does not share the same four stages, evidence bag or next step`);
@@ -4248,6 +4252,210 @@ for (const [label, width, height] of [
   await page.waitForSelector('[data-workspace-active="report"]', { timeout: 5000 });
   if (!page.url().endsWith('#/report')) failures.push('workspace flow: the next-step link did not hand off to the weekly brief');
   await page.screenshot({ path: path.join(outDir, 'workspace-flow-bag.png') });
+  await context.close();
+}
+
+// 23. AI quality is visible inside the assistant, and a negative result can
+// flow straight into a local review queue.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.locator('[data-eval-run="rule"]').click();
+  await page.waitForSelector('[data-eval-results]', { timeout: 30000 });
+  await page.waitForTimeout(150);
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(500);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  const stripAtOpen = await page.evaluate(() => ({
+    text: document.querySelector('[data-agent-quality]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    href: document.querySelector('[data-agent-quality]')?.getAttribute('href') ?? '',
+    negatives: document.querySelector('[data-agent-negative-count]')?.getAttribute('data-agent-negative-count') ?? '',
+  }));
+  console.log('agent quality strip', JSON.stringify(stripAtOpen));
+  if (!stripAtOpen.text.includes('规则 8/8') || stripAtOpen.href !== '#/eval' || stripAtOpen.negatives !== '0') {
+    failures.push('agent quality: the assistant does not show the latest rule baseline or quality link');
+  }
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(140);
+  await page.locator('[data-agent-rate="insufficient"]').click();
+  await page.waitForTimeout(120);
+  const afterNegative = await page.evaluate(() => ({
+    text: document.querySelector('[data-agent-negative-count]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    link: document.querySelector('.agent-feedback-link')?.getAttribute('href') ?? '',
+    stored: JSON.parse(localStorage.getItem('corollary:agent-feedback') ?? '[]').filter((event) => event.rating === 'insufficient').length,
+  }));
+  console.log('agent negative feedback', JSON.stringify(afterNegative));
+  if (!afterNegative.text.includes('1') || afterNegative.link !== '#/eval' || afterNegative.stored !== 1) {
+    failures.push('agent quality: a negative rating was not reflected in the assistant or the review link');
+  }
+  await page.locator('.agent-feedback-link').click();
+  await page.waitForSelector('[data-eval-page]', { timeout: 5000 });
+  await page.waitForTimeout(160);
+  const reviewQueue = await page.evaluate(() => ({
+    drawer: Boolean(document.querySelector('.agent-drawer')),
+    pending: document.querySelector('[data-eval-negative-count]')?.getAttribute('data-eval-negative-count') ?? '',
+    button: Boolean(document.querySelector('[data-feedback-review]')),
+    detail: document.querySelector('.lab-feedback-detail')?.textContent ?? '',
+  }));
+  console.log('quality review queue', JSON.stringify({ pending: reviewQueue.pending, drawer: reviewQueue.drawer, button: reviewQueue.button }));
+  if (reviewQueue.drawer || reviewQueue.pending !== '1' || !reviewQueue.button || !reviewQueue.detail.includes('证据不足')) {
+    failures.push('agent quality: negative feedback did not arrive in the AI quality review queue');
+  }
+  await page.locator('[data-feedback-review]').first().click();
+  await page.waitForTimeout(150);
+  const reviewed = await page.evaluate(() => ({
+    pending: document.querySelector('[data-eval-negative-count]')?.getAttribute('data-eval-negative-count') ?? '',
+    state: document.querySelector('[data-feedback-review]')?.getAttribute('data-reviewed') ?? '',
+    label: document.querySelector('[data-feedback-review]')?.textContent?.trim() ?? '',
+  }));
+  console.log('quality reviewed', JSON.stringify(reviewed));
+  if (reviewed.pending !== '0' || reviewed.state !== 'true' || reviewed.label !== '已复核') {
+    failures.push('agent quality: marking a negative review as reviewed did not update the queue');
+  }
+  await context.close();
+}
+
+// 24. The public narrative now tells the same evidence → brief → PRD →
+// quality → next-round workflow as the product itself.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-home-workflow]');
+  await page.waitForTimeout(500);
+  const homeStory = await page.evaluate(() => ({
+    title: document.querySelector('.home-workflow-head h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    steps: Array.from(document.querySelectorAll('.home-workflow-step')).map((node) => ({
+      href: node.getAttribute('href'),
+      text: node.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    })),
+    flow: Array.from(document.querySelectorAll('.home-flow .flow-item')).map((node) => node.getAttribute('href')),
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  console.log('workflow home story', JSON.stringify({ title: homeStory.title, steps: homeStory.steps.map((s) => s.href), flow: homeStory.flow }));
+  if (homeStory.steps.length !== 4 ||
+      homeStory.steps.map((step) => step.href).join(',') !== '#/workbench,#/report,#/prd,#/eval' ||
+      !homeStory.steps[1].text.includes('决策简报') || !homeStory.steps[2].text.includes('AI 功能 PRD') ||
+      !homeStory.steps[3].text.includes('AI 质量') || !homeStory.title.includes('完整工作流') ||
+      !homeStory.flow.includes('#/prd') || !homeStory.flow.includes('#/eval') || homeStory.overflow > 1) {
+    failures.push('workflow narrative: homepage does not explain the four connected stages');
+  }
+  await page.locator('[data-home-workflow]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: path.join(outDir, 'home-workflow.png') });
+
+  await page.goto(`${fileUrl}#/guide`, { waitUntil: 'load' });
+  await page.waitForSelector('.guide-step-list');
+  await page.waitForTimeout(200);
+  const guideStory = await page.evaluate(() => ({
+    steps: Array.from(document.querySelectorAll('.guide-step')).map((node) => node.getAttribute('id')),
+    hrefs: Array.from(document.querySelectorAll('.guide-top-nav a')).map((node) => node.getAttribute('href')),
+    text: document.querySelector('.guide-intro')?.textContent ?? '',
+  }));
+  console.log('workflow guide story', JSON.stringify({ steps: guideStory.steps.length, last: guideStory.steps.slice(-2) }));
+  if (guideStory.steps.length !== 9 || !guideStory.steps.includes('guide-ai-prd') || !guideStory.steps.includes('guide-ai-quality') ||
+      !guideStory.hrefs.includes('#/prd') || !guideStory.hrefs.includes('#/eval') ||
+      !guideStory.text.includes('AI 功能 PRD') || !guideStory.text.includes('AI 质量')) {
+    failures.push('workflow narrative: the guide does not cover the AI PRD and AI quality stages');
+  }
+
+  await page.goto(`${fileUrl}#/case-study`, { waitUntil: 'load' });
+  await page.waitForSelector('.case-section');
+  await page.waitForTimeout(250);
+  const caseStory = await page.evaluate(() => ({
+    text: document.querySelector('.case-main')?.textContent?.replace(/\s+/g, ' ') ?? '',
+    flowItems: document.querySelectorAll('.case-flow li').length,
+    quickLinks: Array.from(document.querySelectorAll('.case-quick-links a')).map((node) => node.getAttribute('href')),
+    sections: document.querySelectorAll('.case-section').length,
+    faqs: document.querySelectorAll('.case-faq details').length,
+  }));
+  console.log('workflow case story', JSON.stringify({ flowItems: caseStory.flowItems, sections: caseStory.sections, faqs: caseStory.faqs }));
+  if (caseStory.flowItems !== 6 || caseStory.sections < 11 || caseStory.faqs !== 7 ||
+      !caseStory.text.includes('第一次真实 AI 评测') || !caseStory.text.includes('7/8') ||
+      !caseStory.text.includes('8/8') || !caseStory.text.includes('CORS') ||
+      !caseStory.quickLinks.includes('#/prd') || !caseStory.quickLinks.includes('#/eval')) {
+    failures.push('workflow narrative: the product case does not tell the unified workflow with its real-model evidence');
+  }
+  await context.close();
+
+  const mobile = await newOfflinePage({ width: 390, height: 844 });
+  await mobile.page.goto(`${fileUrl}`, { waitUntil: 'load' });
+  await mobile.page.waitForSelector('[data-home-workflow]');
+  await mobile.page.waitForTimeout(350);
+  const mobileStory = await mobile.page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    steps: [...document.querySelectorAll('.home-workflow-step')].map((node) => Math.round(node.getBoundingClientRect().width)),
+  }));
+  console.log('workflow home mobile', JSON.stringify(mobileStory));
+  if (mobileStory.overflow > 1 || mobileStory.steps.length !== 4 || mobileStory.steps.some((width) => width <= 0)) {
+    failures.push('workflow narrative: homepage workflow section overflows at mobile width');
+  }
+  await mobile.page.locator('[data-home-workflow]').scrollIntoViewIfNeeded();
+  await mobile.page.waitForTimeout(100);
+  await mobile.page.screenshot({ path: path.join(outDir, 'home-workflow-mobile.png') });
+  await mobile.context.close();
+}
+
+// 25. A requested model run must never count rule fallbacks as model passes.
+// Also verifies that the run JSON can be exported without credentials.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'corollary:agent-settings',
+      JSON.stringify({
+        provider: 'zhipu',
+        baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+        model: 'glm-4-flash',
+        apiKey: 'sk-qa-fallback-not-real',
+      }),
+    ),
+  );
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    window.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  });
+  await page.locator('[data-eval-run="model"]').click();
+  await page.waitForSelector('[data-eval-results]', { timeout: 30000 });
+  await page.waitForTimeout(180);
+  const fallbackRun = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('corollary:eval-runs') ?? '[]');
+    const run = saved[0];
+    return {
+      channel: run?.channel,
+      passed: run?.passed,
+      total: run?.total,
+      results: run?.results?.map((item) => ({
+        passed: item.passed,
+        channel: item.channel,
+        fallback: item.fallbackReason,
+        channelFail: item.checks.some((check) => check.id === 'channel' && !check.passed),
+      })),
+      hero: document.querySelector('.lab-stat--hero .lab-stat-value')?.textContent ?? '',
+    };
+  });
+  console.log('model fallback channel guard', JSON.stringify({ ...fallbackRun, results: fallbackRun.results?.map((r) => ({ passed: r.passed, channel: r.channel, fallback: r.fallback, channelFail: r.channelFail })) }));
+  if (fallbackRun.channel !== 'model' || fallbackRun.passed !== 0 || fallbackRun.total !== 8 ||
+      fallbackRun.hero !== '0/8' ||
+      !fallbackRun.results?.every((result) => result.passed === false && result.channel === 'rule' &&
+        result.fallback === 'error' && result.channelFail)) {
+    failures.push('model fallback: failed/rule fallback answers were still counted as model passes');
+  }
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-eval-run-export]').click(),
+  ]);
+  const exported = fs.readFileSync(await download.path(), 'utf8');
+  const parsed = JSON.parse(exported);
+  console.log('model fallback export', JSON.stringify({ name: download.suggestedFilename(), results: parsed.results?.length, hasKey: exported.includes('sk-qa-fallback-not-real') }));
+  if (parsed.results?.length !== 8 || parsed.passed !== 0 || exported.includes('sk-qa-fallback-not-real')) {
+    failures.push('eval export: the run export is incomplete or leaked the API key');
+  }
   await context.close();
 }
 

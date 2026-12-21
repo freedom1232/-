@@ -554,6 +554,31 @@
   white-space: nowrap;
 }
 
+.lab-feedback-review {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-hit-target);
+  margin-left: 8px;
+  padding: 0 9px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.lab-feedback-review:hover {
+  border-color: var(--color-border-strong);
+}
+
+.lab-feedback-review[data-reviewed='true'] {
+  color: var(--color-fg-secondary);
+}
+
 .lab-redteam-list {
   display: grid;
   gap: var(--space-3);

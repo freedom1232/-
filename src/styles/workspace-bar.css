@@ -122,6 +122,14 @@
   color: var(--color-accent-ink);
 }
 
+.workspace-stage .wb-report-count {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  font-size: 10px;
+  line-height: 1;
+}
+
 .workspace-next-step {
   display: inline-flex;
   flex: 0 0 auto;

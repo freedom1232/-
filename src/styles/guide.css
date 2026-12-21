@@ -270,10 +270,19 @@
 .guide-shot-label {
   display: block;
   margin-bottom: 8px;
-  color: var(--color-fg-tertiary);
+  color: var(--color-fg-secondary);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   letter-spacing: var(--font-tracking-label);
+}
+
+.guide-page .micro {
+  color: var(--color-fg-secondary);
+}
+
+.guide-small,
+.case-small {
+  color: var(--color-fg-secondary);
 }
 
 .guide-shot figcaption ol {

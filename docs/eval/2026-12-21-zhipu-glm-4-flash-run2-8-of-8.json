@@ -1,0 +1,252 @@
+{
+  "id": "mxxaskty-y8zk7",
+  "at": "2026-12-21T13:15:40.534Z",
+  "channel": "model",
+  "lang": "zh",
+  "model": "glm-4-flash",
+  "provider": "Zhipu GLM",
+  "total": 8,
+  "passed": 8,
+  "durationMs": 30500,
+  "results": [
+    {
+      "caseId": "ask-anomaly",
+      "mode": "ask",
+      "title": {
+        "en": "Find the unusual week",
+        "zh": "识别异常周"
+      },
+      "prompt": "哪一周最异常？",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 4607,
+      "tools": [
+        "find_anomaly"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "find_anomaly — find_anomaly"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "回答非空"
+        },
+        {
+          "id": "facts",
+          "passed": true,
+          "detail": "要求的事实已出现：17.3"
+        }
+      ],
+      "preview": "2026年11月23日当周最异常，视频在推荐渠道的阅读率比12周中位数低17.3个百分点。"
+    },
+    {
+      "caseId": "ask-overview",
+      "mode": "ask",
+      "title": {
+        "en": "Describe the table",
+        "zh": "说明数据范围"
+      },
+      "prompt": "这张表覆盖了什么数据？",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 4081,
+      "tools": [
+        "get_dataset_summary"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "get_dataset_summary — get_dataset_summary"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "回答非空"
+        },
+        {
+          "id": "facts",
+          "passed": true,
+          "detail": "要求的事实已出现：768"
+        }
+      ],
+      "preview": "这张表覆盖了从2026年9月21日到2026年12月13日的12周数据，共768行，包括4种内容类型、4个渠道和4个话题。"
+    },
+    {
+      "caseId": "ask-read-rate",
+      "mode": "ask",
+      "title": {
+        "en": "Explain read-through",
+        "zh": "解释阅读率口径"
+      },
+      "prompt": "阅读率是怎么算的？",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 3062,
+      "tools": [
+        "explain_metric"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "explain_metric — explain_metric"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "回答非空"
+        }
+      ],
+      "preview": "阅读率是阅读量除以曝光量，单位是百分比。近期的阅读率为32.7%，前期的阅读率为36.1%，变化为-3.4个百分点。"
+    },
+    {
+      "caseId": "ask-channel-mix",
+      "mode": "ask",
+      "title": {
+        "en": "Break down the channel mix",
+        "zh": "拆解渠道结构"
+      },
+      "prompt": "渠道结构有什么变化？",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 3537,
+      "tools": [
+        "breakdown_by"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "breakdown_by — breakdown_by"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "回答非空"
+        }
+      ],
+      "preview": "渠道结构变化最大的是推荐，前段 11,279 → 近期 9,284（−1,995），占总变化的 60.7%。"
+    },
+    {
+      "caseId": "suggest-default",
+      "mode": "suggest",
+      "title": {
+        "en": "Grounded next steps",
+        "zh": "给出有依据的下一步"
+      },
+      "prompt": "",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 4660,
+      "tools": [
+        "list_findings"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "list_findings — list_findings"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "应有 2–4 条可理解结果"
+        }
+      ],
+      "preview": "阅读率下降，搜索增长，需进一步分析。 异常 核对那一周推荐渠道的来源、曝光、阅读和埋点记录 单周异常也可能来自数据问题。 11 月 23 日 14.6% 12 周中位数 31.9% 结构 搜索咨询的增长来自原有内容，还是渠道结构变化 先核对来源字段和各渠道明细。 搜索咨询 7,404 → 7,914（+6.9%） 咨询占比 31.2%"
+    },
+    {
+      "caseId": "review-default",
+      "mode": "review",
+      "title": {
+        "en": "Review the report for overclaim",
+        "zh": "审查报告是否越界"
+      },
+      "prompt": "",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 3499,
+      "tools": [
+        "list_findings"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "list_findings — list_findings"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "应有 1–8 条可理解结果"
+        }
+      ],
+      "preview": "当前表述没有超出证据。 clear 核对通过 当前表述没有超出证据。 已核对 5 条已选发现的标题、报告标题与导语，没有发现因果越界或无依据数字。 阅读率 36.1% → 32.7%"
+    },
+    {
+      "caseId": "plan-default",
+      "mode": "plan",
+      "title": {
+        "en": "Order the investigation steps",
+        "zh": "排出调查顺序"
+      },
+      "prompt": "",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 2089,
+      "tools": [
+        "list_findings"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "list_findings — list_findings"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "应有 1–5 条可理解结果"
+        }
+      ],
+      "preview": "以下是对当前报告的分析建议。 步骤 01 · 异常 核对那一周推荐渠道的来源、曝光、阅读和埋点记录 单周异常也可能来自数据问题。 11 月 23 日 14.6% 12 周中位数 31.9%"
+    },
+    {
+      "caseId": "report-standfirst",
+      "mode": "report",
+      "title": {
+        "en": "Tighten the standfirst",
+        "zh": "收紧报告导语"
+      },
+      "prompt": "把导语收紧成一句",
+      "passed": true,
+      "channel": "model",
+      "durationMs": 4964,
+      "tools": [
+        "list_findings"
+      ],
+      "checks": [
+        {
+          "id": "tools",
+          "passed": true,
+          "detail": "list_findings — list_findings"
+        },
+        {
+          "id": "schema",
+          "passed": true,
+          "detail": "包含符合条件的可应用提案"
+        },
+        {
+          "id": "change",
+          "passed": true,
+          "detail": "要求的改动：standfirst"
+        }
+      ],
+      "preview": "阅读率下降，搜索增长，视频咨询降幅大。 把导语收紧成一句 先留第一句结论和关键数字，其余内容留在正文里。 标题 阅读率在退潮，搜索在增长。 阅读率下降，搜索增长，视频咨询降幅大。 导语 曝光量增长 11.9%，阅读量只增长 1.4%，阅读率从 36.1% 降到 32.7%。视频咨询占全部咨询净降幅的 67%，搜索咨询录得增长，其中一周出现异常。 曝光量增长 11.9%，阅读量只增长 1.4%，阅读率从 36.1% 降到 32.7%"
+    }
+  ]
+}

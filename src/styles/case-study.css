@@ -96,6 +96,10 @@
   text-wrap: pretty;
 }
 
+.case-study-page .case-small {
+  color: var(--color-fg-secondary);
+}
+
 .case-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));

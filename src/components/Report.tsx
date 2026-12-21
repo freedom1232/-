@@ -380,12 +380,9 @@ export default function Report({
         <div className="report-top-left">
           <Brand lang={lang} />
           <span className="wb-slash" aria-hidden="true">/</span>
-          <span className="wb-current">{t(lang, 'Report', '报告')}</span>
+          <span className="wb-current">{t(lang, 'Decision brief', '决策简报')}</span>
         </div>
         <div className="report-top-right">
-          <a className="report-back" href="#/workbench">
-            {t(lang, '← Workbench', '← 工作台')}
-          </a>
           <button
             type="button"
             className="agent-open"
@@ -502,7 +499,7 @@ export default function Report({
 
         <GuideNote
           className="report-guide-note"
-          title={t(lang, 'How do I use this report?', '这份报告怎么用？')}
+        title={t(lang, 'How do I use this decision brief?', '这份决策简报怎么用？')}
           items={reportGuide}
           collapsible
         />

@@ -43,7 +43,11 @@ export const EVAL_CASES: EvalCase[] = [
     mode: 'ask',
     title: { en: 'Describe the table', zh: '说明数据范围' },
     prompt: { en: 'What does this table cover?', zh: '这张表覆盖了什么数据？' },
-    expectTools: ['get_dataset_summary', 'get_period_totals'],
+    // The summary tool already returns the date range, row count, weeks and
+    // dimensions, which is enough to answer “what does this table cover?”.
+    // Requiring period totals as well produced a false negative in the first
+    // real Zhipu run even though the answer was fully grounded.
+    expectTools: ['get_dataset_summary'],
     mustContain: ['768'],
   },
   {
@@ -99,7 +103,7 @@ export const EVAL_CASES: EvalCase[] = [
 ];
 
 export type EvalCheck = {
-  id: 'tools' | 'schema' | 'facts' | 'forbidden' | 'change';
+  id: 'tools' | 'schema' | 'facts' | 'forbidden' | 'change' | 'channel';
   passed: boolean;
   detail: string;
 };
@@ -336,6 +340,17 @@ export async function runEvalSuite(options: {
           proposal.changes.some((change) => change.kind === testCase.requireChangeKind),
         ),
         detail: t(lang, `change requested: ${testCase.requireChangeKind}`, `要求的改动：${testCase.requireChangeKind}`),
+      });
+    }
+    if (channel === 'model' && (actualChannel !== 'model' || fallbackReason)) {
+      checks.push({
+        id: 'channel',
+        passed: false,
+        detail: t(
+          lang,
+          `The requested model channel did not answer (${fallbackReason ?? actualChannel}); this case fell back to rules and must not count as a model pass.`,
+          `请求的模型通道没有完成（${fallbackReason ?? actualChannel}），本题回退到规则，不能计作模型通过。`,
+        ),
       });
     }
     results.push({

@@ -23,7 +23,8 @@ import type { ToolContext } from '../lib/tools';
 import type { Route } from '../lib/useHashRoute';
 import type { CustomInsight } from '../lib/customQuestions';
 import { getReportBridge } from '../lib/reportBridge';
-import { recordAgentFeedback } from '../lib/agentFeedback';
+import { loadAgentFeedback, recordAgentFeedback } from '../lib/agentFeedback';
+import { loadEvalRuns } from '../lib/eval-lab';
 import {
   agentModeIntro,
   agentModeLabel,
@@ -132,6 +133,7 @@ export default function AgentDrawer({
   const [draft, setDraft] = useState<AgentSettings>(settings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedNote, setSavedNote] = useState('');
+  const [qualityVersion, setQualityVersion] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -173,6 +175,12 @@ export default function AgentDrawer({
   const badge = modelReady
     ? t(lang, `Model · ${modelName}`, `模型 · ${modelName}`)
     : t(lang, 'Rule mode · no key', '规则模式 · 未配置 Key');
+  const evalRuns = loadEvalRuns();
+  const latestRuleRun = evalRuns.find((run) => run.channel === 'rule');
+  const latestModelRun = evalRuns.find((run) => run.channel === 'model');
+  const pendingNegatives = loadAgentFeedback().filter(
+    (event) => event.kind === 'rating' && event.rating && event.rating !== 'useful' && !event.reviewed,
+  ).length;
 
   // Opening moves focus into the drawer; closing cancels any in-flight call
   // and hands focus back to the button that opened it.
@@ -498,6 +506,11 @@ export default function AgentDrawer({
     void send(question, []);
   };
 
+  const openQuality = () => {
+    onClose();
+    window.location.hash = '#/eval';
+  };
+
   const onModeTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -686,6 +699,29 @@ export default function AgentDrawer({
           ))}
         </div>
 
+        <a
+          className="agent-quality"
+          href="#/eval"
+          data-agent-quality
+          data-agent-quality-version={qualityVersion}
+          aria-label={t(lang, 'Open AI quality: rule baseline, model evaluation and negative feedback', '打开 AI 质量：规则基线、模型评测与差评复核')}
+          onClick={openQuality}
+        >
+          <span className="agent-quality-title">{t(lang, 'AI quality', 'AI 质量')}</span>
+          <span>
+            {t(lang, 'Rule', '规则')}{' '}
+            <strong>{latestRuleRun ? `${latestRuleRun.passed}/${latestRuleRun.total}` : '—'}</strong>
+          </span>
+          <span>
+            {t(lang, 'Model', '模型')}{' '}
+            <strong>{latestModelRun ? `${latestModelRun.passed}/${latestModelRun.total}` : '—'}</strong>
+          </span>
+          <span data-agent-negative-count={pendingNegatives}>
+            {t(lang, 'To review', '待复核')} <strong>{pendingNegatives}</strong>
+          </span>
+          <span className="agent-quality-open">{t(lang, 'Open →', '打开 →')}</span>
+        </a>
+
         {settingsOpen && (
           <section
             className="agent-settings"
@@ -826,8 +862,8 @@ export default function AgentDrawer({
                   <p className="agent-empty-note">
                     {t(
                       lang,
-                      'Report co-writer reads the live title and standfirst on the report page. Open the report, then reopen the assistant there.',
-                      '报告协作要读取报告页的当前标题和导语。请先去报告页，再从右上角打开助手。',
+      'Brief co-writer reads the live title and standfirst on the decision-brief page. Open the decision brief, then reopen the assistant there.',
+      '简报协作要读取决策简报页的当前标题和导语。请先去决策简报页，再从右上角打开助手。',
                     )}
                   </p>
                   <a className="agent-chip" href="#/report" onClick={onClose}>
@@ -884,6 +920,8 @@ export default function AgentDrawer({
                     onApply={applyProposal}
                     onUndo={undoProposal}
                     onFollowUp={followUpFromCard}
+                    onOpenQuality={openQuality}
+                    onFeedbackRecorded={() => setQualityVersion((value) => value + 1)}
                     onRefresh={() =>
                       void runTask(
                         entry.result.mode,

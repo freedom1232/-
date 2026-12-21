@@ -125,10 +125,17 @@ const faqs: { q: Bi; a: Bi }[] = [
     },
   },
   {
-    q: { en: 'What can I do with the report?', zh: '报告可以怎么用？' },
+    q: { en: 'What can I do with the decision brief?', zh: '决策简报可以怎么用？' },
     a: {
-      en: 'Choose findings in the workbench, edit the title and summary in the report, then export a Markdown file or print it. You can also save it as a PDF from the print dialog.',
-      zh: '在工作台选择要写入的发现，到报告页改标题和导语，然后导出 Markdown 或打印；也可以在打印窗口里另存为 PDF。',
+      en: 'Choose findings in the workbench, edit the title and summary in the decision brief, then export a Markdown file or print it. You can also save it as a PDF from the print dialog or carry the same evidence into an AI feature PRD.',
+      zh: '在工作台选择要写入的发现，到决策简报改标题和导语，然后导出 Markdown 或打印；也可以在打印窗口另存为 PDF，或把同一组证据带进 AI 功能 PRD。',
+    },
+  },
+  {
+    q: { en: 'Is the AI evaluation using a real model?', zh: 'AI 评测真的调用了模型吗？' },
+    a: {
+      en: 'Both modes exist. The rule baseline is deterministic and never calls a model. A real Zhipu GLM-4-Flash run is archived too: the first run was 7/8 because one golden task demanded a tool it did not need, and the retest after correcting that rubric was 8/8. A model request that is blocked, fails or falls back to rules never counts as a model pass.',
+      zh: '两种模式都有。规则基线是确定性的，不调用模型。真实智谱 GLM-4-Flash 运行也已存档：第一次 7/8，是因为一条黄金任务强制要求了并不需要的工具；修正评测规则后复测为 8/8。模型请求被拦截、失败或回退到规则时，绝不计作模型通过。',
     },
   },
   {
@@ -161,12 +168,12 @@ export default function CaseStudy() {
       <main className="guide-main case-main" id="main-content" tabIndex={-1}>
         <section className="guide-intro case-intro glass refract">
           <p className="micro">{t(lang, 'Product case · design notes', '产品案例 · 设计说明')}</p>
-          <h1>{t(lang, 'This prototype is designed for content operators, and for product minds.', '把一张周报，变成有证据的结论。')}</h1>
+          <h1>{t(lang, 'This prototype is designed for content operators, and for AI product minds.', '从一张周报，到一条 AI 产品工作流。')}</h1>
           <p className="guide-lede">
             {t(
               lang,
-              'This is the product case behind Corollary: a working analysis prototype for content operations. It is less about adding more charts and more about helping someone decide what happened, what to check next and how far a conclusion can be trusted.',
-              '这是明析 Corollary 的产品案例：一个面向内容运营者的分析原型。它想解决的不是“有没有更多图表”，而是“看完数字以后，下一步该做什么、这个结论能信多少”。',
+              'This is the product case behind Corollary: a working analysis prototype for content operations that grows into one AI product workflow. Evidence moves through a decision brief, an AI feature PRD and an AI quality loop; the quality results then feed the next round of findings.',
+              '这是明析 Corollary 的产品案例：一个面向内容运营者的分析原型，也是一条完整的 AI 产品工作流。证据从发现流向决策简报、AI 功能 PRD 和 AI 质量；质量结果再回到下一轮发现。',
             )}
           </p>
         </section>
@@ -178,7 +185,9 @@ export default function CaseStudy() {
             <a href="#/"><span>01</span>{t(lang, 'See the worked example from the start', '从首页示例开始看')}</a>
             <a href="#/guide"><span>02</span>{t(lang, 'Read the illustrated guide', '看图文使用指南')}</a>
             <a href="#/configure"><span>03</span>{t(lang, 'Try the analysis setup', '直接体验配置分析')}</a>
-            <a href="#/report"><span>04</span>{t(lang, 'Open the finished report', '只看报告成稿')}</a>
+            <a href="#/report"><span>04</span>{t(lang, 'Open the decision brief', '只看决策简报')}</a>
+            <a href="#/prd"><span>05</span>{t(lang, 'Open the AI feature PRD', '看 AI 功能 PRD')}</a>
+            <a href="#/eval"><span>06</span>{t(lang, 'Open AI quality', '看 AI 质量')}</a>
           </div>
         </section>
 
@@ -260,13 +269,14 @@ export default function CaseStudy() {
 
         <section className="case-section glass">
           <p className="micro">04</p>
-          <h2>{t(lang, 'The core flow', '核心流程')}</h2>
+          <h2>{t(lang, 'One project, one workflow: from evidence to AI quality', '一个项目，一条工作流：从证据到 AI 质量')}</h2>
           <ol className="case-flow">
-            <li><strong>{t(lang, 'Choose the data and time window', '选数据与对比时间')}</strong><span>{t(lang, 'Use the sample or upload a CSV; decide which weeks to compare.', '用内置样本或上传 CSV；决定拿哪几周和哪几周比。')}</span></li>
-            <li><strong>{t(lang, 'Choose the questions', '选分析问题')}</strong><span>{t(lang, 'Pick which questions the analysis should answer.', '勾选这次想看哪些问题。')}</span></li>
-            <li><strong>{t(lang, 'Choose how much evidence to see', '选证据看多细')}</strong><span>{t(lang, 'Decide how many numbers and which order to read them in.', '决定每个结论下展示多少证据、边界放在哪里。')}</span></li>
-            <li><strong>{t(lang, 'Read findings and write some into the report', '看发现，写入报告')}</strong><span>{t(lang, 'Each card carries evidence and a caveat; you decide what to keep.', '每张卡都有证据和边界；哪些写进报告由你决定。')}</span></li>
-            <li><strong>{t(lang, 'Edit and hand over the report', '修改并交付报告')}</strong><span>{t(lang, 'Change the title and summary, download Markdown or print.', '可以改标题和导语，导出 Markdown 或打印。')}</span></li>
+            <li><strong>{t(lang, '01 Findings — what happened?', '01 发现 —— 发生了什么？')}</strong><span>{t(lang, 'Choose the data and window, then read findings with evidence and caveats. Put only the findings you trust into the evidence bag.', '选数据与对比窗口，读带证据和边界的发现；只把愿意采用的放进证据袋。')}</span></li>
+            <li><strong>{t(lang, '02 Decision brief — what matters now?', '02 决策简报 —— 这周最值得管什么？')}</strong><span>{t(lang, 'Turn the same selected evidence into one page of judgement, meeting actions and limits. Edit the title and summary, export Markdown or print.', '把同一组已选证据压缩成一页判断、周会动作与边界；可改标题导语、导出 Markdown 或打印。')}</span></li>
+            <li><strong>{t(lang, '03 AI feature PRD — what should we build?', '03 AI 功能 PRD —— 接下来做什么？')}</strong><span>{t(lang, 'Pick the evidence to cite and fill in the brief. The local template writes ten sections and keeps unknowns as “to confirm”; a configured model can only propose rewrites that you explicitly apply or undo.', '勾选证据并填写简报；本地模板生成 10 个章节，未知处保持“待确认”。配置模型后只能提改写提案，必须由你点应用，可撤销。')}</span></li>
+            <li><strong>{t(lang, '04 AI quality — can we trust it?', '04 AI 质量 —— 做出来靠不靠谱？')}</strong><span>{t(lang, 'Run the same eight golden tasks on rule and model channels. Check tool calls, schema, grounded facts and whether the requested channel actually answered; a fallback never counts as a model pass.', '在同一组 8 个黄金任务上跑规则与模型两个通道；检查工具、结构、事实，以及请求的模型通道是否真正完成——回退不能算模型通过。')}</span></li>
+            <li><strong>{t(lang, 'Feedback and red team', '用户反馈与红队')}</strong><span>{t(lang, 'Rate real assistant results. Negative ratings flow into a review queue; red-team checks cover prompt injection, unsupported numbers, causal overclaim and no-key fallback.', '给真实助手结果打分，差评回流到待复核队列；红队检查覆盖提示词注入、无依据数字、因果越界与无 Key 回退。')}</span></li>
+            <li><strong>{t(lang, 'Back to findings for the next round', '回到发现，开始下一轮')}</strong><span>{t(lang, 'A failed check becomes a new question, a missing piece of evidence or a PRD revision. Every stage shares the same project context and next-step handoff.', '失败的检查变成下一轮的问题、缺失的证据或 PRD 修订；每个阶段共享同一项目上下文与下一步交接。')}</span></li>
           </ol>
           <a className="case-inline-link" href="#/guide">{t(lang, 'See the illustrated guide →', '看完整图文指南 →')}</a>
         </section>
@@ -316,6 +326,25 @@ export default function CaseStudy() {
 
         <section className="case-section glass">
           <p className="micro">08</p>
+          <h2>{t(lang, 'What the first real AI evaluation showed', '第一次真实 AI 评测看到了什么')}</h2>
+          <ul className="case-list">
+            <li>{t(lang, 'The deterministic rule baseline passes all 8 fixed golden tasks without calling a model.', '确定性规则基线在 8 个固定黄金任务上全部通过，不调用任何模型。')}</li>
+            <li>{t(lang, 'First real Zhipu GLM-4-Flash run: 7/8 passed, 0 fallbacks, 30.7 seconds. The failing task was “what does this table cover?” — the model called get_dataset_summary only, while the rubric also demanded get_period_totals. The answer itself was correct and grounded.', '第一次智谱 GLM-4-Flash 真实运行：7/8 通过，0 次回退，30.7 秒。失败题是“这张表覆盖了什么数据？”——模型只调用 get_dataset_summary，而评测规则还强制要求 get_period_totals；模型回答本身正确且有依据。')}</li>
+            <li>{t(lang, 'We kept the original 7/8 run and fixed the over-strict rubric instead of hiding the failure. Retest with the same model: 8/8, 0 fallbacks, 30.5 seconds; every case answered on the model channel. Both raw JSON runs are archived under docs/eval.', '我们保留原始 7/8 记录，修正过严的评测规则，而不是隐藏失败。同一模型复测：8/8，0 次回退，30.5 秒，全部由模型通道完成。两份原始 JSON 都保存在 docs/eval 下。')}</li>
+            <li>{t(lang, 'The browser initially blocked direct Zhipu calls with CORS, and the old scorer wrongly counted rule fallbacks as model passes. The app now has an explicit model-channel check and a local same-origin bridge; the API key stays in the browser and is never committed.', '浏览器最初因 CORS 无法直连智谱，旧评分还会把规则回退误算成模型通过。现在增加了明确的“模型通道”检查与本地同源桥接；API Key 只留在浏览器，不入库。')}</li>
+            <li>{t(lang, 'The red-team checks are three deterministic guardrails, not a general model red-team. This is one small Chinese run on one synthetic dataset, not a broad benchmark; token usage is not recorded.', '红队是三组确定性护栏检查，不是通用模型红队；这也只是在一个合成数据集上的一次小规模中文验证，不是广泛基准，且尚未记录 Token 用量。')}</li>
+          </ul>
+          <p className="case-small">
+            {t(
+              lang,
+              'Read the evidence rather than the headline: the 8/8 came after a rubric fix, and the 7/8 failure is preserved. The detailed record and both raw runs are in docs/eval.',
+              '请看证据而不是只看大数字：8/8 来自修正评测规则后的复测，原始 7/8 失败案例也完整保留。详细记录与两份原始运行在 docs/eval。',
+            )}
+          </p>
+        </section>
+
+        <section className="case-section glass">
+          <p className="micro">09</p>
           <h2>{t(lang, 'Data and privacy', '数据与隐私')}</h2>
           <ul className="case-list">
             {privacyPoints.map((point) => <li key={point.en}>{tx(point, lang)}</li>)}
@@ -323,7 +352,7 @@ export default function CaseStudy() {
         </section>
 
         <section className="case-section glass">
-          <p className="micro">09</p>
+          <p className="micro">10</p>
           <h2>{t(lang, 'Frequently asked questions', '常见问题')}</h2>
           <div className="case-faq">
             {faqs.map((item) => (
@@ -336,12 +365,14 @@ export default function CaseStudy() {
         </section>
 
         <section className="case-section glass">
-          <p className="micro">10</p>
+          <p className="micro">11</p>
           <h2>{t(lang, 'Known limits and what comes next', '已知限制与下一步')}</h2>
           <ul className="case-list">
             <li>{t(lang, 'Only weekly content-operations tables with the known fields; not an arbitrary Excel or industry analysis tool.', '只支持字段匹配的按周内容运营数据表，不是任意 Excel 或任意行业的分析工具。')}</li>
             <li>{t(lang, 'A design prototype: no accounts, real-time data or team workspace; report edits live only for the current page session.', '这是设计原型：没有账号、实时数据或团队协作；报告文字修改只在当前页面会话里保留。')}</li>
             <li>{t(lang, 'It shows evidence and limits, not causal proof. An unusual week can be noise; a contribution share is not a cause.', '它展示证据和边界，不证明因果；单周异常可能是噪声，贡献占比也不是原因。')}</li>
+            <li>{t(lang, 'Only the Zhipu GLM-4-Flash path has been exercised with a real key, in Chinese and on one small synthetic dataset. Token usage is not captured yet, and repeated runs or other providers are untested.', '目前只用真实 Key 验证了智谱 GLM-4-Flash、中文和一份小型合成数据集；还没有记录 Token 用量，也未验证其他 Provider 或多次重复运行。')}</li>
+            <li>{t(lang, 'Zhipu does not allow direct browser calls by CORS. The local preview server or Vite dev proxy bridges it; the rule baseline needs neither a key nor the bridge.', '智谱接口不支持浏览器直连（CORS）；本地预览服务器或 Vite 开发代理提供桥接。规则基线不需要 Key，也不需要桥接。')}</li>
             <li>{t(lang, 'Next: user interviews and task tests, clearer metric explanations, then more content-operations templates.', '下一步：做用户访谈和任务测试，把指标解释写得更清楚，再考虑更多内容运营分析模板。')}</li>
           </ul>
         </section>

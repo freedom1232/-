@@ -16,6 +16,8 @@ export type AgentFeedbackEvent = {
   channel?: string;
   rating?: AgentFeedbackRating;
   detail?: string;
+  /** Negative ratings can be triaged from the AI quality lab. */
+  reviewed?: boolean;
 };
 
 const FEEDBACK_KEY = 'corollary:agent-feedback';
@@ -69,4 +71,12 @@ export function clearAgentFeedback() {
 
 export function exportAgentFeedback() {
   return JSON.stringify(loadAgentFeedback(), null, 2);
+}
+
+export function setAgentFeedbackReviewed(id: string, reviewed: boolean) {
+  const next = loadAgentFeedback().map((event) =>
+    event.id === id ? { ...event, reviewed } : event,
+  );
+  saveFeedback(next);
+  return next;
 }

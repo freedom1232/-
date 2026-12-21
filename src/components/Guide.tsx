@@ -77,7 +77,9 @@ export default function Guide() {
         <nav className="guide-top-nav" aria-label={t(lang, 'Guide links', '指南链接')}>
           <a href="#/configure">{t(lang, 'Set up', '配置分析')}</a>
           <a href="#/workbench">{t(lang, 'Workbench', '工作台')}</a>
-          <a href="#/report">{t(lang, 'Report', '报告')}</a>
+          <a href="#/report">{t(lang, 'Decision brief', '决策简报')}</a>
+          <a href="#/prd">{t(lang, 'AI PRD', 'AI PRD')}</a>
+          <a href="#/eval">{t(lang, 'AI quality', 'AI 质量')}</a>
           <a href="#/case-study">{t(lang, 'Product case', '产品案例')}</a>
           <LanguageToggle />
         </nav>
@@ -86,12 +88,12 @@ export default function Guide() {
       <main className="guide-main" id="main-content" tabIndex={-1}>
         <section className="guide-intro glass">
           <p className="micro">{t(lang, 'How to use this prototype', '这个原型怎么用')}</p>
-          <h1>{t(lang, 'No data background? Follow these seven steps.', '不会用？按这 7 步走。')}</h1>
+          <h1>{t(lang, 'No data background? Follow these nine steps.', '不会用？按这 9 步走。')}</h1>
           <p className="guide-lede">
             {t(
               lang,
-              'Every step says three things: what to do, why it matters, and what you get. You do not need to upload anything: the sample table is ready to use.',
-              '每一步都说清三件事：要做什么、为什么做、会得到什么。不用上传也能用：内置样本已经准备好了。',
+              'Every step says three things: what to do, why it matters, and what you get. The flow runs from findings to a decision brief, an AI feature PRD and AI quality, then back to the next round. You do not need to upload anything: the sample table is ready to use.',
+              '每一步都说清三件事：要做什么、为什么做、会得到什么。流程从发现走到决策简报、AI 功能 PRD 和 AI 质量，再回到下一轮。不用上传也能用：内置样本已经准备好了。',
             )}
           </p>
           <div className="guide-actions">
@@ -125,7 +127,7 @@ export default function Guide() {
                   <div className="guide-step-head">
                     <span className="guide-step-number" aria-hidden="true">{step.number}</span>
                     <div>
-                      <p className="micro">{t(lang, 'Step', '第')} {Number(step.number)} {t(lang, 'of 7', '步，共 7 步')}</p>
+                      <p className="micro">{t(lang, 'Step', '第')} {Number(step.number)} {t(lang, 'of 9', '步，共 9 步')}</p>
                       <h3>{tx(step.label, lang)}</h3>
                     </div>
                   </div>

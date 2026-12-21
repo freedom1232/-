@@ -216,6 +216,20 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+function requestBaseUrl(settings: AgentSettings) {
+  const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
+  // Zhipu does not send browser CORS headers. In the local app, send this
+  // provider through the same-origin /zhipu-api bridge (Vite dev / local
+  // preview server) instead of exposing the key to a third-party proxy.
+  if (
+    settings.provider === 'zhipu' &&
+    baseUrl === 'https://open.bigmodel.cn/api/paas/v4'
+  ) {
+    return '/zhipu-api';
+  }
+  return baseUrl;
+}
+
 async function callModel(
   question: string,
   ctx: ToolContext,
@@ -223,7 +237,7 @@ async function callModel(
   history: { role: 'user' | 'assistant'; text: string }[],
   signal?: AbortSignal,
 ): Promise<AgentAnswer> {
-  const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
+  const baseUrl = requestBaseUrl(settings);
   const model = settings.model.trim();
   if (!baseUrl || !model) {
     throw new AgentError('network', 'The endpoint or model is empty.');

@@ -116,8 +116,8 @@ export const workbenchGuide: GuideCopy[] = [
   },
   {
     what: {
-      en: 'Open “Assistant” at the top right. The drawer has five modes: ask, suggest, report co-writer, evidence review and investigation plan. On a report page, use report co-writer to propose title, standfirst or finding changes.',
-      zh: '点右上角「问助手」打开抽屉，里面有五种模式：问一句、给建议、报告协作、证据审查、调查规划。报告协作要在报告页使用，它会先给改前／改后提案。',
+      en: 'Open “Assistant” at the top right. The drawer has five modes: ask, suggest, brief co-writer, evidence review and investigation plan. On the decision-brief page, use brief co-writer to propose title, standfirst or finding changes.',
+      zh: '点右上角「问助手」打开抽屉，里面有五种模式：问一句、给建议、简报协作、证据审查、调查规划。简报协作要在决策简报页使用，它会先给改前／改后提案。',
     },
     why: {
       en: 'Use the assistant for a next step or a second pair of eyes. It never applies a report edit without your click.',
@@ -130,16 +130,16 @@ export const workbenchGuide: GuideCopy[] = [
   },
   {
     what: {
-      en: 'Press the report preview on the right, “Report” at the top, or the report bar at the bottom of a narrow screen.',
-      zh: '点右侧报告预览、顶部「报告」，或窄屏底部固定条中的「报告」。',
+      en: 'Press the decision-brief preview on the right, the second stage in the project workflow bar, or the decision-brief bar at the bottom of a narrow screen.',
+      zh: '点右侧的决策简报预览、项目工作流栏里的第二阶段，或窄屏底部固定条中的「决策简报」。',
     },
     why: {
-      en: 'The report is the thing you actually hand over.',
-      zh: '报告才是你最后真正交出去的东西。',
+      en: 'The decision brief is the thing you actually hand over.',
+      zh: '决策简报才是你最后真正交出去的东西。',
     },
     result: {
-      en: 'In the report you can edit the title and summary, download Markdown, or print.',
-      zh: '在报告页可以改标题和导语、下载 Markdown，或者打印。',
+      en: 'In the decision brief you can edit the title and summary, download Markdown, or print.',
+      zh: '在决策简报页可以改标题和导语、下载 Markdown，或者打印。',
     },
   },
 ];
@@ -231,25 +231,59 @@ export const flowGuide: GuideFlowStep[] = [
       zh: '工作台给的是候选结论，最终采用哪些由你判断。',
     },
     result: {
-      en: 'The right-hand report preview updates immediately. Press it again to remove a finding.',
-      zh: '右侧报告预览会马上更新；再点一次就能移出一条结论。',
+      en: 'The right-hand decision-brief preview updates immediately. Press it again to remove a finding.',
+      zh: '右侧的决策简报预览会马上更新；再点一次就能移出一条结论。',
     },
   },
   {
     id: 'final-report',
     number: '07',
-    label: { en: 'Edit, download or print', zh: '改报告、下载或打印' },
+    label: { en: 'Edit the decision brief, download or print', zh: '改决策简报、下载或打印' },
     what: {
-      en: 'Open the report, press “Edit” to change the title or short summary, then press “Done”.',
-      zh: '打开报告，点“编辑”改标题或导语，改完点“完成”。',
+      en: 'Open the decision brief, press “Edit” to change the title or short summary, then press “Done”.',
+      zh: '打开决策简报，点“编辑”改标题或导语，改完点“完成”。',
     },
     why: {
-      en: 'The report only contains findings marked “In report”. Make the wording say what you mean.',
-      zh: '报告只包含你写入的结论；把文字改成你真正想说的。',
+      en: 'The decision brief only contains findings marked “In report”. Make the wording say what you mean.',
+      zh: '决策简报只包含你写入的结论；把文字改成你真正想说的。',
     },
     result: {
-      en: 'Press “Export .md” to download a Markdown file, or “Print” to print or save a PDF. Go back to the workbench to change the findings.',
-      zh: '点“导出 .md”下载文件，或点“打印”打印/另存为 PDF；要增减结论就回工作台。',
+      en: 'Press “Export .md” to download a Markdown file, or “Print” to print or save a PDF. Go back to Findings to change what is included.',
+      zh: '点“导出 .md”下载文件，或点“打印”打印/另存为 PDF；要增减结论就回到“发现”。',
+    },
+  },
+  {
+    id: 'ai-prd',
+    number: '08',
+    label: { en: 'Write the AI feature PRD', zh: '写 AI 功能 PRD' },
+    what: {
+      en: 'Open “03 PRD” in the workflow bar. Select the findings to cite, fill in the product name, target user, problem and expected outcome, then press “Generate AI feature PRD”.',
+      zh: '点工作流栏的“03 PRD”，勾选要引用的发现，填写产品名、目标用户、问题和期望结果，再点“生成 AI 功能 PRD”。',
+    },
+    why: {
+      en: 'This is where a validated problem becomes something a team can build: the AI boundary, tools and output contract, acceptance criteria, risks and rollback all need to be explicit.',
+      zh: '这一步把被验证的问题变成团队可以执行的需求：AI 能力边界、工具与输出协议、验收标准、风险和回滚都要说清楚。',
+    },
+    result: {
+      en: 'You get a ten-section, editable PRD that keeps unknowns as “to confirm”. Copy or export Markdown; with a model configured you can also review up to three proposed rewrites, apply or undo each one.',
+      zh: '得到一份 10 个章节、可直接编辑的 PRD，没填的地方保持“待确认”。可复制或导出 Markdown；配置模型后还能获取最多 3 条改写提案，逐条应用或撤销。',
+    },
+  },
+  {
+    id: 'ai-quality',
+    number: '09',
+    label: { en: 'Check AI quality — then iterate', zh: '看 AI 质量，再回到下一轮' },
+    what: {
+      en: 'Open “04 AI quality”. Run the rule baseline first; if a model is configured, run the model evaluation on the same eight golden tasks. Review failures, feedback and the red-team checks.',
+      zh: '点工作流栏的“04 AI 质量”。先跑规则基线；配置模型后，在同一组 8 个黄金任务上运行模型评测。展开逐题结果，查看失败、用户反馈和红队检查。',
+    },
+    why: {
+      en: 'A fluent answer is not a pass. Each task separately checks tool choice, schema, grounded facts and whether the requested channel actually answered. Feedback shows what happened after the result reached a person.',
+      zh: '回答流畅不等于通过。每题分别检查工具调用、结构、事实一致性，以及请求的模型通道是否真的完成；反馈则记录用户拿到结果后做了什么。',
+    },
+    result: {
+      en: 'You get case-level evidence, not a single vanity score. Negative ratings enter a local review queue; use “Back to findings for the next round” to fix the evidence, brief or PRD and test again.',
+      zh: '你得到的不是一个大分数，而是逐题证据。差评会进入本地“待复核”队列；点“回到发现，开始下一轮”，修正证据、简报或 PRD 后再测。',
     },
   },
 ];

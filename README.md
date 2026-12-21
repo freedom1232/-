@@ -2,14 +2,14 @@
 
 > **每个结论，都有据可查。**
 
-给内容运营做周报的分析工具：把一张周度数据表对比两个时间段，找出变化集中在哪些内容与渠道，把核对过的发现写进一份可编辑、可导出的报告。
+给内容运营团队的证据分析工具，也是一条 AI 产品工作流：从发现到决策简报，把同一组证据写进 AI 功能 PRD，再用固定任务评测、用户反馈和红队检查走到 AI 质量，最后回到下一轮发现。
 
 **线上版本**
 
 - 当前版本 v0.3.0（覆盖原 v0.2.0 链接）：<https://corollary-mingxi-v02.app.workbuddy.host/?sharecode=NA6RIQYXZ3>
 - 上一版 v0.1.0（保留对照）：<https://corollary-mingxi.app.workbuddy.host/?sharecode=6RENE2CMAE>
 
-> 产品研究原型，内置合成样本。全部计算在浏览器内完成，不依赖后端或账号；默认不发任何外部请求。可选接入 OpenAI 兼容模型（Key 只保存在本机浏览器，请求从浏览器直连你选择的端点），无 Key、离线或调用失败时自动回退本地规则模式。上传的 CSV 只留在本机浏览器。
+> 产品研究原型，内置合成样本。全部分析在浏览器内完成，不依赖账号；默认不发任何外部请求。可选接入 OpenAI 兼容模型：Key 只保存在本机浏览器；智谱 GLM-4-Flash 通过本机同源桥接调用（直连会被 CORS 拦截），Key 不会出现在仓库或本地代理日志中。无 Key、离线或调用失败时自动回退本地规则模式。上传的 CSV 只留在本机浏览器。
 
 ## 它是什么
 
@@ -19,11 +19,11 @@
 |---|---|
 | `#/` 首页 | 一句话定位 + 三个入口（用样例开始 / 直接看预填报告 / 上传自己的 CSV） |
 | `#/configure` 配置分析 | 四步：对比时间 → 分析问题 → 证据详略 → 报告样式；可调异常判定门槛；右侧实时预览 |
-| `#/workbench` 工作台 | 五类洞察（趋势、拆解变化、异常、结构、效率）逐条核对：发现、证据、不能证明什么、下一步查什么；「核对这个数字」展开口径与公式；决定哪些加入报告；右上角打开多模式助手抽屉：问一句、给建议、报告协作、证据审查、调查规划 |
-| `#/report` 报告 | 只含已加入的发现；可手改标题与导语并明确标出「已由你改写」；复制周会摘要、导出 `.md`、打印；右上角同样可打开助手，报告协作会先给修改提案，点「应用」后才改，并可撤销 |
-| `#/guide` 使用指南 | 七步用法 + 六张带标注的界面截图 + 术语表 |
+| `#/workbench` 发现 | 五类洞察（趋势、拆解变化、异常、结构、效率）逐条核对：发现、证据、不能证明什么、下一步查什么；「核对这个数字」展开口径与公式；决定哪些加入报告；右上角打开多模式助手抽屉：问一句、给建议、简报协作、证据审查、调查规划 |
+| `#/report` 决策简报 | 只含已加入的发现；可手改标题与导语并明确标出「已由你改写」；复制周会摘要、导出 `.md`、打印；右上角同样可打开助手，协作会先给修改提案，点「应用」后才改，并可撤销 |
+| `#/guide` 使用指南 | 九步用法（覆盖 AI PRD 与 AI 质量）+ 六张带标注的界面截图 + 术语表 |
 | `#/case-study` 产品案例 | 目标用户、取舍、验证计划与边界说明 |
-| `#/eval` AI 质量实验室 | 内置黄金任务集：规则基线/模型评测、工具与结构指标、逐题详情、本地用户反馈、红队检查 |
+| `#/eval` AI 质量 | 内置黄金任务集：规则基线/模型评测、工具与结构指标、逐题详情、本地用户反馈、红队检查 |
 | `#/prd` AI 功能 PRD | 从已选发现生成可编辑、可导出、可追溯的 AI 功能 PRD；可选模型审阅，逐条应用/撤销 |
 
 ## 设计
@@ -78,6 +78,17 @@
 - **阶段状态**：PRD 有草稿时阶段标签显示「草稿」；AI 质量有最近一次评测时显示通过数（如 `8/8`）。
 - **去掉分散入口**：删除工作台和报告页原先并排的 AI PRD / 评测入口条，AI 能力统一由共享工作流栏进入；原页面自己的配置、帮助、语言切换与助手入口保留。
 
+## 真实模型与质量回流（本轮新增）
+
+- **真实模型跑了一轮**：2026-12-21 在用户浏览器内用智谱 `glm-4-flash` 跑固定的 8 个黄金任务。第一轮 **7/8**，0 回退，30.7 秒；唯一失败 `ask-overview` 是因为原黄金规则强制要求 `get_period_totals`，而 `get_dataset_summary` 已返回日期范围、行数与维度，模型回答正确。保留原始 7/8 运行，修正过严的评测规则后用同一模型复测 **8/8**，30.5 秒，0 回退。原始 JSON、失败分析、限制见 [docs/eval/2026-12-21-zhipu-glm-4-flash.md](docs/eval/2026-12-21-zhipu-glm-4-flash.md)。
+- **评测不会再误报**：模型通道被 CORS 拦截或发生任何回退时，新增 `channel` 检查会判该题失败，不能把规则回退算作模型通过。真实运行前还发现并修复了这个问题：旧的评分会把 8 个「error 回退」显示成 `8/8` 模型成绩。
+- **本机桥接**：`pnpm preview:local`（`scripts/local-server.mjs`，8788）同时提供静态预览与同源 `/zhipu-api/chat/completions` 转发；`pnpm dev` 与 `pnpm preview` 也配置了同样的 `/zhipu-api` 代理。`pnpm build` 的离线单文件仍可跑规则基线，但调用智谱需要这个本机桥接。Key 只在 Edge 的本机存储里，不进入仓库、日志或导出的运行 JSON。
+- **评测记录可导出**：`#/eval` 的活跃运行有「导出本次记录」，导出包含逐题检查、预览、工具、耗时与回退原因，不包含 Key。
+- **助手内嵌 AI 质量**：助手抽屉的模式页签下显示「AI 质量 · 规则 —/8/8 · 模型 —/8/8 · 待复核 N」，点击回到 `#/eval`。结果反馈里对「证据不足 / 不具体 / 不相关」显示「去 AI 质量复核 →」。
+- **差评回流**：差评事件进入 AI 质量的 `待复核差评 N` 汇总与本地复核队列；每条可在原记录上切换「标记已复核 / 已复核」。状态保存在同一份本地反馈 JSON 导出中。
+- **首页 / 指南 / 案例页**：首页改为「从证据到 AI 功能，一条工作流做完」，新增四阶段工作流区与六个流程入口；指南扩为 9 步，加入 AI PRD 与 AI 质量；案例页的核心流程、FAQ、已知限制加入真实评测结果、7/8 原始失败、CORS 与边界说明。
+- **统一命名与去重**：阶段、工作台/决策简报顶栏、指南导航、导出/移动端入口统一用「决策简报」；删除工作台顶栏重复的「报告 N」链接、报告页的返回工作台链接，以及评测/PRD 顶栏的重复工作台跳转。证据袋和共享工作流栏继续承担导航；`#/report` 路由不变。
+
 ## v0.3.0 Agent 版做了什么
 
 - 页面内助手「问一句 / Ask」：工作台与报告页头部打开右侧抽屉；回答下方「依据 · N 条」可展开，逐条列出用到的工具名、参数与摘要
@@ -88,7 +99,7 @@
 - 界面：React Bits B 档 9 组件源码移植（首页主/副标题模糊与滚动入场、读数与 KPI 计数、入口卡光斑与磁吸、读数卡玻璃折射、工作台列表入场、报告标题拆分入场、助手空态轮播引导句），颜色/圆角/阴影全部 Token 化；无 emoji、无紫粉渐变；reduce-motion 与打印下保持静态完整文本
 - 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,295.6 kB（gzip 958.6 kB，其中 React Bits 移植约 +33 kB）
 
-Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)，工作台窄屏与完整状态决策见 [docs/decisions/ADR-006-workbench-completion.md](docs/decisions/ADR-006-workbench-completion.md)，AI 评测/反馈/PRD 决策见 [docs/decisions/ADR-007-ai-product-lab.md](docs/decisions/ADR-007-ai-product-lab.md)，统一项目工作流决策见 [docs/decisions/ADR-008-project-workflow.md](docs/decisions/ADR-008-project-workflow.md)。
+Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)，工作台窄屏与完整状态决策见 [docs/decisions/ADR-006-workbench-completion.md](docs/decisions/ADR-006-workbench-completion.md)，AI 评测/反馈/PRD 决策见 [docs/decisions/ADR-007-ai-product-lab.md](docs/decisions/ADR-007-ai-product-lab.md)，统一项目工作流决策见 [docs/decisions/ADR-008-project-workflow.md](docs/decisions/ADR-008-project-workflow.md)，真实模型评测与质量回流决策见 [docs/decisions/ADR-009-real-model-quality-loop.md](docs/decisions/ADR-009-real-model-quality-loop.md)。
 
 ## v0.2.0 打磨版做了什么
 
@@ -108,7 +119,8 @@ Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decis
 pnpm install
 pnpm dev          # http://127.0.0.1:5173
 pnpm build        # tsc --noEmit + vite build → dist/index.html（单文件，离线可双击打开）
-pnpm preview
+pnpm preview      # Vite preview + /zhipu-api 同源代理
+pnpm preview:local # http://127.0.0.1:8788 本机预览 + 智谱同源桥接
 ```
 
 ## 验证

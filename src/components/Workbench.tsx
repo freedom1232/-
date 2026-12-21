@@ -577,10 +577,6 @@ export default function Workbench({
           <a className="wb-top-help" href="#/guide">
             {t(lang, 'How to use', '怎么用')}
           </a>
-          <a className="wb-top-report" href="#/report">
-            {t(lang, 'Report', '报告')}
-            <span className="wb-report-count">{adoptedCount}</span>
-          </a>
           <LanguageToggle />
         </div>
       </header>
@@ -971,13 +967,13 @@ export default function Workbench({
           aria-label={t(lang, 'Report and method', '报告与方法')}
         >
           <div className="wb-mobile-sheet-head">
-            <span>{t(lang, 'Report preview & method', '报告预览与方法')}</span>
+            <span>{t(lang, 'Decision brief preview & method', '决策简报预览与方法')}</span>
             <button
               type="button"
               className="wb-mobile-sheet-close"
               data-wb-report-close
               ref={mobileSheetCloseRef}
-              aria-label={t(lang, 'Close report preview', '关闭报告预览')}
+              aria-label={t(lang, 'Close decision brief preview', '关闭决策简报预览')}
               onClick={closeMobileReport}
             >
               <X size={16} weight="bold" aria-hidden="true" />
@@ -1011,7 +1007,7 @@ export default function Workbench({
             <h2 className="report-peek-title">{tx(reportCopy.title, lang)}</h2>
             <p className="report-peek-deck">{tx(reportCopy.standfirst, lang)}</p>
             <div className="report-peek-foot">
-              <span>{t(lang, 'Open the report', '打开报告')}</span>
+            <span>{t(lang, 'Open the decision brief', '打开决策简报')}</span>
               <ArrowRight size={18} weight="light" />
             </div>
           </a>
@@ -1058,7 +1054,7 @@ export default function Workbench({
       </div>
       <div className="wb-mobile-report-dock" data-wb-mobile-report>
         <a className="wb-mobile-report-link" href="#/report">
-          <span>{t(lang, 'Report', '报告')}</span>
+            <span>{t(lang, 'Decision brief', '决策简报')}</span>
           <span className="wb-mobile-report-count">
             {adoptedCount} {t(lang, 'in report', '条已写入')}
           </span>

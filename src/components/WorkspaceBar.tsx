@@ -15,6 +15,7 @@ type WorkspaceBarProps = {
   adopted: ReadonlySet<string>;
   prdDraftReady?: boolean;
   prdEvidenceIds?: string[];
+  evalMeta?: string;
 };
 
 const STAGES: { id: WorkspaceStage; href: string }[] = [
@@ -32,6 +33,7 @@ export default function WorkspaceBar({
   adopted,
   prdDraftReady,
   prdEvidenceIds,
+  evalMeta,
 }: WorkspaceBarProps) {
   const selected = allInsights.filter((insight) => adopted.has(insight.id));
   const latestRun = loadEvalRuns()[0];
@@ -45,7 +47,7 @@ export default function WorkspaceBar({
   };
   const meta: Partial<Record<WorkspaceStage, string>> = {
     prd: draftReady ? t(lang, 'draft', '草稿') : '',
-    eval: latestRun ? `${latestRun.passed}/${latestRun.total}` : '',
+    eval: evalMeta !== undefined ? evalMeta : latestRun ? `${latestRun.passed}/${latestRun.total}` : '',
   };
   const next: Record<WorkspaceStage, { href: string; label: string }> = {
     workbench: {
@@ -99,6 +101,14 @@ export default function WorkspaceBar({
               {String(index + 1).padStart(2, '0')}
             </span>
             <span>{labels[stage.id]}</span>
+            {stage.id === 'report' && (
+              <span
+                className="wb-report-count"
+                aria-label={t(lang, `${selected.length} findings in the decision brief`, `${selected.length} 条发现已写入决策简报`)}
+              >
+                {selected.length}
+              </span>
+            )}
             {meta[stage.id] && <small>{meta[stage.id]}</small>}
           </a>
         ))}

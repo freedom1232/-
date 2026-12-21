@@ -197,6 +197,8 @@ export default function AgentTaskView({
   onUndo,
   onFollowUp,
   onRefresh,
+  onOpenQuality,
+  onFeedbackRecorded,
 }: {
   result: AgentTaskResult;
   lang: Lang;
@@ -206,6 +208,8 @@ export default function AgentTaskView({
   onUndo: (proposal: ReportProposal) => void;
   onFollowUp: (question: string) => void;
   onRefresh: () => void;
+  onOpenQuality: () => void;
+  onFeedbackRecorded: () => void;
 }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [rating, setRating] = useState<AgentFeedbackRating | null>(null);
@@ -235,7 +239,9 @@ export default function AgentTaskView({
       mode: result.mode,
       channel: result.channel,
       rating: value,
+      detail: taskAsText(result, lang).replace(/\s+/g, ' ').slice(0, 180),
     });
+    onFeedbackRecorded();
   };
   const ratingOptions: { value: AgentFeedbackRating; label: string }[] = [
     { value: 'useful', label: t(lang, 'Useful', '有用') },
@@ -343,6 +349,14 @@ export default function AgentTaskView({
         {rating && (
           <span className="agent-feedback-note" role="status">
             {t(lang, 'Saved locally. It never leaves this browser.', '已保存在本机，不会上传。')}
+            {rating !== 'useful' && (
+              <>
+                {' '}
+                <a href="#/eval" className="agent-feedback-link" onClick={onOpenQuality}>
+                  {t(lang, 'Review it in AI quality →', '去 AI 质量复核 →')}
+                </a>
+              </>
+            )}
           </span>
         )}
       </div>

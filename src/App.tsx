@@ -263,7 +263,7 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         zh: '明析 Corollary — 配置分析',
       },
       workbench: { en: 'Corollary — Workbench', zh: '明析 Corollary — 工作台' },
-      report: { en: 'Corollary — Report', zh: '明析 Corollary — 报告' },
+      report: { en: 'Corollary — Decision brief', zh: '明析 Corollary — 决策简报' },
       guide: { en: 'Corollary — How to use', zh: '明析 Corollary — 使用指南' },
       'case-study': { en: 'Corollary — Product case', zh: '明析 Corollary — 产品案例' },
       eval: { en: 'Corollary — AI evaluation', zh: '明析 Corollary — AI 评测' },

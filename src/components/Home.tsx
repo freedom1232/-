@@ -28,11 +28,47 @@ type HomeProps = {
 };
 
 const flow = [
-  { href: '#/configure', label: { en: 'Set up the analysis', zh: '配置分析' } },
-  { href: '#/workbench', label: { en: 'Read and decide', zh: '核对并决定' } },
-  { href: '#/report', label: { en: 'Assemble the report', zh: '成稿报告' } },
+  { href: '#/workbench', label: { en: 'Findings', zh: '发现' } },
+  { href: '#/report', label: { en: 'Decision brief', zh: '决策简报' } },
+  { href: '#/prd', label: { en: 'AI feature PRD', zh: 'AI 功能 PRD' } },
+  { href: '#/eval', label: { en: 'AI quality', zh: 'AI 质量' } },
   { href: '#/guide', label: { en: 'How to use it', zh: '使用指南' } },
   { href: '#/case-study', label: { en: 'See one worked example', zh: '一个完整案例' } },
+];
+
+const workflowSteps = [
+  {
+    href: '#/workbench',
+    label: { en: 'Findings', zh: '发现' },
+    detail: {
+      en: 'Read what moved, keep only the findings you can trace, and put the ones you trust into the evidence bag.',
+      zh: '先读懂什么在变，只留下能追溯的发现，把愿意采用的放进证据袋。',
+    },
+  },
+  {
+    href: '#/report',
+    label: { en: 'Decision brief', zh: '决策简报' },
+    detail: {
+      en: 'Turn the same evidence into one page of judgement, actions and limits you can defend in a meeting.',
+      zh: '把同一组证据压缩成一页判断、周会动作与不能证明的边界。',
+    },
+  },
+  {
+    href: '#/prd',
+    label: { en: 'AI feature PRD', zh: 'AI 功能 PRD' },
+    detail: {
+      en: 'Specify the AI feature that follows: its user, boundary, contract, acceptance tests, risks and rollout.',
+      zh: '把值得投入的问题写成 AI 功能需求：能力边界、输出契约、验收标准、风险与上线回滚。',
+    },
+  },
+  {
+    href: '#/eval',
+    label: { en: 'AI quality', zh: 'AI 质量' },
+    detail: {
+      en: 'Compare rule and model runs on fixed tasks, review user feedback and red-team the guardrails. Then go again.',
+      zh: '用固定任务比较规则与模型，复核用户差评并跑红队检查；发现的问题回到下一轮发现。',
+    },
+  },
 ];
 
 type ReadingSlide = {
@@ -516,11 +552,11 @@ function ReadingBlock({ lang }: { lang: 'en' | 'zh' }) {
 
 export default function Home({ onStartSample, onStartPrefilled, onStartUpload }: HomeProps) {
   const { lang } = useLanguage();
-  const claim = t(lang, 'An evidence-first weekly review for content teams', '给内容运营做周报的分析工具');
+  const claim = t(lang, 'From evidence to an AI feature, in one workflow', '从证据到 AI 功能，一条工作流做完');
   const support = t(
     lang,
-    'Ask which weeks changed, then where the change came from, and write only the findings you checked into the report.',
-    '先问哪几周在变，再问变化来自哪里，最后只把核对过的发现写进报告。',
+    'Read what moved, decide in a decision brief, write the evidence into an AI feature PRD, then check quality with evaluation, feedback and red-team tests.',
+    '读懂变化，用决策简报判断优先级，把依据写进 AI 功能 PRD，再用评测、反馈和红队验证质量。',
   );
   const [leaving, setLeaving] = useState(false);
   const leaveTimer = useRef<number | null>(null);
@@ -730,6 +766,46 @@ export default function Home({ onStartSample, onStartPrefilled, onStartUpload }:
                 </span>
               </button>
             </SpotlightCard>
+          </div>
+        </section>
+
+        <section className="home-workflow" aria-labelledby="home-workflow-title" data-home-workflow>
+          <header className="home-workflow-head">
+            <p className="micro">{t(lang, 'One project · four connected stages', '一个项目 · 四个相连的阶段')}</p>
+            <h2 id="home-workflow-title">
+              {t(lang, 'Not four tools. One evidence-to-quality workflow.', '不是四个工具，而是一条从证据到质量的完整工作流。')}
+            </h2>
+            <p>
+              {t(
+                lang,
+                'Every stage shares the selected findings, the project window and the same evidence bag. The next step is always visible; quality results come back as the next round of findings.',
+                '每个阶段共用同一组已选发现、同一个项目窗口和同一个证据袋。下一步始终可见；质量结果回到下一轮发现，继续迭代。',
+              )}
+            </p>
+          </header>
+          <ol className="home-workflow-list">
+            {workflowSteps.map((step, index) => (
+              <li key={step.href}>
+                <a href={step.href} className="home-workflow-step">
+                  <span className="home-workflow-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="home-workflow-copy">
+                    <strong>{tx(step.label, lang)}</strong>
+                    <span>{tx(step.detail, lang)}</span>
+                  </span>
+                  <ArrowRight size={17} weight="regular" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ol>
+          <div className="home-workflow-actions">
+            <a className="home-workflow-primary" href="#/workbench">
+              {t(lang, 'Open the project workflow', '打开项目工作流')}
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="#/guide">{t(lang, 'Read the full guide', '看完整使用指南')}</a>
+            <a href="#/case-study">{t(lang, 'Read the product case', '看产品案例')}</a>
           </div>
         </section>
 

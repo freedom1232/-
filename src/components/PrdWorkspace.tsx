@@ -289,10 +289,9 @@ export default function PrdWorkspace({ analysis, ctx, adopted, customInsights }:
           <span className="lab-slash" aria-hidden="true">/</span>
           <span className="lab-current">{t(lang, 'AI PRD', 'AI PRD')}</span>
         </div>
-        <nav className="lab-top-right" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
-          <a href="#/workbench">{t(lang, '← Workbench', '← 工作台')}</a>
+        <div className="lab-top-right">
           <LanguageToggle />
-        </nav>
+        </div>
       </header>
 
       <WorkspaceBar
