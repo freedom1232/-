@@ -88,22 +88,50 @@ export const workbenchGuide: GuideCopy[] = [
   },
   {
     what: {
-      en: 'Press “Add to report” on the top-right of a card to include it. Press it again to remove it.',
-      zh: '点卡片右上角的“写入报告”，这条结论就会进入报告；再点一次就移出。',
+      en: 'Press “Check this number” to open the formula and source rows. Hover a KPI or evidence figure to read its label.',
+      zh: '点「核对这个数字」展开公式、原表行和复算；把指针停在 KPI 或证据数字上，可以查看对应的读数标签。',
     },
     why: {
-      en: 'The workbench is a list of candidate findings. You decide what goes into the final report.',
-      zh: '工作台只是一份候选结论清单，最终报告放什么由你决定。',
+      en: 'A large change is not enough on its own. Check the unit, the comparison window and the denominator before you repeat the claim.',
+      zh: '只看涨跌还不够。把数字写进报告前，先核对单位、对比窗口和分母。',
     },
     result: {
-      en: 'The report preview on the right and the number next to “Report” update immediately.',
-      zh: '右侧的报告预览和顶部“报告”旁边的数字会立刻更新。',
+      en: 'You can explain where the number came from and recalculate it from the table.',
+      zh: '你能说明这个数字从哪里来，也能拿原表重新算一遍。',
     },
   },
   {
     what: {
-      en: 'Press “Open the report” on the right, or “Report” at the top.',
-      zh: '点右侧的“打开报告”，或顶部的“报告”。',
+      en: 'Press “Add to report” or “Added” on a finding to include or remove it. In “Questions answered”, press a question to toggle its finding. You can also type your own question there.',
+      zh: '点发现旁的「加入报告」或「已加入」切换去留；左侧「回答的问题」点问题文字也能切换。还可以在「手动添加一个问题」里输入自己的问题，最多 5 个。',
+    },
+    why: {
+      en: 'The workbench is a list of candidate findings, not the final report. You decide what is strong enough to go in. On a narrow screen, open “Data & plan” first to reach the question list.',
+      zh: '工作台只是候选结论清单，最终报告放什么由你决定。窄屏时先打开「数据与计划」，问题清单就在里面。',
+    },
+    result: {
+      en: 'The preview, the count next to “Report” and the undo message update immediately. Manual questions are calculated locally for the current window.',
+      zh: '报告预览、顶部「报告」旁的计数和撤销提示会立刻更新；手动问题会按当前窗口在本地计算。',
+    },
+  },
+  {
+    what: {
+      en: 'Open “Assistant” at the top right. The drawer has five modes: ask, suggest, report co-writer, evidence review and investigation plan. On a report page, use report co-writer to propose title, standfirst or finding changes.',
+      zh: '点右上角「问助手」打开抽屉，里面有五种模式：问一句、给建议、报告协作、证据审查、调查规划。报告协作要在报告页使用，它会先给改前／改后提案。',
+    },
+    why: {
+      en: 'Use the assistant for a next step or a second pair of eyes. It never applies a report edit without your click.',
+      zh: '让助手帮你排下一步或做第二双眼睛；它不会在你点击前擅自改报告。',
+    },
+    result: {
+      en: 'Suggestion cards keep their proof and can continue as a question. Results can be regenerated or copied, and report proposals can be undone.',
+      zh: '建议卡会带着依据，也能接着追问；结果可以重新生成或复制；报告提案应用后也能撤销。',
+    },
+  },
+  {
+    what: {
+      en: 'Press the report preview on the right, “Report” at the top, or the report bar at the bottom of a narrow screen.',
+      zh: '点右侧报告预览、顶部「报告」，或窄屏底部固定条中的「报告」。',
     },
     why: {
       en: 'The report is the thing you actually hand over.',

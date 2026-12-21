@@ -3691,6 +3691,226 @@ for (const [label, width, height] of [
   await mobileReport.context.close();
 }
 
+// 20. Workbench completion: empty states, the renamed assistant entry, the
+// narrow context panel and the bottom report sheet keep every prior desktop
+// capability reachable on tablet and mobile.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(700);
+  const desktop = await page.evaluate(() => ({
+    assistantLabel: document.querySelector('[data-agent-open] .agent-open-label')?.textContent ?? '',
+    contextVisible: getComputedStyle(document.querySelector('[data-wb-context-toggle]')).display !== 'none',
+    dockVisible: getComputedStyle(document.querySelector('[data-wb-mobile-report]')).display !== 'none',
+    side: getComputedStyle(document.querySelector('.wb-side')).display,
+    rail: getComputedStyle(document.querySelector('.wb-rail')).display,
+  }));
+  console.log('workbench completion desktop', JSON.stringify(desktop));
+  if (desktop.assistantLabel !== '问助手') failures.push('workbench completion: assistant entry still says 问一句');
+  if (desktop.contextVisible || desktop.dockVisible) failures.push('workbench completion: mobile-only controls are visible on desktop');
+  if (desktop.side === 'none' || desktop.rail === 'none') failures.push('workbench completion: desktop side or rail is hidden');
+
+  await page.locator('.guide-note-toggle').click();
+  await page.waitForTimeout(150);
+  const guide = await page.evaluate(() => ({
+    items: document.querySelectorAll('.guide-note-body .guide-note-list > li').length,
+    text: document.querySelector('.guide-note-body')?.textContent ?? '',
+  }));
+  if (guide.items !== 5) failures.push(`workbench completion: expected 5 workbench guide steps, got ${guide.items}`);
+  if (!guide.text.includes('问助手') || !guide.text.includes('数据与计划')) {
+    failures.push('workbench completion: the guide does not explain the assistant or the mobile data panel');
+  }
+
+  const adoptCount = await page.locator('.adopt-button').count();
+  for (let i = 0; i < adoptCount; i += 1) await page.locator('.adopt-button').nth(i).click();
+  await page.waitForTimeout(220);
+  const noAdopted = await page.evaluate(() => ({
+    pressed: document.querySelectorAll('.adopt-button[aria-pressed="true"]').length,
+    count: document.querySelector('.wb-report-count')?.textContent?.trim() ?? '',
+    previewEmpty: Boolean(document.querySelector('[data-wb-report-empty]')),
+    previewHref: document.querySelector('.report-peek')?.getAttribute('href') ?? null,
+    hint: document.querySelector('[data-wb-selection-empty]')?.textContent?.trim() ?? '',
+    hintVisible: Boolean(document.querySelector('[data-wb-selection-empty]')?.getClientRects().length),
+  }));
+  console.log('workbench completion no-adopted', JSON.stringify(noAdopted));
+  if (noAdopted.pressed !== 0 || noAdopted.count !== '0') failures.push('workbench completion: removing every finding did not reach zero adopted');
+  if (!noAdopted.previewEmpty || noAdopted.previewHref !== null) failures.push('workbench completion: the zero-adoption rail still links to a fake draft');
+  if (!noAdopted.hintVisible || !noAdopted.hint.includes('还没有写入发现')) failures.push('workbench completion: no inline guidance for an empty report');
+  await page.screenshot({ path: path.join(outDir, 'workbench-no-adopted.png') });
+  await page.locator('.adopt-button').first().click();
+  await page.waitForTimeout(200);
+  const readopted = await page.evaluate(() => ({
+    count: document.querySelector('.wb-report-count')?.textContent?.trim() ?? '',
+    empty: Boolean(document.querySelector('[data-wb-report-empty]')),
+    href: document.querySelector('.report-peek')?.getAttribute('href') ?? null,
+  }));
+  if (readopted.count !== '1' || readopted.empty || readopted.href !== '#/report') {
+    failures.push('workbench completion: the report preview did not recover after re-adding a finding');
+  }
+  await context.close();
+}
+
+{
+  const { context, page } = await newOfflinePage({ width: 1024, height: 900 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(650);
+  const tablet = await page.evaluate(() => ({
+    side: getComputedStyle(document.querySelector('.wb-side')).display,
+    rail: getComputedStyle(document.querySelector('.wb-rail')).display,
+    dock: getComputedStyle(document.querySelector('[data-wb-mobile-report]')).display,
+    context: getComputedStyle(document.querySelector('[data-wb-context-toggle]')).display,
+  }));
+  console.log('workbench completion tablet', JSON.stringify(tablet));
+  if (tablet.side === 'none') failures.push('workbench completion: the data side is hidden on tablet');
+  if (tablet.rail !== 'none') failures.push('workbench completion: the desktop rail requires too little width');
+  if (tablet.dock === 'none' || tablet.context !== 'none') {
+    failures.push('workbench completion: tablet mobile report dock or context toggle visibility is wrong');
+  }
+  await page.locator('[data-wb-report-toggle]').click();
+  await page.waitForTimeout(220);
+  const tabletSheet = await page.evaluate(() => {
+    const rail = document.querySelector('#wb-report-rail');
+    const rect = rail?.getBoundingClientRect();
+    return {
+      display: rail ? getComputedStyle(rail).display : null,
+      position: rail ? getComputedStyle(rail).position : null,
+      role: rail?.getAttribute('role') ?? null,
+      expanded: document.querySelector('[data-wb-report-toggle]')?.getAttribute('aria-expanded') ?? null,
+      focusClose: document.activeElement?.hasAttribute('data-wb-report-close') ?? false,
+      insideViewport: Boolean(rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1),
+      methodVisible: Boolean(rail?.querySelector('.formula-list')?.getClientRects().length),
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+    };
+  });
+  console.log('workbench completion tablet sheet', JSON.stringify(tabletSheet));
+  if (
+    tabletSheet.display !== 'flex' ||
+    tabletSheet.position !== 'fixed' ||
+    tabletSheet.role !== 'dialog' ||
+    tabletSheet.expanded !== 'true' ||
+    !tabletSheet.focusClose ||
+    !tabletSheet.insideViewport ||
+    !tabletSheet.methodVisible ||
+    tabletSheet.overflowX > 1 ||
+    tabletSheet.bodyOverflow !== 'hidden'
+  ) {
+    failures.push('workbench completion: tablet report preview/method sheet is not fully usable');
+  }
+  await page.screenshot({ path: path.join(outDir, 'workbench-tablet-report-sheet.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const tabletClosed = await page.evaluate(() => ({
+    hidden: getComputedStyle(document.querySelector('.wb-rail')).display === 'none',
+    expanded: document.querySelector('[data-wb-report-toggle]')?.getAttribute('aria-expanded') ?? null,
+    focusToggle: document.activeElement?.hasAttribute('data-wb-report-toggle') ?? false,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+  }));
+  if (!tabletClosed.hidden || tabletClosed.expanded !== 'false' || !tabletClosed.focusToggle || tabletClosed.bodyOverflow === 'hidden') {
+    failures.push('workbench completion: Escape did not close the tablet sheet and restore focus/scroll');
+  }
+  await context.close();
+}
+
+{
+  const { context, page } = await newOfflinePage({ width: 390, height: 844 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(700);
+  const mobile = await page.evaluate(() => ({
+    toggleVisible: getComputedStyle(document.querySelector('[data-wb-context-toggle]')).display === 'grid',
+    sideHidden: getComputedStyle(document.querySelector('.wb-side')).display === 'none',
+    dockVisible: getComputedStyle(document.querySelector('[data-wb-mobile-report]')).display !== 'none',
+    overflowX: document.documentElement.scrollWidth - window.innerWidth,
+  }));
+  console.log('workbench completion mobile', JSON.stringify(mobile));
+  if (!mobile.toggleVisible || !mobile.sideHidden || !mobile.dockVisible || mobile.overflowX > 1) {
+    failures.push('workbench completion: mobile context toggle or report dock is not in place');
+  }
+  await page.locator('[data-wb-context-toggle]').click();
+  await page.waitForTimeout(180);
+  const contextOpen = await page.evaluate(() => {
+    const side = document.querySelector('.wb-side');
+    const input = document.querySelector('#wb-manual-question');
+    const r = input?.getBoundingClientRect();
+    return {
+      expanded: document.querySelector('[data-wb-context-toggle]')?.getAttribute('aria-expanded') ?? null,
+      side: side ? getComputedStyle(side).display : null,
+      inputVisible: Boolean(r && r.width > 0 && r.height >= 44),
+      inputWidth: r?.width ?? 0,
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  console.log('workbench completion mobile context', JSON.stringify(contextOpen));
+  if (contextOpen.expanded !== 'true' || contextOpen.side !== 'flex' || !contextOpen.inputVisible || contextOpen.overflowX > 1) {
+    failures.push('workbench completion: the mobile Data & plan panel does not expose the manual question input');
+  }
+  await page.locator('#wb-manual-question').fill('哪个渠道的引流咨询最多？');
+  await page.locator('.skill-manual-add').click();
+  await page.waitForTimeout(220);
+  const manual = await page.evaluate(() => ({
+    manual: document.querySelectorAll('.skill-item--manual').length,
+    count: document.querySelector('.wb-report-count')?.textContent?.trim() ?? '',
+    total: document.querySelectorAll('.insight').length,
+  }));
+  console.log('workbench completion mobile manual', JSON.stringify(manual));
+  if (manual.manual !== 1 || manual.count !== '6' || manual.total !== 6) {
+    failures.push('workbench completion: the mobile manual question path did not add and adopt a finding');
+  }
+  await page.waitForFunction(() => !document.querySelector('.wb-undo'), null, { timeout: 9000 });
+  await page.screenshot({ path: path.join(outDir, 'workbench-mobile-context.png') });
+  await page.locator('[data-wb-context-toggle]').click();
+  await page.waitForTimeout(150);
+  if (await page.locator('.wb-side').isVisible()) failures.push('workbench completion: the mobile context panel did not collapse');
+  await page.locator('[data-wb-report-toggle]').click();
+  await page.waitForTimeout(220);
+  const mobileSheet = await page.evaluate(() => {
+    const rail = document.querySelector('#wb-report-rail');
+    const rect = rail?.getBoundingClientRect();
+    const undo = document.querySelector('.wb-undo');
+    return {
+      display: rail ? getComputedStyle(rail).display : null,
+      position: rail ? getComputedStyle(rail).position : null,
+      role: rail?.getAttribute('role') ?? null,
+      focusClose: document.activeElement?.hasAttribute('data-wb-report-close') ?? false,
+      insideViewport: Boolean(rect && rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1),
+      reportPreviewVisible: Boolean(rail?.querySelector('.report-peek')?.getClientRects().length),
+      undoHidden: !undo || getComputedStyle(undo).display === 'none',
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+    };
+  });
+  console.log('workbench completion mobile sheet', JSON.stringify(mobileSheet));
+  if (
+    mobileSheet.display !== 'flex' ||
+    mobileSheet.position !== 'fixed' ||
+    mobileSheet.role !== 'dialog' ||
+    !mobileSheet.focusClose ||
+    !mobileSheet.insideViewport ||
+    !mobileSheet.reportPreviewVisible ||
+    !mobileSheet.undoHidden ||
+    mobileSheet.overflowX > 1 ||
+    mobileSheet.bodyOverflow !== 'hidden'
+  ) {
+    failures.push('workbench completion: the mobile report sheet overlaps or is not fully usable');
+  }
+  await page.screenshot({ path: path.join(outDir, 'workbench-mobile-report-sheet.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const mobileClosed = await page.evaluate(() => ({
+    hidden: getComputedStyle(document.querySelector('.wb-rail')).display === 'none',
+    expanded: document.querySelector('[data-wb-report-toggle]')?.getAttribute('aria-expanded') ?? null,
+    focusToggle: document.activeElement?.hasAttribute('data-wb-report-toggle') ?? false,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+  }));
+  if (!mobileClosed.hidden || mobileClosed.expanded !== 'false' || !mobileClosed.focusToggle || mobileClosed.bodyOverflow === 'hidden') {
+    failures.push('workbench completion: Escape did not close the mobile sheet and restore focus/scroll');
+  }
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

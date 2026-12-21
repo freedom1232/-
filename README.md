@@ -50,6 +50,14 @@
 - **调查规划**：把已选发现按执行顺序排成 3–5 步调查计划；每一步带工具依据、关键数字和对应的下一步问题。
 - **边界**：问一句仍是只读工具调用；新模式的规则通道只在本地计算；只有用户在提案上点「应用」才会改报告标题、导语或采纳集合，而且可以撤销。不自动改数据、不发送外部消息、不触发保存其他内容。
 
+## 工作台完成版（本轮新增）
+
+- **完整状态**：没有发现时不再只剩“0 件事”，而是说明当前配置没有生成发现，给出回配置的入口，并明确没有用占位内容凑数；有待选发现、但尚未写入任何一条时，报告预览和发现列表都提示下一步要点哪里。
+- **窄屏不再丢功能**：≤860px 时把数据集、分析过程、已回答问题与手动添加问题收进可展开的「数据与计划」面板；手动问题在手机上仍可输入、添加、切换与删除。
+- **窄屏报告入口**：≤1120px 时右侧报告栏改为底部固定条，显示已写入数量与报告入口；「预览与方法」打开当前草稿预览、公式、门槛与本地说明，支持焦点进入、Esc 关闭并回焦、打开时锁定背景滚动；放大到桌面宽度会自动收起。
+- **入口与帮助统一**：工作台右上角从「问一句」改为「问助手」，与五模式抽屉一致；「这一页怎么用」扩成五步，覆盖读结论、核对数字、选择发现、手动问题、问助手和打开报告。
+- **渲染失败兜底**：工作台外包一层错误边界，异常时显示平稳的说明、回配置入口与重新载入，不留白屏。
+
 ## v0.3.0 Agent 版做了什么
 
 - 页面内助手「问一句 / Ask」：工作台与报告页头部打开右侧抽屉；回答下方「依据 · N 条」可展开，逐条列出用到的工具名、参数与摘要
@@ -60,7 +68,7 @@
 - 界面：React Bits B 档 9 组件源码移植（首页主/副标题模糊与滚动入场、读数与 KPI 计数、入口卡光斑与磁吸、读数卡玻璃折射、工作台列表入场、报告标题拆分入场、助手空态轮播引导句），颜色/圆角/阴影全部 Token 化；无 emoji、无紫粉渐变；reduce-motion 与打印下保持静态完整文本
 - 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,295.6 kB（gzip 958.6 kB，其中 React Bits 移植约 +33 kB）
 
-Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)。
+Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)，工作台窄屏与完整状态决策见 [docs/decisions/ADR-006-workbench-completion.md](docs/decisions/ADR-006-workbench-completion.md)。
 
 ## v0.2.0 打磨版做了什么
 

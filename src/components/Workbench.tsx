@@ -312,7 +312,9 @@ export default function Workbench({
   const adoptedCount = allInsights.filter((insight) => adopted.has(insight.id)).length;
   const skillCount = analysis.skills.length + customInsights.length;
   const findingsHeading =
-    allInsights.length === 5
+    allInsights.length === 0
+      ? t(lang, 'This configuration returned no findings.', '这次配置没有生成发现。')
+      : allInsights.length === 5
       ? t(lang, 'Five things worth a second look.', '五件值得再看一眼的事。')
       : allInsights.length === 1
         ? t(lang, 'One thing worth a second look.', '一件值得再看一眼的事。')
@@ -326,6 +328,8 @@ export default function Workbench({
   const [lastChange, setLastChange] = useState<{ id: string; added: boolean } | null>(null);
   const [manualQuestion, setManualQuestion] = useState('');
   const [manualError, setManualError] = useState<string | null>(null);
+  const [mobileContextOpen, setMobileContextOpen] = useState(false);
+  const [mobileReportOpen, setMobileReportOpen] = useState(false);
   const [auditHintVisible, setAuditHintVisible] = useState(() => {
     try {
       return window.localStorage.getItem('corollary:audit-hint-seen') !== '1';
@@ -336,6 +340,8 @@ export default function Workbench({
   const wbRef = useRef<HTMLDivElement>(null);
   const reticleRef = useRef<HTMLSpanElement>(null);
   const reticleLabelRef = useRef<HTMLSpanElement>(null);
+  const mobileReportToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileSheetCloseRef = useRef<HTMLButtonElement>(null);
   const dismissAuditHint = () => {
     if (!auditHintVisible) return;
     setAuditHintVisible(false);
@@ -366,6 +372,11 @@ export default function Workbench({
     });
     setLastChange(null);
   };
+  useEffect(() => {
+    if (!lastChange) return undefined;
+    const timer = window.setTimeout(() => setLastChange(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [lastChange]);
   const addManualQuestion = () => {
     const text = manualQuestion.replace(/\s+/g, ' ').trim();
     if (!text) {
@@ -477,6 +488,50 @@ export default function Workbench({
     };
   }, []);
 
+  const closeMobileReport = () => {
+    setMobileReportOpen(false);
+    window.requestAnimationFrame(() => mobileReportToggleRef.current?.focus());
+  };
+
+  useEffect(() => {
+    if (!mobileReportOpen) return undefined;
+    const frame = window.requestAnimationFrame(() =>
+      mobileSheetCloseRef.current?.focus({ preventScroll: true }),
+    );
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      closeMobileReport();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+    // closeMobileReport is intentionally read from this open state only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileReportOpen]);
+
+  useEffect(() => {
+    if (!mobileReportOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const media = window.matchMedia('(min-width: 1121px)');
+    const onViewportChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      setMobileReportOpen(false);
+      window.requestAnimationFrame(() =>
+        mobileReportToggleRef.current?.focus({ preventScroll: true }),
+      );
+    };
+    if (media.matches) setMobileReportOpen(false);
+    else media.addEventListener('change', onViewportChange);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      media.removeEventListener('change', onViewportChange);
+    };
+  }, [mobileReportOpen]);
+
   return (
     <div
       className="wb"
@@ -486,6 +541,8 @@ export default function Workbench({
       data-report-mode={request.reportMode}
       data-dataset-source={analysis.meta.source}
       data-anomaly-sensitivity={analysis.anomalySensitivity}
+      data-mobile-context-open={mobileContextOpen ? 'true' : 'false'}
+      data-mobile-report-open={mobileReportOpen ? 'true' : 'false'}
     >
       <header className="wb-top glass-nav">
         <div className="wb-top-left">
@@ -504,11 +561,14 @@ export default function Workbench({
             className="agent-open"
             data-agent-open
             aria-haspopup="dialog"
-            aria-label={t(lang, 'Ask the assistant', '问一句')}
-            onClick={onOpenAgent}
+            aria-label={t(lang, 'Open the assistant', '打开助手')}
+            onClick={() => {
+              setMobileReportOpen(false);
+              onOpenAgent();
+            }}
           >
             <ChatCircleDots size={16} aria-hidden="true" />
-            <span className="agent-open-label">{t(lang, 'Ask', '问一句')}</span>
+            <span className="agent-open-label">{t(lang, 'Assistant', '问助手')}</span>
           </button>
           <a className="wb-top-config" href="#/configure">
             {t(lang, 'Configure', '配置')}
@@ -540,7 +600,35 @@ export default function Workbench({
       )}
 
       <div className="wb-layout">
-        <aside className="wb-side" aria-label={t(lang, 'Dataset and plan', '数据集与计划')}>
+        <button
+          type="button"
+          className="wb-mobile-context-toggle"
+          data-wb-context-toggle
+          aria-expanded={mobileContextOpen}
+          aria-controls="wb-side"
+          onClick={() => setMobileContextOpen((value) => !value)}
+        >
+          <span className="wb-mobile-context-title">
+            {t(lang, 'Data & plan', '数据与计划')}
+          </span>
+          <span className="wb-mobile-context-state">
+            {mobileContextOpen
+              ? t(lang, 'Collapse', '收起')
+              : t(lang, 'Open', '展开')}
+          </span>
+          <span className="wb-mobile-context-meta">
+            {t(
+              lang,
+              `${analysis.meta.weeks} weeks · ${allInsights.length} findings · ${adoptedCount} in report`,
+              `${analysis.meta.weeks} 周 · ${allInsights.length} 条发现 · ${adoptedCount} 条已写入`,
+            )}
+          </span>
+        </button>
+        <aside
+          id="wb-side"
+          className={`wb-side${mobileContextOpen ? ' is-mobile-open' : ''}`}
+          aria-label={t(lang, 'Dataset and plan', '数据集与计划')}
+        >
           <div className="wb-side-block">
             <p className="micro">{t(lang, 'Data table', '数据表')}</p>
             <p className="wb-dataset-title">{tx(analysis.meta.title, lang)}</p>
@@ -803,38 +891,107 @@ export default function Workbench({
           <section className="insights" aria-labelledby="insights-title">
             <div className="insights-head">
               <h2 id="insights-title">{t(lang, 'Findings', '发现')}</h2>
-              <p className="micro">
-                {allInsights.length} {t(lang, 'questions', '个问题')} · {adoptedCount}{' '}
-                {t(lang, 'in report', '条已写入报告')}
-              </p>
-            </div>
-            <AnimatedList
-              className="insight-list"
-              items={allInsights}
-              getKey={(insight) => insight.id}
-              animation="slide"
-              animateOnce
-              stagger={0.07}
-              renderItem={(insight, index) => (
-                <InsightEntry
-                  insight={insight}
-                  lang={lang}
-                  adopted={adopted.has(insight.id)}
-                  onToggle={() => toggleInsight(insight.id)}
-                  evidenceMode={request.evidenceMode}
-                  analysis={analysis}
-                  dataset={dataset}
-                  showAuditHint={auditHintVisible && insight.id === activeInsights[0]?.id}
-                  onAuditOpened={dismissAuditHint}
-                  lead={index === 0}
-                />
+              {allInsights.length > 0 && (
+                <p className="micro">
+                  {allInsights.length} {t(lang, 'questions', '个问题')} · {adoptedCount}{' '}
+                  {t(lang, 'in report', '条已写入报告')}
+                </p>
               )}
-            />
+            </div>
+            {allInsights.length === 0 ? (
+              <div className="wb-findings-empty" role="status" data-wb-findings-empty>
+                <p className="wb-empty-title">
+                  {t(lang, 'No findings came back from this configuration.', '这次配置没有生成发现。')}
+                </p>
+                <p className="wb-empty-copy">
+                  {t(
+                    lang,
+                    'There is nothing to read or add to the report here, and no placeholder findings were invented to fill the page. Go back to Configure and adjust the questions, window or anomaly threshold.',
+                    '这里没有可阅读或加入报告的发现，也没有用占位内容凑数。回配置调整分析问题、时间窗口或异常门槛。',
+                  )}
+                </p>
+                <a className="wb-empty-action" href="#/configure">
+                  {t(lang, 'Adjust the analysis', '调整分析配置')}
+                </a>
+              </div>
+            ) : (
+              <>
+                {adoptedCount === 0 && (
+                  <p className="wb-selection-empty" role="status" data-wb-selection-empty>
+                    {t(
+                      lang,
+                      'Nothing is in the report yet. Use “Add to report” on any finding below to start.',
+                      '报告里还没有写入发现。点任意一条的「加入报告」，从下面开始选。',
+                    )}
+                  </p>
+                )}
+                <AnimatedList
+                  className="insight-list"
+                  items={allInsights}
+                  getKey={(insight) => insight.id}
+                  animation="slide"
+                  animateOnce
+                  stagger={0.07}
+                  renderItem={(insight, index) => (
+                    <InsightEntry
+                      insight={insight}
+                      lang={lang}
+                      adopted={adopted.has(insight.id)}
+                      onToggle={() => toggleInsight(insight.id)}
+                      evidenceMode={request.evidenceMode}
+                      analysis={analysis}
+                      dataset={dataset}
+                      showAuditHint={auditHintVisible && insight.id === activeInsights[0]?.id}
+                      onAuditOpened={dismissAuditHint}
+                      lead={index === 0}
+                    />
+                  )}
+                />
+              </>
+            )}
           </section>
 
         </main>
 
-        <aside className="wb-rail" aria-label={t(lang, 'Report and method', '报告与方法')}>
+        <aside
+          id="wb-report-rail"
+          className={`wb-rail${mobileReportOpen ? ' is-mobile-open' : ''}`}
+          data-wb-report-rail
+          role={mobileReportOpen ? 'dialog' : undefined}
+          aria-modal={mobileReportOpen ? 'false' : undefined}
+          aria-label={t(lang, 'Report and method', '报告与方法')}
+        >
+          <div className="wb-mobile-sheet-head">
+            <span>{t(lang, 'Report preview & method', '报告预览与方法')}</span>
+            <button
+              type="button"
+              className="wb-mobile-sheet-close"
+              data-wb-report-close
+              ref={mobileSheetCloseRef}
+              aria-label={t(lang, 'Close report preview', '关闭报告预览')}
+              onClick={closeMobileReport}
+            >
+              <X size={16} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+          {adoptedCount === 0 ? (
+            <div className="report-peek report-peek--empty" data-wb-report-empty>
+              <div className="report-peek-top">
+                <span className="micro">{t(lang, 'Auto-generated draft', '自动生成的草稿')}</span>
+                <span className="report-peek-count">0 {t(lang, 'in report', '条已写入')}</span>
+              </div>
+              <p className="report-peek-title">
+                {t(lang, 'Nothing in the report yet.', '报告里还没有发现。')}
+              </p>
+              <p className="report-peek-deck">
+                {t(
+                  lang,
+                  'Use “Add to report” on a finding above. The title, standfirst and count update with your choices.',
+                  '在发现旁点「加入报告」。右侧的标题、导语和计数会跟着你的选择更新。',
+                )}
+              </p>
+            </div>
+          ) : (
           <a className="report-peek glass" href="#/report">
             <div className="report-peek-top">
               <span className="micro">{t(lang, 'Auto-generated draft', '自动生成的草稿')}</span>
@@ -849,6 +1006,7 @@ export default function Workbench({
               <ArrowRight size={18} weight="light" />
             </div>
           </a>
+          )}
 
           <div className="wb-rail-block">
             <p className="micro">{t(lang, 'Method', '方法')}</p>
@@ -889,6 +1047,37 @@ export default function Workbench({
           </div>
         </aside>
       </div>
+      <div className="wb-mobile-report-dock" data-wb-mobile-report>
+        <a className="wb-mobile-report-link" href="#/report">
+          <span>{t(lang, 'Report', '报告')}</span>
+          <span className="wb-mobile-report-count">
+            {adoptedCount} {t(lang, 'in report', '条已写入')}
+          </span>
+          <ArrowRight size={16} weight="light" aria-hidden="true" />
+        </a>
+        <button
+          type="button"
+          className="wb-mobile-report-toggle"
+          data-wb-report-toggle
+          ref={mobileReportToggleRef}
+          aria-expanded={mobileReportOpen}
+          aria-controls="wb-report-rail"
+          onClick={() => setMobileReportOpen((value) => !value)}
+        >
+          {mobileReportOpen
+            ? t(lang, 'Hide preview', '收起预览')
+            : t(lang, 'Preview & method', '预览与方法')}
+        </button>
+      </div>
+      {mobileReportOpen && (
+        <button
+          type="button"
+          className="wb-mobile-sheet-scrim"
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={closeMobileReport}
+        />
+      )}
       <span className="wb-reticle" ref={reticleRef} aria-hidden="true" data-visible="false">
         <span className="wb-reticle__label" ref={reticleLabelRef} />
       </span>

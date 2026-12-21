@@ -6,6 +6,7 @@ import Guide from './components/Guide';
 import Home from './components/Home';
 import Report from './components/Report';
 import Workbench from './components/Workbench';
+import WorkbenchBoundary from './components/WorkbenchBoundary';
 import { LanguageProvider, t, useLanguage } from './lib/i18n';
 import { buildAnalysis, buildReportCopyWithAdopted } from './lib/analysis';
 import {
@@ -298,7 +299,8 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
           />
         )}
         {route === 'workbench' && (
-          <Workbench
+          <WorkbenchBoundary>
+            <Workbench
             adopted={adopted}
             setAdopted={setAdopted}
             request={request}
@@ -312,7 +314,8 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
             customQuestions={customQuestions}
             setCustomQuestions={setCustomQuestions}
             customInsights={customInsights}
-          />
+            />
+          </WorkbenchBoundary>
         )}
         {route === 'report' && (
           <Report
