@@ -5,6 +5,7 @@ import GuideNote from './GuideNote';
 import InsightAudit from './InsightAudit';
 import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
+import WorkspaceBar from './WorkspaceBar';
 import AnimatedList from './bits/AnimatedList';
 import CountUp from './bits/CountUp';
 import { prefersCoarsePointer, prefersReducedMotion } from './bits/env';
@@ -584,6 +585,14 @@ export default function Workbench({
         </div>
       </header>
 
+      <WorkspaceBar
+        active="workbench"
+        lang={lang}
+        analysis={analysis}
+        allInsights={allInsights}
+        adopted={adopted}
+      />
+
       <StorageNotice kind={storageNotice} />
 
       {lastChange && (
@@ -849,17 +858,6 @@ export default function Workbench({
             items={workbenchGuide}
             collapsible
           />
-
-          <nav className="wb-lab-links" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
-            <a href="#/prd">
-              <span>{t(lang, 'Write an AI feature PRD', '写 AI 功能 PRD')}</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </a>
-            <a href="#/eval">
-              <span>{t(lang, 'Agent evaluation & feedback', 'Agent 评测与反馈')}</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </a>
-          </nav>
 
           <section className="kpi-grid anchor-dark" aria-label={t(lang, 'Key numbers', '关键数字')}>
               {kpis.map((kpi, index) => {

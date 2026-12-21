@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Brand from './Brand';
 import LanguageToggle from './LanguageToggle';
+import WorkspaceBar from './WorkspaceBar';
 import type { Analysis } from '../lib/analysis';
 import { copyPlainText } from '../lib/clipboard';
 import type { CustomInsight, InsightLike } from '../lib/customQuestions';
@@ -290,10 +291,19 @@ export default function PrdWorkspace({ analysis, ctx, adopted, customInsights }:
         </div>
         <nav className="lab-top-right" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
           <a href="#/workbench">{t(lang, '← Workbench', '← 工作台')}</a>
-          <a href="#/eval">{t(lang, 'AI evaluation', 'AI 评测')}</a>
           <LanguageToggle />
         </nav>
       </header>
+
+      <WorkspaceBar
+        active="prd"
+        lang={lang}
+        analysis={analysis}
+        allInsights={allInsights}
+        adopted={adopted}
+        prdDraftReady={Boolean(draft)}
+        prdEvidenceIds={evidenceIds}
+      />
 
       <main className="lab-main prd-main" id="main-content" tabIndex={-1}>
         <header className="lab-hero">
@@ -349,6 +359,23 @@ export default function PrdWorkspace({ analysis, ctx, adopted, customInsights }:
                   })}
                 </ul>
               )}
+              <div className="prd-evidence-actions">
+                <button
+                  type="button"
+                  className="lab-button lab-button--quiet"
+                  data-prd-sync-evidence
+                  onClick={() => {
+                    setEvidenceIds(
+                      allInsights
+                        .filter((insight) => adopted.has(insight.id))
+                        .map((insight) => insight.id),
+                    );
+                    setCopyStatus('idle');
+                  }}
+                >
+                  {t(lang, 'Sync from the weekly brief', '同步周报已选发现')}
+                </button>
+              </div>
               <p className="lab-help">
                 {t(lang, 'Selected findings are quoted by title and key number. Unselected findings are not used.', '已选发现会按标题和关键数字引用；未选中的发现不会进入草稿。')}
               </p>

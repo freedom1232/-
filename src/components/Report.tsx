@@ -4,6 +4,7 @@ import Brand from './Brand';
 import GuideNote from './GuideNote';
 import LanguageToggle from './LanguageToggle';
 import StorageNotice, { type StorageNoticeKind } from './StorageNotice';
+import WorkspaceBar from './WorkspaceBar';
 import SplitText from './bits/SplitText';
 import { InsightChart } from './Charts';
 import type { Analysis } from '../lib/analysis';
@@ -403,6 +404,14 @@ export default function Report({
         </div>
       </header>
 
+      <WorkspaceBar
+        active="report"
+        lang={lang}
+        analysis={analysis}
+        allInsights={allInsights}
+        adopted={adopted}
+      />
+
       <StorageNotice kind={storageNotice} />
 
       <main className="report-stage" id="main-content" tabIndex={-1}>
@@ -497,17 +506,6 @@ export default function Report({
           items={reportGuide}
           collapsible
         />
-
-        <nav className="wb-lab-links report-lab-links" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
-          <a href="#/prd">
-            <span>{t(lang, 'Write an AI feature PRD', '写 AI 功能 PRD')}</span>
-            <span aria-hidden="true">→</span>
-          </a>
-          <a href="#/eval">
-            <span>{t(lang, 'Agent evaluation & feedback', 'Agent 评测与反馈')}</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </nav>
 
         {selected.length === 0 ? (
           <section className="report-empty">

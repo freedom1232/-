@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import Brand from './Brand';
 import LanguageToggle from './LanguageToggle';
+import WorkspaceBar from './WorkspaceBar';
+import type { Analysis } from '../lib/analysis';
+import type { CustomInsight } from '../lib/customQuestions';
 import { agentModeLabel } from '../lib/agentTasks';
 import {
   clearAgentFeedback,
@@ -75,7 +78,15 @@ function ratingLabel(rating: AgentFeedbackRating | undefined, lang: 'zh' | 'en')
   }
 }
 
-export default function EvaluationLab() {
+export default function EvaluationLab({
+  analysis,
+  adopted,
+  customInsights,
+}: {
+  analysis: Analysis;
+  adopted: Set<string>;
+  customInsights: CustomInsight[];
+}) {
   const { lang } = useLanguage();
   const [runs, setRuns] = useState<EvalRun[]>(() => loadEvalRuns());
   const [activeRunId, setActiveRunId] = useState<string | null>(() => loadEvalRuns()[0]?.id ?? null);
@@ -163,10 +174,17 @@ export default function EvaluationLab() {
         </div>
         <nav className="lab-top-right" aria-label={t(lang, 'AI product tools', 'AI 产品工具')}>
           <a href="#/workbench">{t(lang, '← Workbench', '← 工作台')}</a>
-          <a href="#/prd">{t(lang, 'AI PRD', 'AI PRD')}</a>
           <LanguageToggle />
         </nav>
       </header>
+
+      <WorkspaceBar
+        active="eval"
+        lang={lang}
+        analysis={analysis}
+        allInsights={[...analysis.insights, ...customInsights]}
+        adopted={adopted}
+      />
 
       <main className="lab-main" id="main-content" tabIndex={-1}>
         <header className="lab-hero">

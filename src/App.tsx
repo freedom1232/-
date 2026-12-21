@@ -335,7 +335,13 @@ function AppRouter({ initialSession }: { initialSession: SavedSession | null }) 
         )}
         {route === 'guide' && <Guide />}
         {route === 'case-study' && <CaseStudy />}
-        {route === 'eval' && <EvaluationLab />}
+        {route === 'eval' && (
+          <EvaluationLab
+            analysis={analysis}
+            adopted={adopted}
+            customInsights={customInsights}
+          />
+        )}
         {route === 'prd' && (
           <PrdWorkspace
             analysis={analysis}

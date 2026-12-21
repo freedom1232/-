@@ -3923,13 +3923,15 @@ for (const [label, width, height] of [
     empty: Boolean(document.querySelector('[data-eval-empty]')),
     modelDisabled: document.querySelector('[data-eval-run="model"]')?.disabled ?? false,
     ruleDisabled: document.querySelector('[data-eval-run="rule"]')?.disabled ?? true,
-    links: Array.from(document.querySelectorAll('.lab-top-right a')).map((node) => node.getAttribute('href')),
+    links: Array.from(document.querySelectorAll('[data-workspace-tab]')).map((node) => node.getAttribute('href')),
+    workspaceActive: document.querySelector('[data-workspace-bar]')?.getAttribute('data-workspace-active') ?? null,
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   }));
   console.log('ai lab initial', JSON.stringify(initialLab));
   if (!initialLab.title.includes('不靠感觉') || !initialLab.empty ||
       !initialLab.modelDisabled || initialLab.ruleDisabled || initialLab.overflow > 1 ||
-      !initialLab.links.includes('#/workbench') || !initialLab.links.includes('#/prd')) {
+      !initialLab.links.includes('#/workbench') || !initialLab.links.includes('#/prd') ||
+      initialLab.links.length !== 4 || initialLab.workspaceActive !== 'eval') {
     failures.push('ai lab: initial state, keys or navigation is wrong');
   }
   await page.locator('[data-eval-run="rule"]').click();
@@ -4015,11 +4017,13 @@ for (const [label, width, height] of [
     checked: document.querySelectorAll('.prd-evidence-option input:checked').length,
     draft: Boolean(document.querySelector('[data-prd-draft]')),
     overflow: document.documentElement.scrollWidth - window.innerWidth,
-    links: Array.from(document.querySelectorAll('.lab-top-right a')).map((node) => node.getAttribute('href')),
+    links: Array.from(document.querySelectorAll('[data-workspace-tab]')).map((node) => node.getAttribute('href')),
+    workspaceActive: document.querySelector('[data-workspace-bar]')?.getAttribute('data-workspace-active') ?? null,
   }));
   console.log('ai prd initial', JSON.stringify(prdInitial));
   if (prdInitial.checked !== 5 || prdInitial.draft || prdInitial.overflow > 1 ||
-      !prdInitial.links.includes('#/workbench') || !prdInitial.links.includes('#/eval')) {
+      !prdInitial.links.includes('#/workbench') || !prdInitial.links.includes('#/eval') ||
+      prdInitial.links.length !== 4 || prdInitial.workspaceActive !== 'prd') {
     failures.push('ai prd: initial evidence, empty draft or navigation is wrong');
   }
   await page.locator('[data-prd-input="productName"]').fill('内容周报助手');
@@ -4186,6 +4190,64 @@ for (const [label, width, height] of [
     failures.push('ai lab: mobile PRD paper overflows or is incomplete');
   }
   await page.screenshot({ path: path.join(outDir, 'ai-prd-mobile.png') });
+  await context.close();
+}
+
+// 22. One project, one workflow. Findings, weekly brief, PRD and AI quality
+// share the same context bar, evidence bag and next-step handoff.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 960 });
+  const stages = [
+    ['workbench', '#/report'],
+    ['report', '#/prd'],
+    ['prd', '#/eval'],
+    ['eval', '#/workbench'],
+  ];
+  for (const [stage, nextHref] of stages) {
+    await page.goto(`${fileUrl}#/${stage}`, { waitUntil: 'load' });
+    await page.waitForSelector('[data-workspace-bar]');
+    await page.waitForTimeout(stage === 'workbench' || stage === 'report' ? 500 : 200);
+    const state = await page.evaluate(() => {
+      const bar = document.querySelector('[data-workspace-bar]');
+      return {
+        active: bar?.getAttribute('data-workspace-active') ?? null,
+        tabs: Array.from(bar?.querySelectorAll('[data-workspace-tab]') ?? []).map((node) => node.getAttribute('href')),
+        current: bar?.querySelector('[data-workspace-tab][aria-current="page"]')?.getAttribute('data-workspace-tab') ?? null,
+        next: bar?.querySelector('[data-workspace-next]')?.getAttribute('href') ?? null,
+        bagCount: bar?.querySelector('[data-evidence-bag] summary strong')?.textContent ?? '',
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    console.log('workspace flow', stage, JSON.stringify(state));
+    if (
+      state.active !== stage ||
+      state.current !== stage ||
+      state.next !== nextHref ||
+      state.tabs.join(',') !== '#/workbench,#/report,#/prd,#/eval' ||
+      state.bagCount !== '5' ||
+      state.overflow > 1
+    ) {
+      failures.push(`workspace flow: ${stage} does not share the same four stages, evidence bag or next step`);
+    }
+  }
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-workspace-bar]');
+  await page.waitForTimeout(500);
+  await page.locator('[data-evidence-bag] summary').click();
+  await page.waitForTimeout(100);
+  const bag = await page.evaluate(() => ({
+    items: document.querySelectorAll('.workspace-bag-list li').length,
+    link: document.querySelector('.workspace-bag-link')?.getAttribute('href') ?? '',
+    text: document.querySelector('.workspace-bag-panel')?.textContent ?? '',
+  }));
+  console.log('workspace flow evidence bag', JSON.stringify({ items: bag.items, link: bag.link }));
+  if (bag.items !== 5 || bag.link !== '#/workbench' || !bag.text.includes('阅读率却在下滑')) {
+    failures.push('workspace flow: the evidence bag does not list the same selected findings');
+  }
+  await page.locator('[data-workspace-next]').click();
+  await page.waitForSelector('[data-workspace-active="report"]', { timeout: 5000 });
+  if (!page.url().endsWith('#/report')) failures.push('workspace flow: the next-step link did not hand off to the weekly brief');
+  await page.screenshot({ path: path.join(outDir, 'workspace-flow-bag.png') });
   await context.close();
 }
 

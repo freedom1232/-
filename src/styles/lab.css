@@ -72,51 +72,6 @@
   color: var(--color-fg-primary);
 }
 
-/* Quiet entry strip on the workbench and report: two PM-facing AI tools. */
-.wb-lab-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  width: 100%;
-  max-width: 880px;
-  margin: 0 auto var(--space-4);
-}
-
-.wb-lab-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: var(--control-hit-target);
-  padding: 0 12px;
-  border: var(--border-hair) solid var(--color-border-default);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-panel);
-  color: var(--color-fg-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.25;
-  text-decoration: none;
-  transition:
-    border-color var(--motion-duration-short) var(--motion-easing-standard),
-    background-color var(--motion-duration-short) var(--motion-easing-standard),
-    color var(--motion-duration-short) var(--motion-easing-standard);
-}
-
-.wb-lab-links a:hover {
-  border-color: var(--color-accent-base);
-  background: var(--color-surface-raised);
-  color: var(--color-fg-primary);
-}
-
-.wb-lab-links a > span:last-child {
-  color: var(--color-accent-ink);
-  font-family: var(--font-family-mono);
-}
-
-.report-lab-links {
-  max-width: 880px;
-}
-
 .lab-main {
   width: 100%;
   max-width: 1180px;
@@ -745,6 +700,19 @@
   font-family: var(--font-family-mono);
   font-size: 11px;
   line-height: 1.45;
+}
+
+.prd-evidence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.prd-evidence-actions .lab-button {
+  padding-right: 8px;
+  padding-left: 8px;
+  font-size: var(--font-size-xs);
 }
 
 .prd-field-stack {
