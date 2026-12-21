@@ -4459,6 +4459,195 @@ for (const [label, width, height] of [
   await context.close();
 }
 
+// 26. Negative feedback becomes a human-confirmed, executable regression case
+// and every later run replays it until it is disabled or deleted.
+{
+  const { context, page } = await newOfflinePage({ width: 1440, height: 1000 });
+  await page.goto(`${fileUrl}#/workbench`, { waitUntil: 'load' });
+  await page.waitForSelector('.wb-main');
+  await page.waitForTimeout(550);
+  await page.locator('[data-agent-open]').click();
+  await page.waitForSelector('.agent-drawer');
+  await page.locator('[data-agent-tab="suggest"]').click();
+  await page.waitForSelector('[data-agent-task="suggest"]', { timeout: 5000 });
+  await page.waitForTimeout(150);
+  await page.locator('[data-agent-rate="insufficient"]').click();
+  await page.waitForTimeout(120);
+  await page.goto(`${fileUrl}#/eval`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.waitForTimeout(250);
+  const beforeConvert = await page.evaluate(() => ({
+    empty: Boolean(document.querySelector('[data-eval-regression-empty]')),
+    convert: Boolean(document.querySelector('[data-feedback-regression]')),
+    pending: document.querySelector('[data-eval-negative-count]')?.textContent ?? '',
+    total: document.querySelector('[data-eval-total-cases]')?.textContent ?? '',
+  }));
+  console.log('regression before convert', JSON.stringify(beforeConvert));
+  if (!beforeConvert.empty || !beforeConvert.convert || !beforeConvert.pending.includes('1')) {
+    failures.push('regression: negative feedback has no path to a regression case');
+  }
+  await page.locator('[data-feedback-regression]').first().click();
+  await page.waitForSelector('[data-eval-regression-editor]');
+  const draftInfo = await page.evaluate(() => ({
+    title: document.querySelector('[data-regression-field="title"]')?.value ?? '',
+    tools: Array.from(document.querySelectorAll('[data-regression-tool]:checked')).map((node) => node.getAttribute('data-regression-tool')),
+    mode: document.querySelector('.lab-regression-mode')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    sourceNote: document.querySelector('.lab-regression-origin')?.textContent ?? '',
+  }));
+  console.log('regression draft', JSON.stringify({ title: draftInfo.title, tools: draftInfo.tools, mode: draftInfo.mode.slice(0, 60) }));
+  if (!draftInfo.title.includes('给建议') || draftInfo.tools.join(',') !== 'list_findings' || !draftInfo.mode.includes('给建议') || !draftInfo.sourceNote.includes('证据不足')) {
+    failures.push('regression: the editor does not prefill mode, tools, rating and source feedback');
+  }
+
+  // A negative rating alone is not an expectation: refuse an always-passing case.
+  await page.locator('[data-regression-tool="list_findings"]').uncheck();
+  await page.locator('[data-regression-save]').click();
+  await page.waitForTimeout(120);
+  const validation = await page.locator('[data-regression-error]').innerText();
+  console.log('regression validation', validation);
+  if (!validation.includes('至少设置一条明确预期')) failures.push('regression: the editor saved a case with no explicit expectation');
+  await page.locator('[data-regression-tool="list_findings"]').check();
+  await page.locator('[data-regression-field="title"]').fill('回归 · 给建议需要可核对依据');
+  await page.locator('[data-regression-field="minCards"]').fill('2');
+  await page.locator('[data-regression-save]').click();
+  await page.waitForTimeout(220);
+  const saved = await page.evaluate(() => {
+    const cases = JSON.parse(localStorage.getItem('corollary:eval-custom-cases') ?? '[]');
+    const feedback = JSON.parse(localStorage.getItem('corollary:agent-feedback') ?? '[]');
+    return {
+      cases: cases.map((item) => ({
+        id: item.id,
+        title: item.title,
+        mode: item.mode,
+        tools: item.expectTools,
+        minCards: item.minCards,
+        sourceFeedbackId: item.sourceFeedbackId,
+        enabled: item.enabled,
+      })),
+      sourceIsNegative: feedback.some((event) => event.id === cases[0]?.sourceFeedbackId && event.rating === 'insufficient'),
+      list: document.querySelectorAll('[data-eval-regression-case]').length,
+      linked: document.querySelector('[data-feedback-regression]')?.textContent?.trim() ?? '',
+      pending: document.querySelector('[data-eval-negative-count]')?.getAttribute('data-eval-negative-count') ?? '',
+      total: document.querySelector('[data-eval-total-cases]')?.textContent ?? '',
+      mix: document.querySelector('[data-eval-case-mix]')?.textContent ?? '',
+    };
+  });
+  console.log('regression saved', JSON.stringify({ cases: saved.cases, linked: saved.linked, pending: saved.pending, total: saved.total }));
+  if (saved.cases.length !== 1 || saved.cases[0].title !== '回归 · 给建议需要可核对依据' ||
+      saved.cases[0].tools.join(',') !== 'list_findings' || saved.cases[0].minCards !== 2 ||
+      saved.cases[0].mode !== 'suggest' || !saved.cases[0].enabled || !saved.sourceIsNegative ||
+      saved.list !== 1 || saved.linked !== '已转回归' || saved.pending !== '0' ||
+      !saved.total.includes('9') || !saved.mix.includes('1 条启用的差评回归')) {
+    failures.push('regression: saving did not create a linked, enabled custom case with the confirmed expectations');
+  }
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('[data-eval-page]');
+  await page.waitForTimeout(300);
+  const persisted = await page.evaluate(() => ({
+    list: document.querySelectorAll('[data-eval-regression-case]').length,
+    text: document.querySelector('[data-eval-regression-case]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    total: document.querySelector('[data-eval-total-cases]')?.textContent ?? '',
+  }));
+  if (persisted.list !== 1 || !persisted.text.includes('给建议需要可核对依据') || !persisted.total.includes('9')) {
+    failures.push('regression: the custom case did not survive reload');
+  }
+  await page.locator('[data-eval-run="rule"]').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('corollary:eval-runs') ?? '[]').length === 1 && !document.querySelector('[data-eval-progress]'), null, { timeout: 30000 });
+  await page.waitForTimeout(160);
+  const withCustom = await page.evaluate(() => {
+    const run = JSON.parse(localStorage.getItem('corollary:eval-runs') ?? '[]')[0];
+    return {
+      cases: document.querySelectorAll('[data-eval-case-id]').length,
+      hero: document.querySelector('.lab-stat--hero .lab-stat-value')?.textContent ?? '',
+      custom: Array.from(document.querySelectorAll('[data-eval-case-id]')).filter((node) => node.getAttribute('data-eval-case-id')?.startsWith('feedback-')).map((node) => ({
+        id: node.getAttribute('data-eval-case-id'),
+        status: node.getAttribute('data-eval-status'),
+        origin: Boolean(node.querySelector('[data-eval-origin="feedback"]')),
+      })),
+      runTotal: run?.total,
+      runPassed: run?.passed,
+      last: run?.results?.at(-1),
+    };
+  });
+  console.log('regression run includes custom', JSON.stringify({ cases: withCustom.cases, hero: withCustom.hero, custom: withCustom.custom, runTotal: withCustom.runTotal }));
+  if (withCustom.cases !== 9 || withCustom.hero !== '9/9' || withCustom.runTotal !== 9 || withCustom.runPassed !== 9 ||
+      withCustom.custom.length !== 1 || withCustom.custom[0].status !== 'pass' || !withCustom.custom[0].origin ||
+      withCustom.custom[0].id !== saved.cases[0].id || withCustom.last?.sourceFeedbackId !== saved.cases[0].sourceFeedbackId) {
+    failures.push('regression: the next rule run did not replay the enabled feedback case with its origin');
+  }
+
+  const [runDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-eval-run-export]').click(),
+  ]);
+  const exportedRun = fs.readFileSync(await runDownload.path(), 'utf8');
+  const parsedRun = JSON.parse(exportedRun);
+  const customExport = parsedRun.results.find((item) => item.caseId === saved.cases[0].id);
+  const [casesDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-regression-export]').click(),
+  ]);
+  const exportedCases = fs.readFileSync(await casesDownload.path(), 'utf8');
+  console.log('regression export', JSON.stringify({ runTotal: parsedRun.total, customSource: customExport?.sourceFeedbackId, casesName: casesDownload.suggestedFilename(), casesHasTitle: exportedCases.includes('给建议需要可核对依据') }));
+  if (parsedRun.total !== 9 || customExport?.sourceFeedbackId !== saved.cases[0].sourceFeedbackId ||
+      !exportedCases.includes('给建议需要可核对依据') || !exportedCases.includes('sourceFeedbackId') ||
+      exportedRun.includes(saved.cases[0].sourceFeedbackId + '_secret')) {
+    failures.push('regression: run or regression-case export did not preserve the custom case and its source');
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  const mobile = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    list: document.querySelectorAll('[data-eval-regression-case]').length,
+  }));
+  console.log('regression mobile', JSON.stringify(mobile));
+  if (mobile.overflow > 1 || mobile.list !== 1) failures.push('regression: the custom case list overflows at mobile width');
+  await page.locator('[data-eval-regression]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: path.join(outDir, 'eval-regression-mobile.png') });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.waitForTimeout(150);
+
+  await page.locator('[data-regression-toggle]').click();
+  await page.waitForTimeout(160);
+  const disabled = await page.evaluate(() => ({
+    enabled: document.querySelector('[data-eval-regression-case]')?.getAttribute('data-regression-enabled'),
+    total: document.querySelector('[data-eval-total-cases]')?.textContent ?? '',
+    count: document.querySelector('[data-eval-regression-count]')?.getAttribute('data-eval-regression-count'),
+  }));
+  console.log('regression disabled', JSON.stringify(disabled));
+  if (disabled.enabled !== 'false' || !disabled.total.includes('8') || disabled.count !== '0') {
+    failures.push('regression: disabling a custom case did not remove it from the next run count');
+  }
+  await page.locator('[data-eval-run="rule"]').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('corollary:eval-runs') ?? '[]').length === 2 && !document.querySelector('[data-eval-progress]'), null, { timeout: 30000 });
+  await page.waitForTimeout(160);
+  const disabledRun = await page.evaluate(() => ({
+    cases: document.querySelectorAll('[data-eval-case-id]').length,
+    hero: document.querySelector('.lab-stat--hero .lab-stat-value')?.textContent ?? '',
+    runTotal: JSON.parse(localStorage.getItem('corollary:eval-runs') ?? '[]')[0]?.total,
+  }));
+  console.log('regression after disable', JSON.stringify(disabledRun));
+  if (disabledRun.cases !== 8 || disabledRun.hero !== '8/8' || disabledRun.runTotal !== 8) {
+    failures.push('regression: a disabled custom case still ran');
+  }
+  await page.locator('[data-regression-delete]').click();
+  await page.waitForTimeout(160);
+  const deleted = await page.evaluate(() => ({
+    list: document.querySelectorAll('[data-eval-regression-case]').length,
+    empty: Boolean(document.querySelector('[data-eval-regression-empty]')),
+    stored: JSON.parse(localStorage.getItem('corollary:eval-custom-cases') ?? '[]').length,
+    convert: document.querySelector('[data-feedback-regression]')?.textContent?.trim() ?? '',
+    total: document.querySelector('[data-eval-total-cases]')?.textContent ?? '',
+  }));
+  console.log('regression deleted', JSON.stringify(deleted));
+  if (deleted.list !== 0 || !deleted.empty || deleted.stored !== 0 || deleted.convert !== '转为回归用例' || !deleted.total.includes('8')) {
+    failures.push('regression: deleting a custom case did not restore the feedback conversion path');
+  }
+  await context.close();
+}
+
 console.log('external requests', external.length ? external : 'none');
 console.log('requests', requests.length);
 console.log('console errors', consoleErrors.length ? consoleErrors : 'none');

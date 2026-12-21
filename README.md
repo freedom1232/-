@@ -89,6 +89,14 @@
 - **首页 / 指南 / 案例页**：首页改为「从证据到 AI 功能，一条工作流做完」，新增四阶段工作流区与六个流程入口；指南扩为 9 步，加入 AI PRD 与 AI 质量；案例页的核心流程、FAQ、已知限制加入真实评测结果、7/8 原始失败、CORS 与边界说明。
 - **统一命名与去重**：阶段、工作台/决策简报顶栏、指南导航、导出/移动端入口统一用「决策简报」；删除工作台顶栏重复的「报告 N」链接、报告页的返回工作台链接，以及评测/PRD 顶栏的重复工作台跳转。证据袋和共享工作流栏继续承担导航；`#/report` 路由不变。
 
+## 差评转回归用例（本轮新增）
+
+- **从标记到可执行**：AI 质量的差评列表现在有「转为回归用例」。点击后弹出人工确认编辑器，带入原模式、原反馈摘要、可用的原始问题/指令和默认工具；不会把“用户不满意”自动猜成正确答案。
+- **人工确认预期**：可以设置用例标题、输入/指令、期望工具、必须包含的事实/关键数字、卡片数量范围、review 的 verdict、report 的改动类型。什么预期都没有时禁止保存，避免创建“永远通过”的假用例。
+- **本地自定义回归**：保存到 `corollary:eval-custom-cases`（最多 40 条）；每条记录来源差评 ID、当时评分和回答摘要。差评自动标为已复核，列表中显示「已转回归」并关联来源。可逐条启用/停用/删除，也可导出 JSON。
+- **下一轮自动执行**：规则基线和模型评测都会在内置 8 个黄金任务之后运行已启用的自定义用例；数量与进度动态变化（例如 8 → 9 题），结果行显示「来自差评回归」，运行 JSON 带 `sourceFeedbackId`。
+- **边界**：自定义用例在内置黄金样本上重跑，保证可重复；不会自动改提示词、自动改 PRD 或自动宣称修复。第一轮可能通过也可能失败，按真实结果记录。
+
 ## v0.3.0 Agent 版做了什么
 
 - 页面内助手「问一句 / Ask」：工作台与报告页头部打开右侧抽屉；回答下方「依据 · N 条」可展开，逐条列出用到的工具名、参数与摘要
@@ -99,7 +107,7 @@
 - 界面：React Bits B 档 9 组件源码移植（首页主/副标题模糊与滚动入场、读数与 KPI 计数、入口卡光斑与磁吸、读数卡玻璃折射、工作台列表入场、报告标题拆分入场、助手空态轮播引导句），颜色/圆角/阴影全部 Token 化；无 emoji、无紫粉渐变；reduce-motion 与打印下保持静态完整文本
 - 工程：无新增依赖；抽屉 `role=dialog aria-modal`、焦点进入与归还、Esc / 遮罩关闭、背景 `inert`、reduce-motion 降级；`dist/index.html` 2,295.6 kB（gzip 958.6 kB，其中 React Bits 移植约 +33 kB）
 
-Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)，工作台窄屏与完整状态决策见 [docs/decisions/ADR-006-workbench-completion.md](docs/decisions/ADR-006-workbench-completion.md)，AI 评测/反馈/PRD 决策见 [docs/decisions/ADR-007-ai-product-lab.md](docs/decisions/ADR-007-ai-product-lab.md)，统一项目工作流决策见 [docs/decisions/ADR-008-project-workflow.md](docs/decisions/ADR-008-project-workflow.md)，真实模型评测与质量回流决策见 [docs/decisions/ADR-009-real-model-quality-loop.md](docs/decisions/ADR-009-real-model-quality-loop.md)。
+Agent 工具层决策见 [docs/decisions/ADR-003-agent-tool-layer.md](docs/decisions/ADR-003-agent-tool-layer.md)，React Bits 组件移植决策见 [docs/decisions/ADR-004-react-bits-components.md](docs/decisions/ADR-004-react-bits-components.md)，五模式与确认式报告协作决策见 [docs/decisions/ADR-005-agent-workbench-modes.md](docs/decisions/ADR-005-agent-workbench-modes.md)，工作台窄屏与完整状态决策见 [docs/decisions/ADR-006-workbench-completion.md](docs/decisions/ADR-006-workbench-completion.md)，AI 评测/反馈/PRD 决策见 [docs/decisions/ADR-007-ai-product-lab.md](docs/decisions/ADR-007-ai-product-lab.md)，统一项目工作流决策见 [docs/decisions/ADR-008-project-workflow.md](docs/decisions/ADR-008-project-workflow.md)，真实模型评测与质量回流决策见 [docs/decisions/ADR-009-real-model-quality-loop.md](docs/decisions/ADR-009-real-model-quality-loop.md)，差评转回归用例决策见 [docs/decisions/ADR-010-feedback-regression-cases.md](docs/decisions/ADR-010-feedback-regression-cases.md)。
 
 ## v0.2.0 打磨版做了什么
 

@@ -579,6 +579,289 @@
   color: var(--color-fg-secondary);
 }
 
+.lab-feedback-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-left: 6px;
+}
+
+.lab-feedback-linked {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-hit-target);
+  padding: 0 10px;
+  border: var(--border-hair) solid var(--color-accent-base);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.lab-case-origin {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: var(--border-hair) solid var(--color-accent-base);
+  border-radius: var(--radius-chip);
+  background: var(--color-accent-soft);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Feedback becomes an executable regression case only after a person writes
+   down the expected behaviour. */
+.lab-regression {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lab-regression-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-regression-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-hair) solid var(--color-border-default);
+}
+
+.lab-regression-list > li:last-child {
+  border-bottom: var(--border-hair) solid var(--color-border-default);
+}
+
+.lab-regression-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.lab-regression-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.lab-regression-title-row strong {
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.lab-regression-badge {
+  padding: 2px 6px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-chip);
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.lab-regression-expect {
+  margin: 5px 0 0;
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.lab-regression-origin {
+  margin: 3px 0 0;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.lab-regression-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lab-regression-controls label,
+.lab-regression-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--control-hit-target);
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.lab-regression-controls input,
+.lab-regression-check input,
+.lab-regression-tools input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent-base);
+}
+
+.lab-regression-editor {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-hair) solid var(--color-accent-base);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-accent-soft) 42%, var(--color-surface-panel));
+}
+
+.lab-regression-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.lab-regression-editor-head h3 {
+  margin: 4px 0 0;
+  color: var(--color-fg-primary);
+  font-family: 'Noto Serif SC', var(--font-family-display);
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lab-regression-mode {
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.lab-regression-mode strong {
+  color: var(--color-fg-primary);
+  font-weight: 600;
+}
+
+.lab-regression-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.lab-regression-field input,
+.lab-regression-field textarea,
+.lab-regression-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-panel);
+  color: var(--color-fg-primary);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.lab-regression-field textarea {
+  resize: vertical;
+}
+
+.lab-regression-tools {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lab-regression-tools legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--color-fg-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.lab-regression-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lab-regression-tool-grid label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: var(--border-hair) solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-panel);
+  cursor: pointer;
+}
+
+.lab-regression-tool-grid span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lab-regression-tool-grid strong {
+  color: var(--color-fg-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.lab-regression-tool-grid code {
+  color: var(--color-fg-secondary);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lab-regression-bound-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .lab-regression-tool-grid,
+  .lab-regression-bound-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab-regression-editor {
+    padding: var(--space-3);
+  }
+
+  .lab-regression-controls {
+    width: 100%;
+  }
+}
+
 .lab-redteam-list {
   display: grid;
   gap: var(--space-3);

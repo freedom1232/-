@@ -199,6 +199,7 @@ export default function AgentTaskView({
   onRefresh,
   onOpenQuality,
   onFeedbackRecorded,
+  sourcePrompt,
 }: {
   result: AgentTaskResult;
   lang: Lang;
@@ -210,6 +211,7 @@ export default function AgentTaskView({
   onRefresh: () => void;
   onOpenQuality: () => void;
   onFeedbackRecorded: () => void;
+  sourcePrompt?: string;
 }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [rating, setRating] = useState<AgentFeedbackRating | null>(null);
@@ -240,6 +242,7 @@ export default function AgentTaskView({
       channel: result.channel,
       rating: value,
       detail: taskAsText(result, lang).replace(/\s+/g, ' ').slice(0, 180),
+      sourcePrompt: sourcePrompt?.trim() || undefined,
     });
     onFeedbackRecorded();
   };

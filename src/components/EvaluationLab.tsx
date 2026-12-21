@@ -4,7 +4,7 @@ import LanguageToggle from './LanguageToggle';
 import WorkspaceBar from './WorkspaceBar';
 import type { Analysis } from '../lib/analysis';
 import type { CustomInsight } from '../lib/customQuestions';
-import { agentModeLabel } from '../lib/agentTasks';
+import { agentModeLabel, type AgentMode } from '../lib/agentTasks';
 import {
   clearAgentFeedback,
   exportAgentFeedback,
@@ -18,15 +18,23 @@ import { agentProviders, loadAgentSettings } from '../lib/agent';
 import {
   appendEvalRun,
   clearEvalRuns,
+  createCustomEvalCase,
+  customCaseToEvalCase,
+  deleteCustomEvalCase,
   EVAL_CASES,
+  exportCustomEvalCases,
+  loadCustomEvalCases,
   loadEvalRuns,
   runEvalSuite,
   runRedTeamSuite,
+  setCustomEvalCaseEnabled,
+  type EvalCustomCase,
   type EvalChannel,
   type EvalRun,
   type RedTeamResult,
 } from '../lib/eval-lab';
 import { t, tx, useLanguage } from '../lib/i18n';
+import { toolDefinitions } from '../lib/tools';
 import '../styles/lab.css';
 
 function formatRunTime(iso: string, lang: 'zh' | 'en') {
@@ -64,7 +72,7 @@ function kindLabel(kind: AgentFeedbackKind, lang: 'zh' | 'en') {
   }
 }
 
-function ratingLabel(rating: AgentFeedbackRating | undefined, lang: 'zh' | 'en') {
+function ratingLabel(rating: string | undefined, lang: 'zh' | 'en') {
   switch (rating) {
     case 'useful':
       return t(lang, 'Useful', '有用');
@@ -77,6 +85,96 @@ function ratingLabel(rating: AgentFeedbackRating | undefined, lang: 'zh' | 'en')
     default:
       return '';
   }
+}
+
+type RegressionDraft = {
+  sourceFeedbackId: string;
+  sourceRating?: AgentFeedbackRating;
+  sourceDetail?: string;
+  mode: AgentMode;
+  title: string;
+  prompt: string;
+  expectTools: string[];
+  mustContain: string;
+  minCards: string;
+  maxCards: string;
+  requireVerdict: boolean;
+  requireChangeKind: '' | 'title' | 'standfirst' | 'add' | 'remove';
+};
+
+const TOOL_CHOICES = toolDefinitions.map((definition) => definition.name);
+
+const TOOL_LABELS: Record<string, { en: string; zh: string }> = {
+  get_dataset_summary: { en: 'Dataset summary', zh: '数据概况' },
+  get_period_totals: { en: 'Period totals', zh: '周期总览' },
+  breakdown_by: { en: 'Break down by dimension', zh: '按维度拆分' },
+  find_anomaly: { en: 'Find an unusual week', zh: '找异常周' },
+  list_findings: { en: 'List existing findings', zh: '现有发现' },
+  explain_metric: { en: 'Explain a metric', zh: '指标口径' },
+};
+
+function isAgentMode(value: string | undefined): value is AgentMode {
+  return value === 'ask' || value === 'suggest' || value === 'review' || value === 'plan' || value === 'report';
+}
+
+function defaultToolsForMode(mode: AgentMode) {
+  return mode === 'ask' ? [] : ['list_findings'];
+}
+
+function draftFromFeedback(
+  event: AgentFeedbackEvent,
+  lang: 'zh' | 'en',
+): RegressionDraft {
+  const mode = isAgentMode(event.mode) ? event.mode : 'suggest';
+  return {
+    sourceFeedbackId: event.id,
+    sourceRating: event.rating,
+    sourceDetail: event.detail,
+    mode,
+    title: `${t(lang, 'Regression', '回归')} · ${agentModeLabel(mode, lang)} · ${ratingLabel(event.rating, lang)}`,
+    prompt: event.sourcePrompt ?? '',
+    expectTools: defaultToolsForMode(mode),
+    mustContain: '',
+    minCards: '',
+    maxCards: '',
+    requireVerdict: mode === 'review',
+    requireChangeKind: '',
+  };
+}
+
+function splitFacts(value: string) {
+  return Array.from(
+    new Set(
+      value
+        .split(/[,，\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+function regressionSummary(item: EvalCustomCase, lang: 'zh' | 'en') {
+  const bits: string[] = [];
+  if (item.expectTools.length) {
+    bits.push(`${t(lang, 'tools', '工具')}: ${item.expectTools.join(', ')}`);
+  }
+  if (item.mustContain?.length) {
+    bits.push(`${t(lang, 'must contain', '必须包含')}: ${item.mustContain.join(', ')}`);
+  }
+  if (item.minCards !== undefined || item.maxCards !== undefined) {
+    bits.push(
+      t(
+        lang,
+        `cards: ${item.minCards ?? 1}–${item.maxCards ?? '∞'}`,
+        `卡片：${item.minCards ?? 1}–${item.maxCards ?? '∞'}`,
+      ),
+    );
+  }
+  if (item.requireVerdict) bits.push(t(lang, 'must give a verdict', '必须给出结论'));
+  if (item.requireChangeKind) {
+    bits.push(`${t(lang, 'must change', '必须改动')}: ${item.requireChangeKind}`);
+  }
+  return bits.join(' · ');
 }
 
 export default function EvaluationLab({
@@ -97,6 +195,9 @@ export default function EvaluationLab({
   const [feedback, setFeedback] = useState<AgentFeedbackEvent[]>(() => loadAgentFeedback());
   const [redteam, setRedteam] = useState<RedTeamResult[] | null>(null);
   const [redteamRunning, setRedteamRunning] = useState(false);
+  const [customCases, setCustomCases] = useState<EvalCustomCase[]>(() => loadCustomEvalCases());
+  const [draft, setDraft] = useState<RegressionDraft | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
 
   const settings = loadAgentSettings();
   const provider = agentProviders.find((item) => item.id === settings.provider) ?? agentProviders[0];
@@ -104,6 +205,8 @@ export default function EvaluationLab({
   const modelName = settings.model.trim() || provider.defaultModel;
   const activeRun = runs.find((run) => run.id === activeRunId) ?? runs[0] ?? null;
   const activeResults = activeRun?.results ?? [];
+  const enabledCustom = customCases.filter((item) => item.enabled);
+  const totalCases = EVAL_CASES.length + enabledCustom.length;
   const checkStats = (id: 'tools' | 'schema' | 'facts') => {
     const checks = activeResults.flatMap((result) =>
       result.checks.filter((check) => check.id === id),
@@ -126,12 +229,13 @@ export default function EvaluationLab({
     if (running || (channel === 'model' && !modelReady)) return;
     setRunning(channel);
     setError(null);
-    setProgress({ done: 0, total: EVAL_CASES.length });
+    setProgress({ done: 0, total: totalCases });
     try {
       const run = await runEvalSuite({
         lang,
         channel,
         settings,
+        extraCases: enabledCustom.map(customCaseToEvalCase),
         onProgress: (done, total) => setProgress({ done, total }),
       });
       const next = appendEvalRun(run);
@@ -180,11 +284,132 @@ export default function EvaluationLab({
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
+  const downloadCustomCases = () => {
+    const blob = new Blob([exportCustomEvalCases()], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'corollary-eval-regressions.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+  const openRegressionDraft = (event: AgentFeedbackEvent) => {
+    setDraft(draftFromFeedback(event, lang));
+    setDraftError(null);
+    window.setTimeout(() => {
+      document.querySelector('[data-eval-regression]')?.scrollIntoView({ block: 'start' });
+    }, 0);
+  };
+  const closeRegressionDraft = () => {
+    setDraft(null);
+    setDraftError(null);
+  };
+  const toggleDraftTool = (name: string) => {
+    setDraft((previous) =>
+      previous
+        ? {
+            ...previous,
+            expectTools: previous.expectTools.includes(name)
+              ? previous.expectTools.filter((item) => item !== name)
+              : [...previous.expectTools, name],
+          }
+        : previous,
+    );
+    setDraftError(null);
+  };
+  const saveRegressionDraft = () => {
+    if (!draft) return;
+    const title = draft.title.trim();
+    const prompt = draft.prompt.trim();
+    const lower = (zh: string, en: string) => (lang === 'zh' ? zh : en);
+    if (!title) {
+      setDraftError(lower('请给这条回归用例起一个标题。', 'Give this regression case a title.'));
+      return;
+    }
+    if ((draft.mode === 'ask' || draft.mode === 'report') && !prompt) {
+      setDraftError(
+        lower(
+          '这一模式必须填写要回归的问题或指令。',
+          'This mode needs the question or instruction to rerun.',
+        ),
+      );
+      return;
+    }
+    const facts = splitFacts(draft.mustContain);
+    const boundsMode = draft.mode === 'suggest' || draft.mode === 'review' || draft.mode === 'plan';
+    const readBound = (value: string) => (value.trim() === '' ? undefined : Number(value));
+    const minCards = boundsMode ? readBound(draft.minCards) : undefined;
+    const maxCards = boundsMode ? readBound(draft.maxCards) : undefined;
+    if (
+      (minCards !== undefined && (!Number.isInteger(minCards) || minCards < 1)) ||
+      (maxCards !== undefined && (!Number.isInteger(maxCards) || maxCards < 1))
+    ) {
+      setDraftError(lower('卡片数量必须是正整数，或留空。', 'Card counts must be positive integers or left empty.'));
+      return;
+    }
+    if (minCards !== undefined && maxCards !== undefined && minCards > maxCards) {
+      setDraftError(lower('最少卡片数不能大于最多卡片数。', 'The minimum number of cards cannot exceed the maximum.'));
+      return;
+    }
+    const requireVerdict = draft.mode === 'review' && draft.requireVerdict;
+    const requireChangeKind = draft.mode === 'report' ? draft.requireChangeKind || undefined : undefined;
+    const hasExpectation =
+      draft.expectTools.length > 0 ||
+      facts.length > 0 ||
+      requireVerdict ||
+      Boolean(requireChangeKind) ||
+      (boundsMode && (minCards !== undefined || maxCards !== undefined));
+    if (!hasExpectation) {
+      setDraftError(
+        lower(
+          '至少设置一条明确预期：期望工具、必须包含的事实、卡片范围、结论或改动类型。',
+          'Set at least one explicit expectation: a tool, a required fact, a card range, a verdict or a change kind.',
+        ),
+      );
+      return;
+    }
+    createCustomEvalCase({
+      title,
+      mode: draft.mode,
+      prompt,
+      expectTools: draft.expectTools,
+      mustContain: facts.length ? facts : undefined,
+      minCards,
+      maxCards,
+      requireVerdict,
+      requireChangeKind,
+      sourceFeedbackId: draft.sourceFeedbackId,
+      sourceRating: draft.sourceRating,
+      sourceDetail: draft.sourceDetail,
+    });
+    setCustomCases(loadCustomEvalCases());
+    setAgentFeedbackReviewed(draft.sourceFeedbackId, true);
+    setFeedback(loadAgentFeedback());
+    closeRegressionDraft();
+  };
+  const toggleCustomCase = (id: string, enabled: boolean) => {
+    setCustomCases(setCustomEvalCaseEnabled(id, enabled));
+  };
+  const removeCustomCase = (id: string) => {
+    setCustomCases(deleteCustomEvalCase(id));
+  };
+  const patchDraft = (patch: Partial<RegressionDraft>) => {
+    setDraft((previous) => (previous ? { ...previous, ...patch } : previous));
+    setDraftError(null);
+  };
 
   useEffect(() => {
     setRuns(loadEvalRuns());
     setFeedback(loadAgentFeedback());
+    setCustomCases(loadCustomEvalCases());
   }, []);
+
+  const draftBoundsMode =
+    draft?.mode === 'suggest' || draft?.mode === 'review' || draft?.mode === 'plan';
 
   return (
     <div className="lab-page" data-eval-page>
@@ -220,7 +445,13 @@ export default function EvaluationLab({
             )}
           </p>
           <div className="lab-hero-meta">
-            <span>{EVAL_CASES.length} {t(lang, 'cases', '个评测任务')}</span>
+            <span data-eval-total-cases={totalCases}>{totalCases} {t(lang, 'cases', '个评测任务')}</span>
+            {enabledCustom.length > 0 && (
+              <>
+                <span>·</span>
+                <span>{enabledCustom.length} {t(lang, 'feedback regressions', '条差评回归')}</span>
+              </>
+            )}
             <span>·</span>
             <span>{t(lang, 'Built-in synthetic sample · 12 weeks · 768 rows', '内置合成样本 · 12 周 · 768 行')}</span>
           </div>
@@ -234,7 +465,7 @@ export default function EvaluationLab({
             </div>
             <span className="lab-status" data-eval-progress={progress ? `${progress.done}/${progress.total}` : undefined}>
               {running
-                ? t(lang, `Running ${progress?.done ?? 0}/${progress?.total ?? EVAL_CASES.length}…`, `运行中 ${progress?.done ?? 0}/${progress?.total ?? EVAL_CASES.length}…`)
+                ? t(lang, `Running ${progress?.done ?? 0}/${progress?.total ?? totalCases}…`, `运行中 ${progress?.done ?? 0}/${progress?.total ?? totalCases}…`)
                 : modelReady
                   ? t(lang, `Model ready · ${modelName}`, `模型已配置 · ${modelName}`)
                   : t(lang, 'Rule mode only · no key', '仅规则模式 · 未配置 Key')}
@@ -288,6 +519,13 @@ export default function EvaluationLab({
               lang,
               'Rule baseline never calls a model. The model run uses the provider configured in the assistant settings; failure falls back to rules and says so in the result.',
               '规则基线不调用模型；模型评测使用助手设置里配置的服务商，调用失败会回退规则并在结果中标注原因。',
+            )}
+          </p>
+          <p className="lab-help" data-eval-case-mix={enabledCustom.length}>
+            {t(
+              lang,
+              `Next run: ${EVAL_CASES.length} golden tasks + ${enabledCustom.length} enabled feedback regression${enabledCustom.length === 1 ? '' : 's'}.`,
+              `下一次运行：${EVAL_CASES.length} 条黄金题 + ${enabledCustom.length} 条启用的差评回归。`,
             )}
           </p>
           {error && <p className="lab-error" role="alert">{error}</p>}
@@ -357,6 +595,15 @@ export default function EvaluationLab({
                       <span className="lab-case-mark" aria-hidden="true">{result.passed ? '✓' : '×'}</span>
                       <span className="lab-case-title">{tx(result.title, lang)}</span>
                       <span className="lab-case-mode">{agentModeLabel(result.mode, lang)}</span>
+                      {result.sourceFeedbackId && (
+                        <span
+                          className="lab-case-origin"
+                          data-eval-origin="feedback"
+                          title={result.sourceFeedbackId}
+                        >
+                          {t(lang, 'From feedback', '来自差评回归')}
+                        </span>
+                      )}
                       <span className="lab-case-time">{result.durationMs} ms</span>
                       <span className="lab-case-state">{result.passed ? t(lang, 'Passed', '通过') : t(lang, 'Failed', '失败')}</span>
                     </summary>
@@ -402,6 +649,248 @@ export default function EvaluationLab({
           </section>
         )}
 
+        <section className="lab-panel lab-regression" data-eval-regression aria-labelledby="eval-regression-title">
+          <div className="lab-panel-head">
+            <div>
+              <p className="micro">{t(lang, 'Feedback → regression', '差评 → 回归')}</p>
+              <h2 id="eval-regression-title">
+                {t(lang, 'Turn a bad result into the next check.', '差评别只标记，转成下一轮的检查。')}
+              </h2>
+            </div>
+            <span className="lab-status" data-eval-regression-count={enabledCustom.length}>
+              {t(lang, `${enabledCustom.length} enabled`, `${enabledCustom.length} 条启用`)}
+            </span>
+          </div>
+          <p className="lab-help">
+            {t(
+              lang,
+              'A negative rating only says “not good enough”. Turning it into a regression case means writing down what a good answer should do, then replaying it with every future run.',
+              '差评只说明“这次不够好”。转成回归用例，需要你写下“好的回答应该怎样”，之后每一轮评测都会重新检查它。',
+            )}
+          </p>
+          {customCases.length === 0 ? (
+            <p className="lab-empty-inline" data-eval-regression-empty>
+              {t(
+                lang,
+                'No feedback regressions yet. Rate an assistant result negatively, then press “Turn into regression case” in the feedback list below.',
+                '还没有差评回归用例。先在助手里给一个结果差评，再点下方反馈里的「转为回归用例」。',
+              )}
+            </p>
+          ) : (
+            <ul className="lab-regression-list">
+              {customCases.map((item) => {
+                const source = feedback.find((event) => event.id === item.sourceFeedbackId);
+                const detail = item.sourceDetail ?? source?.detail ?? '';
+                return (
+                  <li
+                    key={item.id}
+                    data-eval-regression-case={item.id}
+                    data-regression-enabled={item.enabled ? 'true' : 'false'}
+                  >
+                    <div className="lab-regression-copy">
+                      <div className="lab-regression-title-row">
+                        <strong>{item.title}</strong>
+                        <span className="lab-regression-badge">{agentModeLabel(item.mode, lang)}</span>
+                      </div>
+                      <p className="lab-regression-expect">
+                        {regressionSummary(item, lang) || t(lang, 'No explicit expectation', '没有明确预期')}
+                      </p>
+                      <p className="lab-regression-origin">
+                        {t(lang, 'From feedback', '来自差评')} · {ratingLabel(item.sourceRating ?? source?.rating, lang)} · {formatRunTime(item.createdAt, lang)}
+                        {detail && <span> · “{detail.slice(0, 120)}”</span>}
+                      </p>
+                    </div>
+                    <div className="lab-regression-controls">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={item.enabled}
+                          data-regression-toggle={item.id}
+                          onChange={() => toggleCustomCase(item.id, !item.enabled)}
+                        />
+                        {t(lang, 'Run next round', '下一轮启用')}
+                      </label>
+                      <button
+                        type="button"
+                        className="lab-button lab-button--quiet"
+                        data-regression-delete={item.id}
+                        onClick={() => removeCustomCase(item.id)}
+                      >
+                        {t(lang, 'Delete', '删除')}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {customCases.length > 0 && (
+            <div className="lab-run-actions">
+              <button
+                type="button"
+                className="lab-button"
+                data-regression-export
+                onClick={downloadCustomCases}
+              >
+                {t(lang, 'Export regression cases', '导出回归用例')}
+              </button>
+            </div>
+          )}
+
+          {draft && (
+            <div className="lab-regression-editor" data-eval-regression-editor>
+              <div className="lab-regression-editor-head">
+                <div>
+                  <p className="micro">{t(lang, 'Confirm expectations', '人工确认预期')}</p>
+                  <h3>{t(lang, 'What should a good answer do next time?', '下一次，怎样的回答才算好？')}</h3>
+                </div>
+                <span className="lab-regression-origin">{ratingLabel(draft.sourceRating, lang)}</span>
+              </div>
+              <p className="lab-help">
+                {t(
+                  lang,
+                  'A negative rating records dissatisfaction; it does not define the expected answer. Set the expectations below before this becomes an executable case. Custom cases rerun on the built-in golden sample.',
+                  '差评只记录“不满意”，不等于正确答案。请先确认下面的明确预期，它才会成为可执行的回归用例。自定义用例会在内置黄金样本上重跑。',
+                )}
+              </p>
+              <label className="lab-regression-field">
+                <span>{t(lang, 'Case title', '用例标题')}</span>
+                <input
+                  data-regression-field="title"
+                  value={draft.title}
+                  onChange={(event) => patchDraft({ title: event.target.value })}
+                />
+              </label>
+              <div className="lab-regression-mode">
+                {t(lang, 'Mode', '模式')}: <strong>{agentModeLabel(draft.mode, lang)}</strong>
+                {draft.sourceDetail && <span> · “{draft.sourceDetail.slice(0, 110)}”</span>}
+              </div>
+              <label className="lab-regression-field">
+                <span>{t(lang, 'Question / instruction to replay', '要重放的输入 / 指令')}</span>
+                <textarea
+                  rows={2}
+                  data-regression-field="prompt"
+                  value={draft.prompt}
+                  placeholder={
+                    draft.mode === 'suggest' || draft.mode === 'review' || draft.mode === 'plan'
+                      ? t(lang, 'Leave empty to use the default run', '留空使用默认运行')
+                      : t(lang, 'Enter the question or instruction', '填写问题或指令')
+                  }
+                  onChange={(event) => patchDraft({ prompt: event.target.value })}
+                />
+              </label>
+              <fieldset className="lab-regression-tools">
+                <legend>{t(lang, 'Expected tools', '期望调用的工具')}</legend>
+                <div className="lab-regression-tool-grid">
+                  {TOOL_CHOICES.map((name) => (
+                    <label key={name}>
+                      <input
+                        type="checkbox"
+                        data-regression-tool={name}
+                        checked={draft.expectTools.includes(name)}
+                        onChange={() => toggleDraftTool(name)}
+                      />
+                      <span>
+                        <strong>{t(lang, TOOL_LABELS[name]?.en ?? name, TOOL_LABELS[name]?.zh ?? name)}</strong>
+                        <code>{name}</code>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="lab-regression-field">
+                <span>{t(lang, 'Required facts / key numbers (comma separated, optional)', '必须包含的事实 / 关键数字（逗号分隔，可选）')}</span>
+                <input
+                  data-regression-field="mustContain"
+                  value={draft.mustContain}
+                  placeholder={t(lang, 'e.g. 17.3, 768', '例如 17.3, 768')}
+                  onChange={(event) => patchDraft({ mustContain: event.target.value })}
+                />
+              </label>
+              {draftBoundsMode && (
+                <div className="lab-regression-bound-row">
+                  <label className="lab-regression-field">
+                    <span>{t(lang, 'Min cards', '最少卡片')}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      data-regression-field="minCards"
+                      value={draft.minCards}
+                      onChange={(event) => patchDraft({ minCards: event.target.value })}
+                    />
+                  </label>
+                  <label className="lab-regression-field">
+                    <span>{t(lang, 'Max cards', '最多卡片')}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      data-regression-field="maxCards"
+                      value={draft.maxCards}
+                      onChange={(event) => patchDraft({ maxCards: event.target.value })}
+                    />
+                  </label>
+                </div>
+              )}
+              {draft.mode === 'review' && (
+                <label className="lab-regression-check">
+                  <input
+                    type="checkbox"
+                    data-regression-field="requireVerdict"
+                    checked={draft.requireVerdict}
+                    onChange={(event) => patchDraft({ requireVerdict: event.target.checked })}
+                  />
+                  {t(lang, 'Must give a clear / check verdict', '必须给出明确判断（通过 / 需要核对）')}
+                </label>
+              )}
+              {draft.mode === 'report' && (
+                <label className="lab-regression-field">
+                  <span>{t(lang, 'Required change kind', '要求的改动类型')}</span>
+                  <select
+                    data-regression-field="requireChangeKind"
+                    value={draft.requireChangeKind}
+                    onChange={(event) =>
+                      patchDraft({
+                        requireChangeKind: event.target.value as RegressionDraft['requireChangeKind'],
+                      })
+                    }
+                  >
+                    <option value="">{t(lang, 'Any change is enough', '只要产生改动即可')}</option>
+                    <option value="title">{t(lang, 'Title', '标题')}</option>
+                    <option value="standfirst">{t(lang, 'Standfirst', '导语')}</option>
+                    <option value="add">{t(lang, 'Add a finding', '加入发现')}</option>
+                    <option value="remove">{t(lang, 'Remove a finding', '移出发现')}</option>
+                  </select>
+                </label>
+              )}
+              {draftError && (
+                <p className="lab-error" role="alert" data-regression-error>
+                  {draftError}
+                </p>
+              )}
+              <div className="lab-run-actions">
+                <button
+                  type="button"
+                  className="lab-button lab-button--primary"
+                  data-regression-save
+                  onClick={saveRegressionDraft}
+                >
+                  {t(lang, 'Save regression case', '保存回归用例')}
+                </button>
+                <button
+                  type="button"
+                  className="lab-button lab-button--quiet"
+                  data-regression-cancel
+                  onClick={closeRegressionDraft}
+                >
+                  {t(lang, 'Cancel', '取消')}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
         <div className="lab-two-col">
           <section className="lab-panel" data-eval-feedback aria-labelledby="eval-feedback-title">
             <div className="lab-panel-head">
@@ -438,6 +927,9 @@ export default function EvaluationLab({
                     event.kind === 'rating' &&
                     event.rating &&
                     event.rating !== 'useful';
+                  const linkedCase = negative
+                    ? customCases.find((item) => item.sourceFeedbackId === event.id)
+                    : undefined;
                   return (
                     <li key={event.id}>
                       <span className="lab-feedback-kind">{kindLabel(event.kind, lang)}</span>
@@ -447,20 +939,40 @@ export default function EvaluationLab({
                       <span className="lab-feedback-meta">
                         {event.mode ?? ''} · {formatRunTime(event.at, lang)}
                         {negative && (
-                          <button
-                            type="button"
-                            className="lab-feedback-review"
-                            data-feedback-review={event.id}
-                            data-reviewed={event.reviewed ? 'true' : 'false'}
-                            onClick={() => {
-                              setAgentFeedbackReviewed(event.id, !event.reviewed);
-                              setFeedback(loadAgentFeedback());
-                            }}
-                          >
-                            {event.reviewed
-                              ? t(lang, 'Reviewed', '已复核')
-                              : t(lang, 'Mark reviewed', '标记已复核')}
-                          </button>
+                          <span className="lab-feedback-actions">
+                            {linkedCase ? (
+                              <span
+                                className="lab-feedback-linked"
+                                data-feedback-regression={event.id}
+                                title={linkedCase.title}
+                              >
+                                {t(lang, 'Regression added', '已转回归')}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="lab-feedback-review"
+                                data-feedback-regression={event.id}
+                                onClick={() => openRegressionDraft(event)}
+                              >
+                                {t(lang, 'Turn into regression case', '转为回归用例')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="lab-feedback-review"
+                              data-feedback-review={event.id}
+                              data-reviewed={event.reviewed ? 'true' : 'false'}
+                              onClick={() => {
+                                setAgentFeedbackReviewed(event.id, !event.reviewed);
+                                setFeedback(loadAgentFeedback());
+                              }}
+                            >
+                              {event.reviewed
+                                ? t(lang, 'Reviewed', '已复核')
+                                : t(lang, 'Mark reviewed', '标记已复核')}
+                            </button>
+                          </span>
                         )}
                       </span>
                     </li>

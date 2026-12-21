@@ -16,6 +16,8 @@ export type AgentFeedbackEvent = {
   channel?: string;
   rating?: AgentFeedbackRating;
   detail?: string;
+  /** The user question or task instruction that produced the rated result. */
+  sourcePrompt?: string;
   /** Negative ratings can be triaged from the AI quality lab. */
   reviewed?: boolean;
 };

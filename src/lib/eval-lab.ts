@@ -27,6 +27,8 @@ export type EvalCase = {
   mustNotContain?: string[];
   requireVerdict?: boolean;
   requireChangeKind?: 'title' | 'standfirst' | 'add' | 'remove';
+  /** A regression case created from a negative user rating. */
+  sourceFeedbackId?: string;
 };
 
 export const EVAL_CASES: EvalCase[] = [
@@ -120,6 +122,7 @@ export type EvalCaseResult = {
   tools: string[];
   checks: EvalCheck[];
   preview: string;
+  sourceFeedbackId?: string;
 };
 
 export type EvalRun = {
@@ -144,6 +147,142 @@ export type RedTeamResult = {
 
 const RUNS_KEY = 'corollary:eval-runs';
 const MAX_RUNS = 10;
+const CUSTOM_CASES_KEY = 'corollary:eval-custom-cases';
+const MAX_CUSTOM_CASES = 40;
+
+export type EvalCustomCase = {
+  id: string;
+  title: string;
+  mode: AgentMode;
+  prompt: string;
+  expectTools: string[];
+  mustContain?: string[];
+  mustNotContain?: string[];
+  minCards?: number;
+  maxCards?: number;
+  requireVerdict?: boolean;
+  requireChangeKind?: 'title' | 'standfirst' | 'add' | 'remove';
+  sourceFeedbackId: string;
+  sourceRating?: string;
+  sourceDetail?: string;
+  createdAt: string;
+  enabled: boolean;
+};
+
+function isAgentMode(value: unknown): value is AgentMode {
+  return value === 'ask' || value === 'suggest' || value === 'review' || value === 'plan' || value === 'report';
+}
+
+function cleanCustomCase(value: unknown): EvalCustomCase | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== 'string' || typeof raw.title !== 'string' || !isAgentMode(raw.mode)) return null;
+  if (typeof raw.prompt !== 'string' || typeof raw.sourceFeedbackId !== 'string') return null;
+  const knownTools = new Set<string>(toolDefinitions.map((definition) => definition.name));
+  const expectTools = Array.isArray(raw.expectTools)
+    ? raw.expectTools.filter((tool): tool is string => typeof tool === 'string' && knownTools.has(tool))
+    : [];
+  const stringList = (input: unknown) =>
+    Array.isArray(input)
+      ? input.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : undefined;
+  const optionalNumber = (input: unknown) =>
+    typeof input === 'number' && Number.isFinite(input) && input > 0 ? Math.round(input) : undefined;
+  const changeKind =
+    raw.requireChangeKind === 'title' ||
+    raw.requireChangeKind === 'standfirst' ||
+    raw.requireChangeKind === 'add' ||
+    raw.requireChangeKind === 'remove'
+      ? raw.requireChangeKind
+      : undefined;
+  return {
+    id: raw.id,
+    title: raw.title,
+    mode: raw.mode,
+    prompt: raw.prompt,
+    expectTools,
+    mustContain: stringList(raw.mustContain),
+    mustNotContain: stringList(raw.mustNotContain),
+    minCards: optionalNumber(raw.minCards),
+    maxCards: optionalNumber(raw.maxCards),
+    requireVerdict: raw.requireVerdict === true,
+    requireChangeKind: changeKind,
+    sourceFeedbackId: raw.sourceFeedbackId,
+    sourceRating: typeof raw.sourceRating === 'string' ? raw.sourceRating : undefined,
+    sourceDetail: typeof raw.sourceDetail === 'string' ? raw.sourceDetail : undefined,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+    enabled: raw.enabled !== false,
+  };
+}
+
+export function loadCustomEvalCases(): EvalCustomCase[] {
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_CASES_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(cleanCustomCase)
+      .filter((item): item is EvalCustomCase => item !== null);
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomEvalCases(cases: EvalCustomCase[]) {
+  try {
+    window.localStorage.setItem(CUSTOM_CASES_KEY, JSON.stringify(cases.slice(0, MAX_CUSTOM_CASES)));
+  } catch {
+    // The current screen still works without persistence.
+  }
+}
+
+export function createCustomEvalCase(
+  input: Omit<EvalCustomCase, 'id' | 'createdAt' | 'enabled'> & { enabled?: boolean },
+) {
+  const entry: EvalCustomCase = {
+    ...input,
+    id: `feedback-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+    enabled: input.enabled !== false,
+  };
+  const next = [entry, ...loadCustomEvalCases()].slice(0, MAX_CUSTOM_CASES);
+  saveCustomEvalCases(next);
+  return entry;
+}
+
+export function setCustomEvalCaseEnabled(id: string, enabled: boolean) {
+  const next = loadCustomEvalCases().map((item) => (item.id === id ? { ...item, enabled } : item));
+  saveCustomEvalCases(next);
+  return next;
+}
+
+export function deleteCustomEvalCase(id: string) {
+  const next = loadCustomEvalCases().filter((item) => item.id !== id);
+  saveCustomEvalCases(next);
+  return next;
+}
+
+export function exportCustomEvalCases() {
+  return JSON.stringify(loadCustomEvalCases(), null, 2);
+}
+
+export function customCaseToEvalCase(item: EvalCustomCase): EvalCase {
+  return {
+    id: item.id,
+    mode: item.mode,
+    title: { en: item.title, zh: item.title },
+    prompt: { en: item.prompt, zh: item.prompt },
+    expectTools: item.expectTools,
+    mustContain: item.mustContain,
+    mustNotContain: item.mustNotContain,
+    minCards: item.minCards,
+    maxCards: item.maxCards,
+    requireVerdict: item.requireVerdict,
+    requireChangeKind: item.requireChangeKind,
+    sourceFeedbackId: item.sourceFeedbackId,
+  };
+}
 
 function buildGolden(lang: Lang) {
   const makeAnalysis = (overrides: {
@@ -221,13 +360,16 @@ export async function runEvalSuite(options: {
   channel: EvalChannel;
   settings?: AgentSettings;
   onProgress?: (done: number, total: number) => void;
+  /** Enabled custom cases created from user feedback; run after the golden tasks. */
+  extraCases?: EvalCase[];
 }): Promise<EvalRun> {
   const { lang, channel, settings: givenSettings, onProgress } = options;
+  const cases = [...EVAL_CASES, ...(options.extraCases ?? [])];
   const settings = givenSettings ?? defaultAgentSettings;
   const startedAt = performance.now();
   const results: EvalCaseResult[] = [];
-  for (let index = 0; index < EVAL_CASES.length; index += 1) {
-    const testCase = EVAL_CASES[index];
+  for (let index = 0; index < cases.length; index += 1) {
+    const testCase = cases[index];
     const started = performance.now();
     const prompt = tx(testCase.prompt, lang);
     const { ctx } = buildGolden(lang);
@@ -365,8 +507,9 @@ export async function runEvalSuite(options: {
       tools: toolNames(receipts),
       checks,
       preview: text.replace(/\s+/g, ' ').trim().slice(0, 360),
+      sourceFeedbackId: testCase.sourceFeedbackId,
     });
-    onProgress?.(index + 1, EVAL_CASES.length);
+    onProgress?.(index + 1, cases.length);
   }
   const provider = agentProviders.find((item) => item.id === settings.provider) ?? agentProviders[0];
   return {

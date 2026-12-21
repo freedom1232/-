@@ -43,7 +43,7 @@ import '../styles/agent.css';
 type ChatEntry =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'assistant'; answer: AgentAnswer }
-  | { id: number; role: 'task'; result: AgentTaskResult };
+  | { id: number; role: 'task'; result: AgentTaskResult; sourcePrompt?: string };
 
 type AgentDrawerProps = {
   open: boolean;
@@ -349,7 +349,7 @@ export default function AgentDrawer({
       const taskId = idRef.current;
       updateThreadMessages(taskMode, (previous) => [
         ...previous,
-        { id: taskId, role: 'task' as const, result },
+        { id: taskId, role: 'task' as const, result, sourcePrompt: trimmed },
       ]);
     } catch (error) {
       if (error instanceof AgentError && error.code === 'aborted') return;
@@ -369,6 +369,7 @@ export default function AgentDrawer({
             proposals: [],
             receipts: [],
           },
+          sourcePrompt: trimmed,
         },
       ]);
     } finally {
@@ -914,6 +915,7 @@ export default function AgentDrawer({
                 >
                   <AgentTaskView
                     result={entry.result}
+                    sourcePrompt={entry.sourcePrompt ?? ''}
                     lang={lang}
                     fallbackText={fallbackNote(entry.result, lang)}
                     proposalStates={proposalStates}
